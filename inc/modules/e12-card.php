@@ -69,7 +69,11 @@ function hitscam_card_rating_html( WC_Product $p ) {
 	$cfg = hitscam_card_cfg(); list( $avg, $cnt ) = hitscam_card_rating_vals( $p );
 	if ( '1' === get_post_meta( $p->get_id(), '_hc_card_norate', true ) || ! $cfg['rating'] ) { return ''; }
 	if ( $avg <= 0 && ! $cfg['zero'] ) { return ''; }
-	$stars = function_exists( 'wc_get_star_rating_html' ) ? wc_get_star_rating_html( $avg, $cnt ) : wc_get_rating_html( $avg );
+	$stars = '<span class="hc-stars" role="img" aria-label="' . esc_attr( sprintf( '%s / 5', number_format_i18n( $avg, 1 ) ) ) . '" title="' . esc_attr( number_format_i18n( $avg, 1 ) ) . '">';
+	for ( $i = 1; $i <= 5; $i++ ) {
+		$stars .= '<i class="bi ' . ( $avg >= $i - 0.25 ? 'bi-star-fill' : ( $avg >= $i - 0.75 ? 'bi-star-half' : 'bi-star' ) ) . '"></i>';
+	}
+	$stars .= '</span>';
 	return $stars . ' <span class="text-muted">(' . esc_html( hitscam_bn_digits( $cnt ) ) . ')</span>';
 }
 

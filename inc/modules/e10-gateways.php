@@ -11,7 +11,15 @@ defined( 'ABSPATH' ) || exit;
 function hitscam_gateways( $only_on = true ) {
 	$g = get_option( 'hitscam_gateways', array() );
 	$g = is_array( $g ) ? $g : array();
+	$im = hitscam_imo_cfg();
+	if ( ! $only_on || ( ! empty( $im['on'] ) && ! empty( $im['url'] ) ) ) { $g[] = array( 'on' => $im['on'], 'name' => 'IMO', 'ch' => 'imo', 'method' => $im['method'], 'url' => $im['url'], 'headers' => $im['headers'], 'body' => $im['body'], 'ok' => $im['ok'], '_imo' => 1 ); }
 	return $only_on ? array_filter( $g, fn( $x ) => ! empty( $x['on'] ) && ! empty( $x['url'] ) ) : $g;
+}
+
+/** IMO সেটিংস (আলাদা বক্স): শপের IMO নাম্বার + (ঐচ্ছিক) প্রোভাইডার/ওয়েবহুক API */
+function hitscam_imo_cfg() {
+	$c = get_option( 'hitscam_imo', array() );
+	return array_merge( array( 'num' => '', 'on' => 0, 'method' => 'POST', 'url' => '', 'headers' => '', 'body' => '', 'ok' => '' ), is_array( $c ) ? $c : array() );
 }
 
 /** একটি গেটওয়ে দিয়ে পাঠান; সফল হলে true */
@@ -95,24 +103,41 @@ function hitscam_e10_gw_admin() {
 			);
 		}
 		update_option( 'hitscam_gateways', $out );
+		$ib = (array) ( $_POST['imo'] ?? array() );
+		update_option( 'hitscam_imo', array(
+			'num' => preg_replace( '/[^\d+]/', '', (string) wp_unslash( $ib['num'] ?? '' ) ), 'on' => empty( $ib['on'] ) ? 0 : 1, 'method' => 'GET' === ( $ib['method'] ?? '' ) ? 'GET' : 'POST',
+			'url' => esc_url_raw( wp_unslash( $ib['url'] ?? '' ) ), 'headers' => sanitize_textarea_field( wp_unslash( $ib['headers'] ?? '' ) ),
+			'body' => trim( (string) wp_unslash( $ib['body'] ?? '' ) ), 'ok' => sanitize_text_field( wp_unslash( $ib['ok'] ?? '' ) ),
+		) );
 		echo '<div class="notice notice-success"><p>সংরক্ষিত। (SMS গেটওয়ে যোগ/বাদ হলে পেজ রিলোডের পর কার্যকর)</p></div>';
 	}
 	if ( isset( $_POST['hc_gw_test'] ) && check_admin_referer( 'hc_gw' ) ) {
-		$i = (int) $_POST['hc_gw_test']; $all = array_values( hitscam_gateways( false ) ); $ph = sanitize_text_field( wp_unslash( $_POST['test_phone'] ?? '' ) );
+		$i = (int) $_POST['hc_gw_test']; $all = $all_g; $ph = sanitize_text_field( wp_unslash( $_POST['test_phone'] ?? '' ) );
 		$ok = isset( $all[ $i ] ) && $ph && hitscam_gateway_send( $all[ $i ], $ph, 'HitsCam টেস্ট মেসেজ ✓' );
 		echo '<div class="notice notice-' . ( $ok ? 'success' : 'error' ) . '"><p>' . ( $ok ? 'টেস্ট পাঠানো হয়েছে।' : 'টেস্ট ব্যর্থ — URL/হেডার/বডি ও "সফল শর্ত" দেখুন।' ) . '</p></div>';
 	}
-	$gws = array_values( hitscam_gateways( false ) );
+	$gws = array_values( array_filter( hitscam_gateways( false ), fn( $g ) => empty( $g['_imo'] ) ) );
+	$all_g = array_values( hitscam_gateways( false ) );
 	echo '<div class="wrap"><h1>গেটওয়ে (SMS / WhatsApp / IMO / ওয়েবহুক)</h1><p>যেকোনো সংখ্যক গেটওয়ে যোগ করুন। <b>চ্যানেল কী = sms</b> হলে সেটা SMS গেটওয়ে (OTP, রিকনফার্ম, আপডেট; একাধিক হলে ক্রমে চেষ্টা)। অন্য কী হলে "চ্যানেল ও ভেরিফিকেশন" পেজের ওই কী-র চ্যানেলে সরাসরি পাঠানো হয় (গেটওয়ে না থাকলে আগের ম্যানুয়াল লিংক)। প্লেসহোল্ডার: <code>{phone}</code> <code>{phone_local}</code> <code>{message}</code> <code>{message_json}</code>।</p>';
 	echo '<form method="post">'; wp_nonce_field( 'hc_gw' ); echo '<div id="hcGwList">';
 	foreach ( $gws as $i => $g ) { hitscam_e10_gw_row( $i, $g ); }
-	echo '</div><p><select id="hcGwPreset"><option value="">— প্রিসেট বেছে যোগ করুন —</option>';
+	echo '</div>';
+	$im = hitscam_imo_cfg();
+	echo '<div style="background:#fff;border:1px solid #c3c4c7;padding:12px 16px;margin:0 0 14px;border-radius:6px"><h2 style="margin-top:0"><span class="dashicons dashicons-format-chat"></span> IMO সেটিংস</h2>';
+	echo '<p><label>শপের IMO নাম্বার <input name="imo[num]" value="' . esc_attr( $im['num'] ) . '" placeholder="8801XXXXXXXXX" class="regular-text"></label> <span class="description">গ্রাহক এই নাম্বারে IMO-তে মেসেজ করবে (ফাঁকা = WhatsApp/শপ নাম্বার)।</span></p>';
+	echo '<p><label><input type="checkbox" name="imo[on]" value="1"' . checked( ! empty( $im['on'] ), true, false ) . '> IMO গেটওয়ে (API) চালু</label> &nbsp; মেথড <select name="imo[method]"><option>POST</option><option' . selected( $im['method'], 'GET', false ) . '>GET</option></select></p>';
+	echo '<p>API/ওয়েবহুক URL<br><input class="large-text code" name="imo[url]" value="' . esc_attr( $im['url'] ) . '" placeholder="https://your-imo-provider.example/send"></p>';
+	echo '<p>হেডার (প্রতি লাইনে <code>নাম: মান</code>)<br><textarea class="large-text code" rows="2" name="imo[headers]">' . esc_textarea( $im['headers'] ) . '</textarea></p>';
+	echo '<p>বডি টেমপ্লেট (POST) <code>{phone}</code> <code>{message_json}</code><br><textarea class="large-text code" rows="3" name="imo[body]" placeholder=\'{"to":"{phone}","text":"{message_json}"}\'>' . esc_textarea( $im['body'] ) . '</textarea></p>';
+	echo '<p>সফল ধরার শর্ত <input name="imo[ok]" value="' . esc_attr( $im['ok'] ) . '"></p>';
+	echo '<p class="description">IMO-র কোনো সরকারি পাবলিক মেসেজিং API নেই — প্রোভাইডার/নিজস্ব সার্ভারের URL থাকলে এখানে বসান, কোড/আপডেট সরাসরি IMO-তে যাবে। URL না দিলে গ্রাহক ম্যানুয়াল লিংকে মেসেজ করবে এবং টিম কোড জানাবে।</p></div>';
+	echo '<p><select id="hcGwPreset"><option value="">— প্রিসেট বেছে যোগ করুন —</option>';
 	foreach ( hitscam_e10_presets() as $k => $p ) { echo '<option value="' . esc_attr( $k ) . '">' . esc_html( $p[0] ) . '</option>'; }
 	echo '</select> <button type="button" class="button" id="hcGwAdd">+ গেটওয়ে যোগ</button></p>';
 	echo '<p><button class="button button-primary" name="hc_gw_save" value="1">সংরক্ষণ</button></p>';
-	if ( $gws ) {
+	if ( $all_g ) {
 		echo '<hr><h2>টেস্ট</h2><p>ফোন <input name="test_phone" placeholder="01XXXXXXXXX"> ';
-		foreach ( $gws as $i => $g ) { echo '<button class="button" name="hc_gw_test" value="' . esc_attr( $i ) . '">' . esc_html( ( $g['name'] ?: $g['ch'] ) ) . ' টেস্ট</button> '; }
+		foreach ( $all_g as $i => $g ) { echo '<button class="button" name="hc_gw_test" value="' . esc_attr( $i ) . '">' . esc_html( ( $g['name'] ?: $g['ch'] ) ) . ' টেস্ট</button> '; }
 		echo '</p>';
 	}
 	echo '</form></div>';

@@ -53,31 +53,14 @@ while ( have_posts() ) :
 	<?php hitscam_breadcrumbs(); ?>
 	<script type="application/json" id="pdpVars"><?php echo wp_json_encode( array( 'vars' => $grouped ? array() : $vars, 'attrs' => $attrs, 'sel' => $low, 'grouped' => $grouped ? 1 : 0 ) ); ?></script>
 	<div class="row g-4 mb-4">
-		<div class="col-lg-6"><div class="pg-sticky">
+		<div class="col-lg-6 pg-col"><div class="pg-sticky">
 			<div class="zoom-box" id="zoomBox" role="img" aria-label="<?php echo esc_attr( $product->get_name() ); ?>" data-imgs="<?php echo esc_attr( wp_json_encode( $urls ) ); ?>" style="background-image:url('<?php echo esc_url( $urls[0] ); ?>');background-size:cover;background-position:center"></div>
 			<?php if ( count( $urls ) > 1 ) : ?>
 			<div class="owl-carousel owl-theme mt-3" id="thumbs"><?php foreach ( $thumbs as $i => $t ) : ?><div class="thumb<?php echo 0 === $i ? ' active' : ''; ?>" data-i="<?php echo (int) $i; ?>"><img src="<?php echo esc_url( $t ); ?>" alt=""></div><?php endforeach; ?></div>
 			<?php endif; ?>
 		</div>
-			<?php if ( $buyable && $in_stock && ! $ext ) : ?>
-			<div class="pg-below mt-3">
-			<div class="notify-box mb-3" id="pPriceAlert">
-				<div class="fw-semibold mb-1"><i class="bi bi-bell text-brand"></i> দাম কমলে জানান</div>
-				<div class="small text-muted mb-2">এখনকার দাম <?php echo wp_kses_post( wc_price( (float) $product->get_price() ) ); ?>। কমলে আপনার নাম্বারে WhatsApp/SMS এ জানানো হবে।</div>
-				<form class="row g-2" id="priceAlertForm" data-type="price" novalidate><div class="col-7"><input class="form-control" name="phone" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" required></div><div class="col-5"><input class="form-control" name="target" type="number" min="1" placeholder="কাঙ্ক্ষিত দাম ৳"></div><div class="col-12"><button class="btn btn-brand w-100" type="submit">অ্যালার্ট চালু করুন</button></div></form>
-				<div class="small text-success mt-1" id="priceOk" style="display:none"></div>
-			</div>
-			<div class="deliv-box" id="pDeliv">
-				<div class="fw-semibold"><i class="bi bi-truck text-brand"></i> আনুমানিক ডেলিভারি</div>
-				<div class="zones" role="group" aria-label="ডেলিভারি এলাকা"><button type="button" class="zone-btn" data-z="70">ঢাকার ভিতরে</button><button type="button" class="zone-btn" data-z="130">ঢাকার বাইরে</button></div>
-				<div id="delivText" class="text-muted"></div>
-			</div>
-			<details class="emi-box" id="pEmi" style="display:none"><summary><i class="bi bi-credit-card-2-front text-brand"></i> ক্রেডিট কার্ড EMI: মাসে <b id="emiFrom"></b> থেকে <small class="text-muted">(দেখুন)</small></summary>
-				<table class="emi-table"><thead><tr><th>মেয়াদ</th><th>মাসিক কিস্তি</th><th>মোট</th></tr></thead><tbody id="emiRows"></tbody></table><small class="text-muted">ডেমো হার। ব্যাংক ও কার্ড অনুযায়ী প্রসেসিং ফি পরিবর্তন হতে পারে।</small></details>
-			</div>
-			<?php endif; ?>
 		</div>
-		<div class="col-lg-6"><div class="pi-scroll">
+		<div class="col-lg-6 pi-col"><div class="pi-scroll">
 			<span class="badge bg-dark mb-2" id="typeBadge"><?php echo esc_html( array( 'simple' => 'Simple Product', 'variable' => 'Variable Product', 'grouped' => 'Grouped Product', 'external' => 'External / Affiliate' )[ $product->get_type() ] ?? ucfirst( $product->get_type() ) ); ?></span>
 			<h1 class="h3 fw-bold" id="pName"><?php the_title(); ?></h1>
 			<div class="mb-2" id="pRating"><?php echo wp_kses_post( wc_get_rating_html( $product->get_average_rating() ) ); ?> <span class="text-muted">(<?php echo esc_html( hitscam_bn_digits( $product->get_review_count() ) ); ?> রিভিউ)</span></div>
@@ -130,6 +113,25 @@ while ( have_posts() ) :
 				<?php foreach ( $ups as $u ) : ?><label class="addon-item"><input type="checkbox" class="form-check-input up-chk" data-id="<?php echo (int) $u->get_id(); ?>"><span class="grow"><?php echo esc_html( $u->get_name() ); ?></span><b><?php echo wp_kses_post( wc_price( (float) $u->get_price() ) ); ?></b></label><?php endforeach; ?></div>
 			<?php endif; ?>
 		</div></div>
+			<?php if ( $buyable && $in_stock && ! $ext ) : ?>
+		<div class="col-12 pg-below-wrap">
+			<div class="pg-below">
+			<div class="notify-box mb-3" id="pPriceAlert">
+				<div class="fw-semibold mb-1"><i class="bi bi-bell text-brand"></i> দাম কমলে জানান</div>
+				<div class="small text-muted mb-2">এখনকার দাম <?php echo wp_kses_post( wc_price( (float) $product->get_price() ) ); ?>। কমলে আপনার নাম্বারে WhatsApp/SMS এ জানানো হবে।</div>
+				<form class="row g-2" id="priceAlertForm" data-type="price" novalidate><div class="col-7"><input class="form-control" name="phone" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" required></div><div class="col-5"><input class="form-control" name="target" type="number" min="1" placeholder="কাঙ্ক্ষিত দাম ৳"></div><div class="col-12"><button class="btn btn-brand w-100" type="submit">অ্যালার্ট চালু করুন</button></div></form>
+				<div class="small text-success mt-1" id="priceOk" style="display:none"></div>
+			</div>
+			<div class="deliv-box" id="pDeliv">
+				<div class="fw-semibold"><i class="bi bi-truck text-brand"></i> আনুমানিক ডেলিভারি</div>
+				<div class="zones" role="group" aria-label="ডেলিভারি এলাকা"><button type="button" class="zone-btn" data-z="70">ঢাকার ভিতরে</button><button type="button" class="zone-btn" data-z="130">ঢাকার বাইরে</button></div>
+				<div id="delivText" class="text-muted"></div>
+			</div>
+			<details class="emi-box" id="pEmi" style="display:none"><summary><i class="bi bi-credit-card-2-front text-brand"></i> ক্রেডিট কার্ড EMI: মাসে <b id="emiFrom"></b> থেকে <small class="text-muted">(দেখুন)</small></summary>
+				<table class="emi-table"><thead><tr><th>মেয়াদ</th><th>মাসিক কিস্তি</th><th>মোট</th></tr></thead><tbody id="emiRows"></tbody></table><small class="text-muted">ডেমো হার। ব্যাংক ও কার্ড অনুযায়ী প্রসেসিং ফি পরিবর্তন হতে পারে।</small></details>
+			</div>
+			</div>
+		<?php endif; ?>
 	</div>
 
 	<?php hitscam_trust_row( 'product' ); ?>
@@ -187,6 +189,12 @@ while ( have_posts() ) :
 	<?php hitscam_place( 'product' ); ?>
 </main>
 <?php if ( ! $ext && $buyable && $in_stock ) : ?>
-<div class="buybar" id="buyBar" aria-hidden="true"><div class="bb-info"><div class="bb-name"><?php echo esc_html( wp_trim_words( get_the_title(), 7, '…' ) ); ?></div><div class="bb-price" id="bbPrice"></div></div><button class="btn btn-brand rounded-pill bb-btn" id="bbBtn" type="button">অর্ডার নাউ</button></div>
+<div class="buybar" id="buyBar" aria-hidden="true"><div class="bb-info"><div class="bb-name"><?php echo esc_html( wp_trim_words( get_the_title(), 7, '…' ) ); ?></div><div class="bb-price" id="bbPrice"></div></div>
+	<div class="bb-actions">
+		<button class="btn btn-brand-outline rounded-pill bb-add" id="bbAdd" type="button"><i class="bi bi-cart-plus"></i> কার্টে</button>
+		<button class="btn btn-brand rounded-pill bb-btn" id="bbBtn" type="button"><i class="bi bi-lightning-charge-fill"></i> অর্ডার নাউ</button>
+		<button class="btn bb-ico bb-wa" id="bbWa" type="button" aria-label="WhatsApp এ অর্ডার করুন"><i class="bi bi-whatsapp"></i></button>
+		<button class="btn bb-ico bb-cart" type="button" data-bs-toggle="offcanvas" data-bs-target="#miniCart" aria-label="কার্ট দেখুন"><i class="bi bi-cart3"></i><span class="badge-count cart-count"><?php echo (int) ( function_exists( 'WC' ) && WC()->cart ? WC()->cart->get_cart_contents_count() : 0 ); ?></span></button>
+	</div></div>
 <?php endif; ?>
 <?php endwhile; get_footer(); ?>

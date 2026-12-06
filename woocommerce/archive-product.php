@@ -21,7 +21,23 @@ $title   = is_search() ? 'খোঁজ: ' . get_search_query() : ( is_shop() ? '
 $desc    = is_shop() ? '' : term_description();
 ?>
 <main id="main" class="container pb-5"><?php hitscam_breadcrumbs(); ?>
-<div class="page-banner mb-4"><h1 class="page-title mb-1"><?php echo esc_html( $title ); ?></h1><?php if ( $desc ) : ?><div class="mb-0 opacity-75"><?php echo wp_kses_post( $desc ); ?></div><?php endif; ?></div>
+<?php $found = isset( $GLOBALS['wp_query'] ) ? (int) $GLOBALS['wp_query']->found_posts : 0; $is_tax = is_product_category() || is_product_tag(); ?>
+<div class="page-banner mb-4"><h1 class="page-title mb-1"><?php echo esc_html( $title ); ?></h1><p class="mb-0 opacity-75"><?php echo esc_html( hitscam_bn_digits( $found ) ); ?>টি পণ্য</p><?php if ( $desc ) : ?><div class="mb-0 mt-1 opacity-75 small"><?php echo wp_kses_post( $desc ); ?></div><?php endif; ?></div>
+<?php if ( $is_tax ) :
+	$top = wc_get_products( array( 'status' => 'publish', 'limit' => 24, 'orderby' => 'popularity', 'order' => 'DESC', ( is_product_tag() ? 'tag' : 'category' ) => array( get_queried_object()->slug ), 'visibility' => 'catalog' ) );
+	usort( $top, fn( $a, $b ) => $b->get_review_count() <=> $a->get_review_count() );
+	$top = array_slice( $top, 0, 2 );
+	?>
+<div class="section-head"><h2 class="fs-4">এই ক্যাটাগরির টপ সেলিং</h2></div>
+<div class="row g-3 mb-4 m-slider" id="topSell" data-autoslide>
+	<?php foreach ( $top as $tp ) : ?>
+	<div class="col-md-6"><div class="top-sell"><a href="<?php echo esc_url( get_permalink( $tp->get_id() ) ); ?>"><?php echo wp_kses_post( $tp->get_image( array( 110, 110 ), array( 'alt' => '' ) ) ); ?></a><div><span class="badge bg-danger mb-1">Top Selling</span>
+		<a class="d-block fw-semibold" href="<?php echo esc_url( get_permalink( $tp->get_id() ) ); ?>"><?php echo esc_html( $tp->get_name() ); ?></a><div class="small"><?php echo wp_kses_post( wc_get_rating_html( $tp->get_average_rating() ) ); ?> (<?php echo esc_html( hitscam_bn_digits( $tp->get_review_count() ) ); ?>)</div>
+		<div class="fw-bold text-brand"><?php echo wp_kses_post( wc_price( $tp->is_type( 'variable' ) ? (float) $tp->get_variation_price( 'min' ) : (float) $tp->get_price() ) ); ?></div></div></div></div>
+	<?php endforeach; ?>
+	<?php if ( ! $top ) : ?><div class="col-12 text-muted">এই ক্যাটাগরিতে এখনো পণ্য নেই।</div><?php endif; ?>
+</div>
+<?php endif; ?>
 <div class="row g-4">
 	<aside class="col-lg-3">
 		<button class="btn btn-soft w-100 d-lg-none mb-2" data-bs-toggle="collapse" data-bs-target="#filters" aria-expanded="false" aria-controls="filters"><i class="bi bi-funnel"></i> ফিল্টার</button>

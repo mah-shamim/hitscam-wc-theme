@@ -117,6 +117,10 @@ function hitscam_bundles() {
 function hitscam_bundle_price( WC_Product $p ) {
 	return $p->is_type( 'variable' ) ? (float) $p->get_variation_price( 'min' ) : (float) wc_get_price_to_display( $p );
 }
+/** বান্ডেলের একটি আইটেমের ছাড় % (আইটেম-ভিত্তিক থাকলে সেটা, নইলে বান্ডেলের সাধারণ) */
+function hitscam_bundle_item_off( array $x, WC_Product $p ) {
+	return isset( $x['per'][ $p->get_id() ] ) ? (float) $x['per'][ $p->get_id() ] : (float) $x['off'];
+}
 function hitscam_bundle_variation_id( WC_Product $p ) {
 	if ( ! $p->is_type( 'variable' ) ) { return 0; }
 	$best = 0; $bp = INF;
@@ -129,7 +133,7 @@ add_shortcode( 'hitscam_bundles', function () {
 	ob_start();
 	echo '<p class="text-muted">একসাথে কিনলে আলাদা ছাড় — প্রতিটি আইটেমে বান্ডেল ডিসকাউন্ট বসে যায়।</p><div class="row g-3">';
 	foreach ( $b as $x ) {
-		$sum = array_sum( array_map( 'hitscam_bundle_price', $x['items'] ) ); $net = round( $sum * ( 100 - $x['off'] ) / 100 );
+		$sum = array_sum( array_map( 'hitscam_bundle_price', $x['items'] ) ); $net = round( array_sum( array_map( function ( $it ) use ( $x ) { return hitscam_bundle_price( $it ) * ( 100 - hitscam_bundle_item_off( $x, $it ) ) / 100; }, $x['items'] ) ) );
 		echo '<div class="col-md-6 col-lg-4"><div class="panel h-100 d-flex flex-column"><div class="d-flex justify-content-between"><h2 class="h6 fw-bold">' . esc_html( $x['name'] ) . '</h2><span class="badge bg-danger">−' . esc_html( hitscam_bn_digits( $x['off'] ) ) . '%</span></div><p class="small text-muted">' . esc_html( $x['desc'] ) . '</p><ul class="list-unstyled small mb-3">';
 		foreach ( $x['items'] as $it ) { echo '<li class="d-flex align-items-center gap-2 mb-1">' . wp_kses_post( $it->get_image( array( 36, 36 ) ) ) . '<a href="' . esc_url( $it->get_permalink() ) . '">' . esc_html( $it->get_name() ) . '</a></li>'; }
 		echo '</ul><div class="mt-auto"><del class="text-muted">' . wp_kses_post( wc_price( $sum ) ) . '</del> <b class="text-brand fs-5">' . wp_kses_post( wc_price( $net ) ) . '</b><button class="btn btn-brand w-100 mt-2 hc-bundle" type="button" data-id="' . esc_attr( $x['id'] ) . '"><i class="bi bi-bag-plus"></i> বান্ডেল কার্টে যোগ করুন</button></div></div></div>';
@@ -146,7 +150,7 @@ function hitscam_ajax_add_bundle() {
 		foreach ( $x['items'] as $it ) {
 			$vid = hitscam_bundle_variation_id( $it );
 			if ( $it->is_type( 'variable' ) && ! $vid ) { continue; }
-			WC()->cart->add_to_cart( $it->get_id(), 1, $vid, $vid ? wc_get_product( $vid )->get_variation_attributes() : array(), array( 'hc_bundle' => $id . ':' . $x['off'] ) );
+			WC()->cart->add_to_cart( $it->get_id(), 1, $vid, $vid ? wc_get_product( $vid )->get_variation_attributes() : array(), array( 'hc_bundle' => $id . ':' . hitscam_bundle_item_off( $x, $it ) ) );
 		}
 		WC()->cart->calculate_totals();
 		ob_start(); woocommerce_mini_cart(); $mini = ob_get_clean();
@@ -162,7 +166,7 @@ add_action( 'woocommerce_cart_calculate_fees', function ( WC_Cart $cart ) {
 	foreach ( $cart->get_cart() as $it ) {
 		if ( empty( $it['hc_bundle'] ) ) { continue; }
 		list( $bid, $off ) = explode( ':', $it['hc_bundle'] );
-		$tot[ $bid ] = ( $tot[ $bid ] ?? 0 ) + (float) $it['line_total'] * (int) $off / 100;
+		$tot[ $bid ] = ( $tot[ $bid ] ?? 0 ) + (float) $it['line_total'] * (float) $off / 100;
 	}
 	$sum = array_sum( $tot );
 	if ( $sum > 0 ) { $cart->add_fee( 'বান্ডেল ছাড়', -round( $sum ), false ); }

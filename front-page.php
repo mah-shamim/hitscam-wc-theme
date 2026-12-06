@@ -30,7 +30,7 @@ $wc = hitscam_is_wc();
 </section>
 
 <?php $hc_strip = function_exists( 'hitscam_home_strip' ) ? hitscam_home_strip() : array(); if ( $hc_strip ) : ?>
-<section class="container section pb-0"><div class="row g-3 trust-row">
+<section class="container section pb-0"><div class="row g-3 trust-row m-slider s-md" data-autoslide>
 	<?php foreach ( $hc_strip as $t ) : ?>
 	<div class="col-6 col-md-3"><div class="t-item"><i class="bi <?php echo esc_attr( $t[0] ); ?>"></i><div><b><?php echo esc_html( $t[1] ); ?></b><small><?php echo esc_html( $t[2] ); ?></small></div></div></div>
 	<?php endforeach; ?></div></section>

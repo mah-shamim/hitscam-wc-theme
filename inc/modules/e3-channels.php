@@ -21,7 +21,8 @@ function hitscam_channels( $use = '' ) {
 	foreach ( hitscam_e0_lines( 'hitscam_channels', HITSCAM_CH_DEFAULT ) as $r ) {
 		if ( count( $r ) < 4 || '' === $r[0] ) { continue; }
 		$num  = $r[4] ?? '';
-		$num  = '{wa}' === $num || '' === $num ? hitscam_opt( 'whatsapp', '8801953073445' ) : $num;
+		$imo  = 'imo' === $r[0] && function_exists( 'hitscam_imo_cfg' ) ? hitscam_imo_cfg()['num'] : '';
+		$num  = '' !== $imo ? $imo : ( '{wa}' === $num || '' === $num ? hitscam_opt( 'whatsapp', '8801953073445' ) : $num );
 		$uses = array_map( 'trim', explode( ',', $r[5] ?? 'verify,reconfirm,notify' ) );
 		$out[ $r[0] ] = array( 'key' => $r[0], 'label' => $r[1], 'icon' => $r[2] ?: 'bi-chat-dots', 'url' => $r[3], 'num' => preg_match( '/^[\d+ -]+$/', $num ) ? preg_replace( '/\D/', '', $num ) : $num, 'uses' => $uses );
 	}

@@ -126,9 +126,16 @@ function hitscam_placement_ok( $row, $ctx ) {
 	return (bool) apply_filters( 'hitscam_placement_ok', true, $row, $ctx );
 }
 
+/** সারির পেজ-তালিকা (পুরনো স্ট্রিং বা কমা-ভাগ বা অ্যারে — সবই চলে) */
+function hitscam_row_pages( $r ) {
+	$p = $r['page'] ?? array();
+	if ( is_string( $p ) ) { $p = explode( ',', $p ); }
+	return array_values( array_filter( array_map( 'trim', (array) $p ) ) );
+}
+
 function hitscam_place( $page ) {
 	if ( ! function_exists( 'wc_get_products' ) ) { return; }
-	$rows = array_filter( hitscam_placements(), fn( $r ) => ( $r['page'] ?? '' ) === $page && ! empty( $r['on'] ) );
+	$rows = array_filter( hitscam_placements(), fn( $r ) => in_array( $page, hitscam_row_pages( $r ), true ) && ! empty( $r['on'] ) );
 	usort( $rows, fn( $a, $b ) => (int) $a['order'] <=> (int) $b['order'] );
 	$reg = hitscam_sections_registry();
 	$ctx = hitscam_place_context( $page );
@@ -171,7 +178,7 @@ function hitscam_e2_admin() {
 			$r = wp_unslash( $r );
 			if ( empty( $r['section'] ) || isset( $r['del'] ) ) { continue; }
 			$out[] = array(
-				'section'   => sanitize_key( $r['section'] ), 'page' => sanitize_key( $r['page'] ?? 'home' ), 'title' => sanitize_text_field( $r['title'] ?? '' ),
+				'section'   => sanitize_key( $r['section'] ), 'page' => implode( ',', array_filter( array_map( 'sanitize_key', (array) ( $r['page'] ?? array( 'home' ) ) ) ) ) ?: 'home', 'title' => sanitize_text_field( $r['title'] ?? '' ),
 				'count'     => max( 1, min( 12, (int) ( $r['count'] ?? 4 ) ) ), 'order' => (int) ( $r['order'] ?? 10 ), 'on' => empty( $r['on'] ) ? 0 : 1,
 				'cat'       => sanitize_text_field( $r['cat'] ?? '' ), 'cond' => sanitize_key( $r['cond'] ?? 'always' ), 'only_cats' => sanitize_text_field( $r['only_cats'] ?? '' ),
 				'min_cart'  => (float) ( $r['min_cart'] ?? 0 ), 'max_cart' => (float) ( $r['max_cart'] ?? 0 ),
@@ -186,10 +193,10 @@ function hitscam_e2_admin() {
 	$sel = function ( $name, $opts, $cur ) { $h = '<select name="' . esc_attr( $name ) . '">'; foreach ( $opts as $k => $v ) { $h .= '<option value="' . esc_attr( $k ) . '"' . selected( $cur, $k, false ) . '>' . esc_html( is_array( $v ) ? $v['label'] : $v ) . '</option>'; } return $h . '</select>'; };
 	echo '<div class="wrap"><h1>সেকশন প্লেসমেন্ট</h1><p>কোন পেজে কোন সেকশন, কতগুলো পণ্য, কী ক্রমে ও কোন কন্ডিশনে দেখাবে তা এখানে ঠিক করুন। শেষের ফাঁকা রো-তে সেকশন বেছে সেভ করলে নতুন রো যোগ হয়; রো মুছতে "মুছুন" টিক দিন। কাস্টম সেকশন/কন্ডিশন কোড থেকে ফিল্টারে যোগ করা যায় (<code>hitscam_sections</code>, <code>hitscam_conditions</code>)।</p><form method="post">';
 	wp_nonce_field( 'hc_e2' );
-	echo '<table class="widefat striped" style="max-width:1300px"><thead><tr><th>চালু</th><th>সেকশন</th><th>পেজ</th><th>শিরোনাম</th><th>সংখ্যা</th><th>ক্রম</th><th>ক্যাটাগরি স্লাগ</th><th>কন্ডিশন</th><th>শুধু এই ক্যাটাগরি প্রসঙ্গে</th><th>কার্ট ≥</th><th>কার্ট ≤</th><th>মুছুন</th></tr></thead><tbody>';
+	echo '<table class="widefat striped" style="max-width:1300px"><thead><tr><th>চালু</th><th>সেকশন</th><th>পেজ (একাধিক বাছুন)</th><th>শিরোনাম</th><th>সংখ্যা</th><th>ক্রম</th><th>ক্যাটাগরি স্লাগ</th><th>কন্ডিশন</th><th>শুধু এই ক্যাটাগরি প্রসঙ্গে</th><th>কার্ট ≥</th><th>কার্ট ≤</th><th>মুছুন</th></tr></thead><tbody>';
 	foreach ( $rows as $i => $r ) {
 		$n = 'r[' . $i . ']';
-		echo '<tr><td><input type="checkbox" name="' . $n . '[on]" value="1" ' . checked( ! empty( $r['on'] ), true, false ) . '></td><td>' . $sel( $n . '[section]', array( '' => '— নতুন —' ) + $reg, $r['section'] ) . '</td><td>' . $sel( $n . '[page]', $pages, $r['page'] ) . '</td>'; // phpcs:ignore
+		echo '<tr><td><input type="checkbox" name="' . $n . '[on]" value="1" ' . checked( ! empty( $r['on'] ), true, false ) . '></td><td>' . $sel( $n . '[section]', array( '' => '— নতুন —' ) + $reg, $r['section'] ) . '</td><td><div style="min-width:150px;max-height:130px;overflow:auto;border:1px solid #dcdcde;padding:4px 8px;background:#fff">' . implode( '', array_map( function ( $k, $l ) use ( $n, $r ) { return '<label style="display:block;white-space:nowrap"><input type="checkbox" name="' . esc_attr( $n ) . '[page][]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, hitscam_row_pages( $r ), true ), true, false ) . '> ' . esc_html( $l ) . '</label>'; }, array_keys( $pages ), $pages ) ) . '</div></td>'; // phpcs:ignore
 		echo '<td><input name="' . $n . '[title]" value="' . esc_attr( $r['title'] ?? '' ) . '" style="width:150px"></td><td><input type="number" name="' . $n . '[count]" value="' . (int) ( $r['count'] ?? 4 ) . '" min="1" max="12" style="width:55px"></td><td><input type="number" name="' . $n . '[order]" value="' . (int) ( $r['order'] ?? 10 ) . '" style="width:60px"></td>'; // phpcs:ignore
 		echo '<td><input name="' . $n . '[cat]" value="' . esc_attr( $r['cat'] ?? '' ) . '" style="width:110px"></td><td>' . $sel( $n . '[cond]', $conds, $r['cond'] ?? 'always' ) . '</td><td><input name="' . $n . '[only_cats]" value="' . esc_attr( $r['only_cats'] ?? '' ) . '" style="width:120px"></td><td><input type="number" name="' . $n . '[min_cart]" value="' . esc_attr( $r['min_cart'] ?? '' ) . '" style="width:70px"></td><td><input type="number" name="' . $n . '[max_cart]" value="' . esc_attr( $r['max_cart'] ?? '' ) . '" style="width:70px"></td><td><input type="checkbox" name="' . $n . '[del]" value="1"></td></tr>'; // phpcs:ignore
 	}

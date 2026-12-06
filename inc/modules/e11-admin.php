@@ -1,0 +1,147 @@
+<?php
+/**
+ * e11 — কমন অ্যাডমিন UI: "লিস্ট + নতুন/এডিট ফর্ম" (ট্রাস্ট ব্যাজ, হোম ফিচার স্ট্রিপ, কাস্টম স্ট্যাটাস, পেজ ও মেনু)।
+ * ডেটা আগের মতোই "এক লাইন = এক রো, | দিয়ে ভাগ" অপশনে থাকে (পুরনো ডেটা/কোড-এক্সটেনশন অক্ষত)।
+ *
+ * cfg: slug, title, opt, default, noun, fields[key=>[label,type(text|textarea|select|multi|number|color|icon),opts,ph,default,help]], cols[], help, before, after, after_save
+ *
+ * @package hitscam
+ */
+defined( 'ABSPATH' ) || exit;
+
+function hitscam_e11_parse( array $cfg ) {
+	$keys = array_keys( $cfg['fields'] ); $n = count( $keys ); $rows = array();
+	foreach ( hitscam_e0_lines( $cfg['opt'], $cfg['default'] ?? '' ) as $r ) {
+		$r = array_pad( array_slice( $r, 0, $n ), $n, '' );
+		$rows[] = array_combine( $keys, $r );
+	}
+	return $rows;
+}
+function hitscam_e11_save( array $cfg, array $rows ) {
+	$lines = array();
+	foreach ( $rows as $r ) {
+		$p = array();
+		foreach ( array_keys( $cfg['fields'] ) as $k ) { $p[] = str_replace( array( '|', "\r", "\n" ), array( '¦', ' ', ' ' ), (string) ( $r[ $k ] ?? '' ) ); }
+		$lines[] = implode( '|', $p );
+	}
+	update_option( $cfg['opt'], implode( "\n", $lines ) );
+}
+
+function hitscam_e11_field_input( $name, $f, $val ) {
+	$type = $f['type'] ?? 'text'; $ph = esc_attr( $f['ph'] ?? '' );
+	switch ( $type ) {
+		case 'textarea': return '<textarea name="' . $name . '" rows="3" class="large-text" placeholder="' . $ph . '">' . esc_textarea( $val ) . '</textarea>';
+		case 'number':   return '<input type="number" name="' . $name . '" value="' . esc_attr( $val ) . '" class="small-text" placeholder="' . $ph . '">';
+		case 'color':    return '<input type="color" name="' . $name . '" value="' . esc_attr( preg_match( '/^#[0-9a-f]{6}$/i', $val ) ? $val : '#64748b' ) . '">';
+		case 'select':
+			$h = '<select name="' . $name . '">';
+			foreach ( (array) ( $f['opts'] ?? array() ) as $k => $l ) { $h .= '<option value="' . esc_attr( $k ) . '"' . selected( $val, (string) $k, false ) . '>' . esc_html( $l ) . '</option>'; }
+			return $h . '</select>';
+		case 'multi':
+			$cur = array_filter( array_map( 'trim', explode( ',', $val ) ) ); $h = '<div class="hc11-multi">';
+			foreach ( (array) ( $f['opts'] ?? array() ) as $k => $l ) { $h .= '<label><input type="checkbox" name="' . $name . '[]" value="' . esc_attr( $k ) . '"' . checked( in_array( (string) $k, $cur, true ), true, false ) . '> ' . esc_html( $l ) . '</label>'; }
+			return $h . '</div>';
+		case 'icon':
+			return '<input type="text" name="' . $name . '" value="' . esc_attr( $val ) . '" class="regular-text hc11-icon" list="hc11-icons" placeholder="bi-truck"> <i class="bi ' . esc_attr( $val ) . ' hc11-prev"></i>';
+		default:         return '<input type="text" name="' . $name . '" value="' . esc_attr( $val ) . '" class="regular-text" placeholder="' . $ph . '">';
+	}
+}
+
+function hitscam_e11_cell( $f, $v ) {
+	$t = $f['type'] ?? 'text';
+	if ( 'icon' === $t ) { return '<i class="bi ' . esc_attr( $v ) . '" style="font-size:20px"></i> <code>' . esc_html( $v ) . '</code>'; }
+	if ( 'color' === $t ) { return '<span style="display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:middle;background:' . esc_attr( $v ) . '"></span> <code>' . esc_html( $v ) . '</code>'; }
+	if ( 'multi' === $t || 'select' === $t ) {
+		$o = (array) ( $f['opts'] ?? array() ); $out = array();
+		foreach ( array_filter( array_map( 'trim', explode( ',', $v ) ) ) as $k ) { $out[] = '<span class="hc11-tag">' . esc_html( $o[ $k ] ?? $k ) . '</span>'; }
+		return $out ? implode( ' ', $out ) : '<span style="color:#999">—</span>';
+	}
+	return esc_html( mb_strimwidth( (string) $v, 0, 70, '…' ) );
+}
+
+/** লিস্ট + ফর্ম রেন্ডার (পোস্ট হ্যান্ডলিং সহ) */
+function hitscam_e11_list_ui( array $cfg ) {
+	$key = $cfg['slug']; $nonce = 'hc11_' . $key; $rows = hitscam_e11_parse( $cfg ); $msg = '';
+	if ( isset( $_POST['hc11'] ) && $_POST['hc11'] === $key && check_admin_referer( $nonce ) ) { // phpcs:ignore
+		$act = sanitize_key( $_POST['act'] ?? '' ); $i = (int) ( $_POST['idx'] ?? -1 );
+		if ( 'save' === $act ) {
+			$row = array();
+			foreach ( $cfg['fields'] as $k => $f ) {
+				$v = wp_unslash( $_POST['f'][ $k ] ?? '' ); // phpcs:ignore
+				$v = is_array( $v ) ? implode( ',', array_map( 'sanitize_key', $v ) ) : ( 'textarea' === ( $f['type'] ?? '' ) ? sanitize_textarea_field( $v ) : sanitize_text_field( $v ) );
+				if ( 'color' !== ( $f['type'] ?? '' ) && 'slug' === ( $f['sanitize'] ?? '' ) ) { $v = sanitize_title( $v ); }
+				$row[ $k ] = trim( $v );
+			}
+			$first = array_key_first( $cfg['fields'] );
+			if ( '' === ( $row[ $cfg['required'] ?? $first ] ?? '' ) ) { $msg = '<div class="notice notice-error"><p>আবশ্যক ঘর ফাঁকা।</p></div>'; }
+			else {
+				if ( $i >= 0 && isset( $rows[ $i ] ) ) { $rows[ $i ] = $row; } else { $rows[] = $row; }
+				hitscam_e11_save( $cfg, $rows ); $msg = '<div class="notice notice-success"><p>সেভ হয়েছে।</p></div>';
+				if ( ! empty( $cfg['after_save'] ) ) { call_user_func( $cfg['after_save'], $rows ); }
+				$_GET['edit'] = -1;
+			}
+		} elseif ( 'del' === $act && isset( $rows[ $i ] ) ) {
+			array_splice( $rows, $i, 1 ); hitscam_e11_save( $cfg, $rows ); $msg = '<div class="notice notice-success"><p>মুছে ফেলা হয়েছে।</p></div>';
+		} elseif ( ( 'up' === $act && $i > 0 ) || ( 'down' === $act && isset( $rows[ $i + 1 ] ) ) ) {
+			$j = 'up' === $act ? $i - 1 : $i + 1; $t = $rows[ $i ]; $rows[ $i ] = $rows[ $j ]; $rows[ $j ] = $t; hitscam_e11_save( $cfg, $rows );
+		} elseif ( 'reset' === $act ) {
+			delete_option( $cfg['opt'] ); $rows = hitscam_e11_parse( $cfg ); $msg = '<div class="notice notice-success"><p>ডিফল্টে ফেরানো হয়েছে।</p></div>';
+		}
+	}
+	$edit = isset( $_GET['edit'] ) ? (int) $_GET['edit'] : -1; // phpcs:ignore
+	$cur  = $edit >= 0 && isset( $rows[ $edit ] ) ? $rows[ $edit ] : array();
+	$noun = $cfg['noun'] ?? 'আইটেম';
+	wp_enqueue_style( 'hitscam-icons', get_theme_file_uri( 'assets/vendor/icons/bootstrap-icons.min.css' ), array(), '1.11.3' );
+	echo '<style>.hc11-multi label{display:inline-block;margin:0 14px 4px 0}.hc11-tag{display:inline-block;background:#eef2ff;border-radius:10px;padding:1px 8px;margin:1px;font-size:12px}.hc11-prev{font-size:22px;vertical-align:middle;margin-left:6px}.hc11-form td,.hc11-form th{vertical-align:top;padding:8px 10px}.hc11-act form{display:inline}.hc11-act button{cursor:pointer}</style>';
+	echo wp_kses_post( $msg );
+	/* লিস্ট */
+	echo '<h2>' . esc_html( $noun ) . ' তালিকা (' . count( $rows ) . ')</h2>';
+	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th style="width:36px">#</th>';
+	foreach ( $cfg['cols'] as $c ) { echo '<th>' . esc_html( $cfg['fields'][ $c ]['label'] ) . '</th>'; }
+	echo '<th style="width:190px">অ্যাকশন</th></tr></thead><tbody>';
+	if ( ! $rows ) { echo '<tr><td colspan="' . ( count( $cfg['cols'] ) + 2 ) . '" style="color:#777">কিছু নেই — নিচের ফর্ম থেকে যোগ করুন।</td></tr>'; }
+	foreach ( $rows as $i => $r ) {
+		echo '<tr><td>' . ( $i + 1 ) . '</td>';
+		foreach ( $cfg['cols'] as $c ) { echo '<td>' . hitscam_e11_cell( $cfg['fields'][ $c ], $r[ $c ] ) . '</td>'; } // phpcs:ignore
+		echo '<td class="hc11-act"><a class="button button-small" href="' . esc_url( add_query_arg( array( 'page' => $key, 'edit' => $i ), admin_url( 'admin.php' ) ) ) . '#hc11-form">এডিট</a> ';
+		foreach ( array( 'up' => '↑', 'down' => '↓', 'del' => '🗑' ) as $a => $l ) {
+			echo '<form method="post">'; wp_nonce_field( $nonce ); echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="' . esc_attr( $a ) . '"><input type="hidden" name="idx" value="' . (int) $i . '"><button class="button button-small"' . ( 'del' === $a ? ' onclick="return confirm(\'মুছবেন?\')"' : '' ) . '>' . esc_html( $l ) . '</button></form> ';
+		}
+		echo '</td></tr>';
+	}
+	echo '</tbody></table>';
+	/* ফর্ম */
+	echo '<h2 id="hc11-form" style="margin-top:28px">' . ( $cur ? esc_html( $noun ) . ' এডিট (#' . ( $edit + 1 ) . ')' : 'নতুন ' . esc_html( $noun ) ) . '</h2>';
+	echo '<form method="post" class="hc11-form" style="background:#fff;border:1px solid #c3c4c7;max-width:1100px;padding:6px 10px">'; wp_nonce_field( $nonce );
+	echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="save"><input type="hidden" name="idx" value="' . (int) ( $cur ? $edit : -1 ) . '"><table class="form-table" style="margin:0">';
+	foreach ( $cfg['fields'] as $k => $f ) {
+		$val = $cur ? $cur[ $k ] : (string) ( $f['default'] ?? '' );
+		echo '<tr><th style="width:190px">' . esc_html( $f['label'] ) . ( ( $cfg['required'] ?? array_key_first( $cfg['fields'] ) ) === $k ? ' <span style="color:#b32d2e">*</span>' : '' ) . '</th><td>' . hitscam_e11_field_input( 'f[' . esc_attr( $k ) . ']', $f, $val ); // phpcs:ignore
+		if ( ! empty( $f['help'] ) ) { echo '<p class="description">' . wp_kses_post( $f['help'] ) . '</p>'; }
+		echo '</td></tr>';
+	}
+	echo '</table><p><button class="button button-primary">' . ( $cur ? 'আপডেট করুন' : 'যোগ করুন' ) . '</button> ';
+	if ( $cur ) { echo '<a class="button" href="' . esc_url( add_query_arg( 'page', $key, admin_url( 'admin.php' ) ) ) . '">বাতিল</a> '; }
+	echo '</p></form>';
+	echo '<form method="post" style="margin:8px 0 0">'; wp_nonce_field( $nonce ); echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="reset"><button class="button-link" style="color:#b32d2e" onclick="return confirm(\'ডিফল্ট তালিকায় ফিরবেন? আপনার সব এন্ট্রি মুছে যাবে।\')">ডিফল্ট তালিকায় ফিরুন</button></form>';
+	echo '<datalist id="hc11-icons">';
+	foreach ( array( 'bi-truck', 'bi-shield-check', 'bi-cash-coin', 'bi-arrow-repeat', 'bi-headset', 'bi-patch-check', 'bi-lightning-charge', 'bi-credit-card', 'bi-geo-alt', 'bi-gift', 'bi-star', 'bi-heart', 'bi-box-seam', 'bi-clock-history', 'bi-award', 'bi-lock', 'bi-percent', 'bi-tools', 'bi-camera-video', 'bi-wifi' ) as $ic ) { echo '<option value="' . esc_attr( $ic ) . '">'; }
+	echo '</datalist><script>document.querySelectorAll(".hc11-icon").forEach(function(i){i.addEventListener("input",function(){var p=i.parentNode.querySelector(".hc11-prev");if(p)p.className="bi "+i.value+" hc11-prev"})})</script>';
+}
+
+/** সম্পূর্ণ পেজ হিসেবে রেজিস্টার */
+function hitscam_e11_page( array $cfg, $cap = 'manage_woocommerce', $pos = 30 ) {
+	add_submenu_page( 'hitscam-home', $cfg['title'], $cfg['title'], $cap, $cfg['slug'], function () use ( $cfg ) {
+		echo '<div class="wrap"><h1>' . esc_html( $cfg['title'] ) . '</h1>';
+		if ( ! empty( $cfg['help'] ) ) { echo '<p style="max-width:900px">' . wp_kses_post( $cfg['help'] ) . '</p>'; }
+		if ( ! empty( $cfg['before'] ) ) { call_user_func( $cfg['before'] ); }
+		hitscam_e11_list_ui( $cfg );
+		if ( ! empty( $cfg['after'] ) ) { call_user_func( $cfg['after'] ); }
+		echo '</div>';
+	}, $pos );
+}
+
+/** সাইট-ব্যাপী পেজ-লিস্ট (ট্রাস্ট ব্যাজ ইত্যাদির "কোথায় দেখাবে") */
+function hitscam_e11_page_opts() {
+	return array( 'product' => 'প্রোডাক্ট', 'cart' => 'কার্ট', 'checkout' => 'চেকআউট', 'home' => 'হোম', 'shop' => 'শপ', 'thankyou' => 'অর্ডার-সম্পন্ন', 'all' => 'সব পেজ' );
+}

@@ -18,18 +18,65 @@ add_action( 'init', function () {
 		'capability_type' => 'post',
 	) );
 } );
+/** বান্ডেলের আইটেম: [ ['pid'=>, 'off'=>%, 'new'=>৳], … ] (পুরনো _hc_products + _hc_off থাকলে সেখান থেকে) */
+function hitscam_e8_bundle_items( $post_id ) {
+	$it = get_post_meta( $post_id, '_hc_items', true );
+	if ( is_array( $it ) ) { return $it; }
+	$out = array(); $off = (int) get_post_meta( $post_id, '_hc_off', true );
+	foreach ( array_filter( array_map( 'trim', explode( ',', (string) get_post_meta( $post_id, '_hc_products', true ) ) ) ) as $k ) {
+		$post = ctype_digit( $k ) ? get_post( (int) $k ) : get_page_by_path( $k, OBJECT, 'product' );
+		if ( $post && 'product' === $post->post_type ) { $out[] = array( 'pid' => $post->ID, 'off' => $off, 'new' => 0 ); }
+	}
+	return $out;
+}
 add_action( 'add_meta_boxes', function () {
 	add_meta_box( 'hc_bundle_box', 'বান্ডেল সেটিংস', function ( $post ) {
 		wp_nonce_field( 'hc_bundle', 'hc_bundle_n' );
-		echo '<p><label>ছাড় % (০–৬০)<br><input type="number" min="0" max="60" name="hc_off" value="' . esc_attr( (int) get_post_meta( $post->ID, '_hc_off', true ) ) . '"></label></p>';
-		echo '<p><label>পণ্য (কমা দিয়ে স্লাগ বা আইডি, যেমন: 3-lens-jumbo-wifi-camera, 71)<br><textarea name="hc_products" rows="3" style="width:100%">' . esc_textarea( (string) get_post_meta( $post->ID, '_hc_products', true ) ) . '</textarea></label></p>';
+		$prods = wc_get_products( array( 'limit' => 500, 'status' => 'publish', 'orderby' => 'title', 'order' => 'ASC' ) );
+		$items = hitscam_e8_bundle_items( $post->ID ) ?: array( array( 'pid' => 0, 'off' => 0, 'new' => 0 ) );
+		$opts  = '<option value="" data-price="0">— পণ্য বাছুন —</option>';
+		foreach ( $prods as $p ) {
+			$pr = $p->is_type( 'variable' ) ? (float) $p->get_variation_price( 'min' ) : (float) $p->get_price();
+			$opts .= '<option value="' . (int) $p->get_id() . '" data-price="' . esc_attr( $pr ) . '">' . esc_html( $p->get_name() . ' — ৳' . wc_format_decimal( $pr, 0 ) ) . '</option>';
+		}
+		$row = function ( $i, $it ) use ( $opts ) {
+			$o = $it['pid'] ? str_replace( 'value="' . (int) $it['pid'] . '"', 'value="' . (int) $it['pid'] . '" selected', $opts ) : $opts;
+			return '<tr class="hc-bi"><td><select name="hc_it[' . $i . '][pid]" class="hc-bp" style="max-width:340px">' . $o . '</select></td>'
+				. '<td><input type="text" class="hc-bs" readonly style="background:#f6f7f7;width:90px" value=""></td>'
+				. '<td><input type="number" name="hc_it[' . $i . '][off]" class="hc-bo small-text" min="0" max="60" step="0.1" value="' . esc_attr( (float) $it['off'] ) . '"> %</td>'
+				. '<td><input type="number" name="hc_it[' . $i . '][new]" class="hc-bn" style="width:100px" min="0" step="1" value="' . ( $it['new'] ? esc_attr( (float) $it['new'] ) : '' ) . '" placeholder="নতুন দাম"></td>'
+				. '<td><button type="button" class="button-link hc-bdel" style="color:#b32d2e">✕</button></td></tr>';
+		};
+		echo '<p class="description">প্রতিটি পণ্যের জন্য ছাড় % (০–৬০) দিন <b>অথবা</b> সরাসরি নতুন দাম দিন — একটা বদলালে অন্যটা নিজে হিসাব হয়ে যায়। নতুন দাম দিলে সেটাই কার্যকর।</p>';
+		echo '<table class="widefat" id="hcBTbl" style="max-width:900px"><thead><tr><th>পণ্য</th><th>সেলস প্রাইস (৳)</th><th>ছাড় % (০–৬০)</th><th>নতুন দাম (৳)</th><th></th></tr></thead><tbody>';
+		foreach ( $items as $i => $it ) { echo $row( $i, $it ); } // phpcs:ignore
+		echo '</tbody></table><p><button type="button" class="button" id="hcBAdd">+ Add more</button></p>';
 		echo '<p class="description">টাইটেল = বান্ডেলের নাম, Excerpt = ছোট বর্ণনা। "অর্ডার" (Order attribute) দিয়ে সাজানো যায়।</p>';
+		?>
+		<script>
+		(function(){var T=document.querySelector('#hcBTbl tbody'),n=<?php echo (int) count( $items ); ?>,tpl=<?php echo wp_json_encode( $row( '__I__', array( 'pid' => 0, 'off' => 0, 'new' => 0 ) ) ); ?>;
+		function sync(tr,src){var p=tr.querySelector('.hc-bp'),pr=parseFloat((p.selectedOptions[0]||{}).getAttribute?p.selectedOptions[0].getAttribute('data-price'):0)||0,o=tr.querySelector('.hc-bo'),nw=tr.querySelector('.hc-bn');
+			tr.querySelector('.hc-bs').value=pr?Math.round(pr):'';
+			if(src==='off'&&pr){nw.value=o.value>0?Math.round(pr*(1-o.value/100)):'';}
+			if(src==='new'&&pr){if(nw.value!==''){var d=(1-nw.value/pr)*100;d=Math.max(0,Math.min(60,d));o.value=Math.round(d*10)/10;}}
+			if(src==='pid'&&pr){if(nw.value!==''&&o.value>0){nw.value=Math.round(pr*(1-o.value/100));}}}
+		function bind(tr){tr.querySelector('.hc-bp').addEventListener('change',function(){sync(tr,'pid')});tr.querySelector('.hc-bo').addEventListener('input',function(){sync(tr,'off')});tr.querySelector('.hc-bn').addEventListener('input',function(){sync(tr,'new')});tr.querySelector('.hc-bdel').addEventListener('click',function(){if(T.rows.length>1)tr.remove();else{tr.querySelector('.hc-bp').value='';tr.querySelector('.hc-bo').value=0;tr.querySelector('.hc-bn').value='';sync(tr,'pid');}});sync(tr,'init');}
+		Array.prototype.forEach.call(T.rows,bind);
+		document.getElementById('hcBAdd').addEventListener('click',function(){var d=document.createElement('tbody');d.innerHTML=tpl.split('__I__').join(n++);var tr=d.firstChild;T.appendChild(tr);bind(tr);});})();
+		</script>
+		<?php
 	}, 'hc_bundle', 'normal', 'high' );
 } );
 add_action( 'save_post_hc_bundle', function ( $id ) {
 	if ( ! isset( $_POST['hc_bundle_n'] ) || ! wp_verify_nonce( sanitize_key( $_POST['hc_bundle_n'] ), 'hc_bundle' ) || ! current_user_can( 'edit_post', $id ) ) { return; }
-	update_post_meta( $id, '_hc_off', max( 0, min( 60, (int) ( $_POST['hc_off'] ?? 0 ) ) ) );
-	update_post_meta( $id, '_hc_products', sanitize_text_field( wp_unslash( $_POST['hc_products'] ?? '' ) ) );
+	$items = array(); $seen = array();
+	foreach ( (array) wp_unslash( $_POST['hc_it'] ?? array() ) as $r ) { // phpcs:ignore
+		$pid = absint( $r['pid'] ?? 0 ); if ( ! $pid || isset( $seen[ $pid ] ) ) { continue; } $seen[ $pid ] = 1;
+		$items[] = array( 'pid' => $pid, 'off' => max( 0, min( 60, round( (float) ( $r['off'] ?? 0 ), 1 ) ) ), 'new' => max( 0, (float) ( $r['new'] ?? 0 ) ) );
+	}
+	update_post_meta( $id, '_hc_items', $items );
+	update_post_meta( $id, '_hc_products', implode( ',', wp_list_pluck( $items, 'pid' ) ) ); // পুরনো কোডের সাথে সামঞ্জস্য
+	update_post_meta( $id, '_hc_off', $items ? (int) round( max( wp_list_pluck( $items, 'off' ) ) ) : 0 );
 } );
 
 /** pages.php এর hitscam_bundles() এই ফিল্টারে CPT বান্ডেল যোগ করে */
@@ -37,13 +84,16 @@ function hitscam_e8_bundles( $list ) {
 	$q = get_posts( array( 'post_type' => 'hc_bundle', 'numberposts' => 50, 'post_status' => 'publish', 'orderby' => 'menu_order title', 'order' => 'ASC' ) );
 	$out = array();
 	foreach ( $q as $b ) {
-		$items = array();
-		foreach ( array_filter( array_map( 'trim', explode( ',', (string) get_post_meta( $b->ID, '_hc_products', true ) ) ) ) as $k ) {
-			$post = ctype_digit( $k ) ? get_post( (int) $k ) : get_page_by_path( $k, OBJECT, 'product' );
-			$pr   = $post && 'product' === $post->post_type ? wc_get_product( $post->ID ) : null;
-			if ( $pr && $pr->is_in_stock() ) { $items[] = $pr; }
+		$items = array(); $per = array(); $sum = 0; $net = 0;
+		foreach ( hitscam_e8_bundle_items( $b->ID ) as $it ) {
+			$pr = wc_get_product( (int) $it['pid'] );
+			if ( ! $pr || ! $pr->is_in_stock() ) { continue; }
+			$price = hitscam_bundle_price( $pr );
+			$pct   = (float) $it['off'];
+			if ( ! empty( $it['new'] ) && $price > 0 ) { $pct = max( 0, min( 100, round( ( 1 - (float) $it['new'] / $price ) * 100, 2 ) ) ); }
+			$items[] = $pr; $per[ $pr->get_id() ] = $pct; $sum += $price; $net += $price * ( 100 - $pct ) / 100;
 		}
-		if ( $items ) { $out[] = array( 'id' => 'c' . $b->ID, 'name' => $b->post_title, 'desc' => $b->post_excerpt, 'off' => (int) get_post_meta( $b->ID, '_hc_off', true ), 'items' => $items ); }
+		if ( $items ) { $out[] = array( 'id' => 'c' . $b->ID, 'name' => $b->post_title, 'desc' => $b->post_excerpt, 'off' => $sum ? (int) round( 100 * ( 1 - $net / $sum ) ) : 0, 'per' => $per, 'items' => $items ); }
 	}
 	return array_merge( $out, (array) $list );
 }
@@ -52,25 +102,35 @@ add_filter( 'hitscam_bundles_list', 'hitscam_e8_bundles' );
 /* ================= পেজ ও মেনু ম্যানেজার ================= */
 const HITSCAM_PAGES_DEFAULT = "# স্লাগ|শিরোনাম|শর্টকোড বা কনটেন্ট|মেনু (primary, footer1, footer2, none — কমা দিয়ে)\nfinder|ক্যামেরা বাছাই|[hitscam_finder]|primary\nbundles|বান্ডেল অফার|[hitscam_bundles]|primary\nblog|গাইড|[hitscam_blog]|primary,footer1\n";
 
+function hitscam_e8_menu_opts() {
+	$o = array();
+	foreach ( get_registered_nav_menus() as $k => $l ) { $o[ $k ] = $l; }
+	foreach ( array( 'primary' => 'প্রধান মেনু (primary)', 'footer1' => 'ফুটার ১ (footer1)', 'footer2' => 'ফুটার ২ (footer2)' ) as $k => $l ) { if ( ! isset( $o[ $k ] ) ) { $o[ $k ] = $l; } }
+	return $o;
+}
 add_action( 'admin_menu', function () {
-	add_submenu_page( 'hitscam-home', 'পেজ ও মেনু', 'পেজ ও মেনু', 'manage_options', 'hitscam-pages', 'hitscam_e8_pages_admin' );
+	hitscam_e11_page( array(
+		'slug' => 'hitscam-pages', 'title' => 'পেজ ও মেনু', 'opt' => 'hitscam_pages_x', 'default' => HITSCAM_PAGES_DEFAULT, 'noun' => 'পেজ',
+		'help' => 'নতুন পেজ তৈরি করুন ও মেনুতে বসান। সেভ করলে পেজ তৈরি/মেনু আইটেম সিঙ্ক হয় (আগে থেকে থাকলে ডুপ্লিকেট হয় না)।',
+		'required' => 'slug', 'cols' => array( 'slug', 'title', 'content', 'menus' ),
+		'fields' => array(
+			'slug'    => array( 'label' => 'স্লাগ (URL)', 'ph' => 'camera-guide', 'sanitize' => 'slug' ),
+			'title'   => array( 'label' => 'শিরোনাম', 'ph' => 'ক্যামেরা গাইড' ),
+			'content' => array( 'label' => 'কনটেন্ট / শর্টকোড', 'type' => 'textarea', 'ph' => '[hitscam_finder] বা সাধারণ লেখা', 'help' => 'শর্টকোড বা HTML। (<code>|</code> চিহ্ন ব্যবহার করবেন না।)' ),
+			'menus'   => array( 'label' => 'মেনুতে দেখাবে', 'type' => 'multi', 'opts' => hitscam_e8_menu_opts() ),
+		),
+		'after_save' => function () { hitscam_e8_sync( true ); },
+		'after' => 'hitscam_e8_pages_extra',
+	), 'manage_options', 29 );
 }, 20 );
-function hitscam_e8_pages_admin() {
-	if ( isset( $_POST['hc_pg_save'] ) && check_admin_referer( 'hc_pg' ) ) {
-		update_option( 'hitscam_pages_x', sanitize_textarea_field( wp_unslash( $_POST['val'] ?? '' ) ) );
-		hitscam_e8_sync( true );
-		echo '<div class="notice notice-success"><p>সেভ হয়েছে — পেজ ও মেনু আইটেম তৈরি/সিঙ্ক হয়েছে।</p></div>';
-	}
+function hitscam_e8_pages_extra() {
 	if ( isset( $_POST['hc_seed'] ) && check_admin_referer( 'hc_seed' ) ) {
 		$n = hitscam_seed_demo( true );
 		echo '<div class="notice notice-success"><p>ডেমো ডেটা ইমপোর্ট হয়েছে: ' . esc_html( $n ) . ' টি নতুন আইটেম।</p></div>';
 	}
-	echo '<div class="wrap"><h1>পেজ ও মেনু</h1><p>প্রতি লাইনে একটি পেজ: <code>স্লাগ|শিরোনাম|শর্টকোড/কনটেন্ট|মেনু</code>। সেভ করলে পেজ না থাকলে তৈরি হয় এবং নির্ধারিত মেনুতে যোগ হয়। ভবিষ্যতে নতুন পেজ (যেমন নতুন কুইজ/ল্যান্ডিং) এখানে এক লাইন যোগ করলেই হবে।</p><form method="post">';
-	wp_nonce_field( 'hc_pg' );
-	echo '<textarea name="val" rows="10" class="large-text code">' . esc_textarea( (string) get_option( 'hitscam_pages_x', HITSCAM_PAGES_DEFAULT ) ) . '</textarea><p><button class="button button-primary" name="hc_pg_save" value="1">সেভ ও সিঙ্ক</button></p></form>';
-	echo '<hr><h2>ডেমো ডেটা</h2><p>HTML টেমপ্লেটের ডামি ডেটা (ক্যাটাগরি, ১২টি পণ্য, রিভিউ, বান্ডেল, কুপন) আবার ইমপোর্ট করুন। আগে ইমপোর্ট হওয়া আইটেম ডুপ্লিকেট হয় না।</p><form method="post">';
+	echo '<hr style="margin:28px 0"><h2>ডেমো ডেটা</h2><p>HTML টেমপ্লেটের ডামি ডেটা (ক্যাটাগরি, ১২টি পণ্য, রিভিউ, বান্ডেল, কুপন) আবার ইমপোর্ট করুন। আগে থেকে থাকা আইটেম ডুপ্লিকেট হয় না।</p><form method="post">';
 	wp_nonce_field( 'hc_seed' );
-	echo '<button class="button" name="hc_seed" value="1">ডেমো ডেটা ইমপোর্ট করুন</button></form></div>';
+	echo '<button class="button" name="hc_seed" value="1">ডেমো ডেটা ইমপোর্ট করুন</button></form>';
 }
 
 /** পেজ তৈরি + মেনুতে যোগ */

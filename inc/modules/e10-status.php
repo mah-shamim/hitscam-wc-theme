@@ -20,9 +20,6 @@ function hitscam_custom_statuses() {
 		if ( ! $k || strlen( 'wc-' . $k ) > 20 ) { continue; }
 		$out[ $k ] = array( 'label' => $r[1] ?? $k, 'color' => preg_match( '/^#[0-9a-f]{3,6}$/i', $r[2] ?? '' ) ? $r[2] : '#64748b' );
 	}
-	if ( ! isset( $out['ready-to-ship'] ) && false === strpos( (string) get_option( 'hitscam_statuses', '' ), 'ready-to-ship' ) && ! get_option( 'hitscam_statuses' ) ) {
-		$out['ready-to-ship'] = array( 'label' => 'Ready to ship', 'color' => '#0d9488' );
-	}
 	return apply_filters( 'hitscam_custom_statuses', $out );
 }
 /** রিকনফার্মে যে স্ট্যাটাস বসবে (ফাঁকা = কিছু বদলাবে না) */
@@ -66,24 +63,31 @@ add_action( 'admin_head', function () {
 } );
 
 add_action( 'admin_menu', function () {
-	add_submenu_page( 'hitscam-home', 'অর্ডার স্ট্যাটাস', 'অর্ডার স্ট্যাটাস', 'manage_woocommerce', 'hitscam-statuses', 'hitscam_e10_status_admin', 27 );
+	hitscam_e11_page( array(
+		'slug' => 'hitscam-statuses', 'title' => 'অর্ডার স্ট্যাটাস', 'opt' => 'hitscam_statuses', 'default' => HITSCAM_ST_DEFAULT, 'noun' => 'স্ট্যাটাস',
+		'help' => 'WooCommerce-এর স্ট্যাটাসের পাশাপাশি নিজের কাস্টম স্ট্যাটাস যোগ করুন (যেমন Packed, Ready to ship)। এগুলো পেইড/বিক্রি হিসেবে গণ্য হয় ও অর্ডার লিস্টে রঙিন দেখায়।',
+		'required' => 'label', 'cols' => array( 'slug', 'label', 'color' ),
+		'fields' => array(
+			'slug'  => array( 'label' => 'স্লাগ', 'ph' => 'packed', 'sanitize' => 'slug', 'help' => 'ইংরেজি ছোট হাতের অক্ষর ও <code>-</code>; সর্বোচ্চ ১৭ অক্ষর। একবার ব্যবহারের পর বদলাবেন না।' ),
+			'label' => array( 'label' => 'লেবেল', 'ph' => 'Packed' ),
+			'color' => array( 'label' => 'রং', 'type' => 'color', 'default' => '#2563eb' ),
+		),
+		'after' => 'hitscam_e10_status_settings',
+	), 'manage_woocommerce', 27 );
 }, 20 );
-function hitscam_e10_status_admin() {
-	if ( ! current_user_can( 'manage_woocommerce' ) ) { return; }
+function hitscam_e10_status_settings() {
 	if ( isset( $_POST['hc_st'] ) && check_admin_referer( 'hc_st' ) ) {
-		update_option( 'hitscam_statuses', sanitize_textarea_field( wp_unslash( $_POST['statuses'] ?? '' ) ) );
 		update_option( 'hitscam_reconfirm_status', sanitize_key( $_POST['reconfirm'] ?? '' ) );
 		update_option( 'hitscam_notify_statuses', array_map( 'sanitize_key', (array) ( $_POST['notify'] ?? array() ) ) );
 		echo '<div class="notice notice-success"><p>সংরক্ষিত।</p></div>';
 	}
 	$all = wc_get_order_statuses(); $rs = hitscam_reconfirm_status(); $ns = hitscam_notify_statuses();
-	echo '<div class="wrap"><h1>অর্ডার স্ট্যাটাস</h1><form method="post">'; wp_nonce_field( 'hc_st' );
-	echo '<table class="form-table"><tr><th>কাস্টম স্ট্যাটাস</th><td><textarea name="statuses" rows="8" class="large-text code">' . esc_textarea( (string) get_option( 'hitscam_statuses', HITSCAM_ST_DEFAULT ) ) . '</textarea><p class="description">প্রতি লাইনে একটি: <code>স্লাগ|লেবেল|#রং</code> — যেমন <code>packed|Packed|#2563eb</code>। একাধিক যোগ করা যায়। স্লাগ সর্বোচ্চ ১৭ অক্ষর। মুছলে স্ট্যাটাসটি তালিকা থেকে সরে যায় (পুরনো অর্ডারের ডেটা থাকে)।</p></td></tr>';
-	echo '<tr><th>রিকনফার্ম করলে স্ট্যাটাস</th><td><select name="reconfirm"><option value="">— বদলাবে না (শুধু নোট) —</option>';
+	echo '<hr style="margin:28px 0"><h2>রিকনফার্ম ও নোটিফিকেশন</h2><form method="post">'; wp_nonce_field( 'hc_st' );
+	echo '<table class="form-table"><tr><th>রিকনফার্ম করলে স্ট্যাটাস</th><td><select name="reconfirm"><option value="">— বদলাবে না (শুধু নোট) —</option>';
 	foreach ( $all as $k => $l ) { $s = 0 === strpos( $k, 'wc-' ) ? substr( $k, 3 ) : $k; echo '<option value="' . esc_attr( $s ) . '"' . selected( $rs, $s, false ) . '>' . esc_html( $l ) . '</option>'; }
 	echo '</select><p class="description">কাস্টমার "অর্ডার রিকনফার্ম করুন" চাপলে অর্ডার এই স্ট্যাটাসে যাবে (শুধু pending/on-hold/processing/কাস্টম থাকলে)।</p></td></tr>';
 	echo '<tr><th>নোটিফিকেশন যাবে যে স্ট্যাটাসে</th><td>';
 	foreach ( $all as $k => $l ) { $s = 0 === strpos( $k, 'wc-' ) ? substr( $k, 3 ) : $k; echo '<label style="display:inline-block;min-width:200px"><input type="checkbox" name="notify[]" value="' . esc_attr( $s ) . '"' . checked( in_array( $s, $ns, true ), true, false ) . '> ' . esc_html( $l ) . '</label>'; }
 	echo '<p class="description">গ্রাহক আপডেট চাইলে এই স্ট্যাটাসে গেলে SMS/WhatsApp/IMO-তে জানানো হবে।</p></td></tr></table>';
-	echo '<p><button class="button button-primary" name="hc_st" value="1">সংরক্ষণ</button></p></form></div>';
+	echo '<p><button class="button button-primary" name="hc_st" value="1">সংরক্ষণ</button></p></form>';
 }

@@ -55,10 +55,20 @@ function hitscam_e0_textarea_page( $slug, $title, $opt, $default, $help ) {
 
 /* ---------- ট্রাস্ট ব্যাজ ---------- */
 const HITSCAM_TRUST_DEFAULT = "# আইকন (Bootstrap Icons)|শিরোনাম|সাব-টেক্সট|কোথায় দেখাবে (product,cart,checkout,home,thankyou — ফাঁকা = শুধু product)\nbi-truck|Fast delivery|সারা দেশে|product,cart\nbi-shield-check|Secure payment|১০০% নিরাপদ|product,cart,checkout\nbi-arrow-repeat|7-day return|সহজ রিটার্ন|product\nbi-headset|Online Support 24/7|সবসময় পাশে|product,checkout";
-add_action( 'admin_menu', function () {
-	hitscam_e0_textarea_page( 'hitscam-trust', 'ট্রাস্ট ব্যাজ', 'hitscam_trust', HITSCAM_TRUST_DEFAULT,
-		'<p>প্রতি লাইনে একটি ব্যাজ: <code>আইকন|শিরোনাম|সাব-টেক্সট|পেজ১,পেজ২</code>। পেজ: <code>product, cart, checkout, home, shop, thankyou</code>। যত খুশি লাইন যোগ করুন; <code>#</code> দিয়ে শুরু হলে কমেন্ট। আইকনের নাম <a href="https://icons.getbootstrap.com" target="_blank" rel="noopener">Bootstrap Icons</a> থেকে। কোড থেকে যোগ করতে <code>add_filter(\'hitscam_trust_badges\', …)</code>।</p>' );
-}, 20 );
+function hitscam_trust_cfg() {
+	return array(
+		'slug' => 'hitscam-trust', 'title' => 'ট্রাস্ট ব্যাজ', 'opt' => 'hitscam_trust', 'default' => HITSCAM_TRUST_DEFAULT, 'noun' => 'ট্রাস্ট ব্যাজ',
+		'help' => 'প্রোডাক্ট/কার্ট/চেকআউট/হোম ইত্যাদি পেজে দেখানো ভরসার ব্যাজ। যত খুশি যোগ করুন; কোন কোন পেজে দেখাবে তা টিক দিয়ে ঠিক করুন (কিছু না বাছলে শুধু প্রোডাক্ট পেজ)। কোড থেকে: <code>add_filter(\'hitscam_trust_badges\', …)</code>।',
+		'required' => 'title', 'cols' => array( 'icon', 'title', 'sub', 'pages' ),
+		'fields' => array(
+			'icon'  => array( 'label' => 'আইকন (Bootstrap Icons)', 'type' => 'icon', 'default' => 'bi-shield-check', 'help' => 'যেমন <code>bi-truck</code> — <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">আইকন তালিকা</a>' ),
+			'title' => array( 'label' => 'শিরোনাম', 'ph' => 'Fast delivery' ),
+			'sub'   => array( 'label' => 'সাব-টেক্সট', 'ph' => 'সারাদেশে ২-৩ দিনে' ),
+			'pages' => array( 'label' => 'কোথায় দেখাবে', 'type' => 'multi', 'opts' => hitscam_e11_page_opts(), 'default' => 'product' ),
+		),
+	);
+}
+add_action( 'admin_menu', function () { hitscam_e11_page( hitscam_trust_cfg(), 'manage_woocommerce', 11 ); }, 20 );
 
 function hitscam_trust_badges( $place = 'product' ) {
 	$out = array();

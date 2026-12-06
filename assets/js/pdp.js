@@ -47,7 +47,7 @@
     if (v) {
       $('#pPrice').html(v.html); if (v.sku) $('#pSku').text(v.sku);
       if (v.image) { imgs.unshift(v.image); $('#zoomBox').css('background-image', 'url("' + v.image + '")'); imgs.shift(); }
-      $('.p-add,.p-order,#bbBtn').prop('disabled', !v.stock);
+      $('.p-add,.p-order,#bbBtn,#bbAdd').prop('disabled', !v.stock);
       paintOpts();
     }
     $('#bbPrice').text(fmt(price()));
@@ -114,7 +114,7 @@
   });
 
   // স্টিকি বাই-বার (মোবাইল)
-  const bb = () => { const el = document.getElementById('pBuy'); $('#buyBar').toggleClass('show', !!el && el.getBoundingClientRect().bottom < 0); };
+  const bb = () => { const el = document.getElementById('pBuy'); let on = false; if (el) { const r = el.getBoundingClientRect(); on = r.bottom < 0 || r.top > window.innerHeight; } $('#buyBar').toggleClass('show', on).attr('aria-hidden', on ? 'false' : 'true'); }; bb(); setTimeout(bb, 400);
   let tick = false; window.addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(() => { tick = false; bb(); }); } }, { passive: true }); window.addEventListener('resize', bb);
 
   // রেটিং ইনপুটের ভ্যালিডেশন

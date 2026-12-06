@@ -48,7 +48,7 @@ $buyable = $product->is_type( 'grouped' ) ? (bool) array_filter( $vars, fn( $v )
 		<div class="pc-cat"><?php echo wp_kses_post( strip_tags( (string) $cats ) ); ?><?php echo $cats ? ' · ' : ''; ?><span class="text-muted"><?php echo esc_html( $type_lb[ $product->get_type() ] ?? ucfirst( $product->get_type() ) ); ?></span></div>
 		<?php if ( $product->is_type( 'grouped' ) ) : ?><span class="badge bg-dark type-badge">Grouped Product</span><?php endif; ?>
 		<a class="pc-title" href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
-		<div class="pc-rate"><?php echo wp_kses_post( wc_get_rating_html( $product->get_average_rating() ) ); ?> <span class="text-muted">(<?php echo esc_html( hitscam_bn_digits( $product->get_review_count() ) ); ?>)</span>
+		<div class="pc-rate"><?php echo wp_kses_post( function_exists( 'hitscam_card_rating_html' ) ? hitscam_card_rating_html( $product ) : wc_get_rating_html( $product->get_average_rating() ) ); ?>
 			<?php if ( $sold > 0 ) : ?><span class="pc-sold" title="টোটাল সোল্ড"><i class="bi bi-bag-check-fill"></i> <?php echo esc_html( hitscam_bn_digits( $sold ) ); ?> বিক্রি</span><?php endif; ?></div>
 		<?php if ( $info ) : ?><ul class="pc-info"><?php foreach ( $info as $x ) : ?><li><i class="bi <?php echo esc_attr( $x[0] ); ?>"></i><span><?php echo esc_html( $x[1] ); ?></span></li><?php endforeach; ?></ul><?php endif; ?>
 		<?php if ( $vars && $product->is_type( 'grouped' ) ) : echo hitscam_group_rows( $vars, $lowest, true ); // phpcs:ignore
@@ -59,7 +59,7 @@ $buyable = $product->is_type( 'grouped' ) ? (bool) array_filter( $vars, fn( $v )
 			<?php endforeach; ?>
 		</div>
 		<?php endif; ?>
-		<?php echo hitscam_stock_html( $product ); // phpcs:ignore ?>
+		<?php echo function_exists( 'hitscam_card_stock_html' ) ? hitscam_card_stock_html( $product ) : hitscam_stock_html( $product ); // phpcs:ignore ?>
 		<div class="pc-price"><?php echo wp_kses_post( $vars ? ( $product->is_type( 'grouped' ) ? '<span class="text-muted small">সিলেক্টেড: </span><b class="grp-sel">' . esc_html( hitscam_money( $vars[ $lowest ]['price'] ) ) . '</b>' : $vars[ $lowest ]['html'] ) : $product->get_price_html() ); ?></div>
 		<div class="pc-actions <?php echo $buyable && $in_cart ? 'three' : ''; ?>">
 			<?php if ( $buyable ) : ?>

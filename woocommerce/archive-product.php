@@ -18,11 +18,25 @@ $instock = ! empty( $_GET['instock'] ); // phpcs:ignore
 $base    = is_product_category() || is_product_tag() ? get_term_link( get_queried_object() ) : wc_get_page_permalink( 'shop' );
 $cats    = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'parent' => 0, 'exclude' => array( (int) get_option( 'default_product_cat' ) ) ) );
 $title   = is_search() ? 'খোঁজ: ' . get_search_query() : ( is_shop() ? 'সব প্রোডাক্ট' : single_term_title( '', false ) );
-$desc    = is_shop() ? '' : term_description();
+$desc    = is_shop() ? 'সিসিটিভি, আইপি ক্যামেরা, মেমোরি কার্ড, মিনি ইউপিএস ও আরও অনেক কিছু।' : term_description();
 ?>
 <main id="main" class="container pb-5"><?php hitscam_breadcrumbs(); ?>
 <?php $found = isset( $GLOBALS['wp_query'] ) ? (int) $GLOBALS['wp_query']->found_posts : 0; $is_tax = is_product_category() || is_product_tag(); ?>
 <div class="page-banner mb-4"><h1 class="page-title mb-1"><?php echo esc_html( $title ); ?></h1><p class="mb-0 opacity-75"><?php echo esc_html( hitscam_bn_digits( $found ) ); ?>টি পণ্য</p><?php if ( $desc ) : ?><div class="mb-0 mt-1 opacity-75 small"><?php echo wp_kses_post( $desc ); ?></div><?php endif; ?></div>
+<?php
+$cc_parent = ( is_product_category() && get_queried_object() ) ? (int) get_queried_object()->term_id : 0;
+$cc_args   = array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'parent' => $cc_parent, 'exclude' => array( (int) get_option( 'default_product_cat' ) ) );
+$cc_list   = ( is_shop() || is_product_category() ) ? get_terms( $cc_args ) : array();
+if ( $cc_parent && ( ! $cc_list || is_wp_error( $cc_list ) ) ) { $cc_args['parent'] = 0; $cc_list = get_terms( $cc_args ); } // সাব-ক্যাটাগরি না থাকলে টপ-লেভেল ক্যাটাগরি
+if ( $cc_list && ! is_wp_error( $cc_list ) ) : ?>
+<div class="row g-3 mb-4 m-slider s-sm hc-cat-row" data-autoslide>
+	<?php foreach ( $cc_list as $c ) :
+		$tid = get_term_meta( $c->term_id, 'thumbnail_id', true );
+		$img = $tid ? wp_get_attachment_image_url( $tid, 'medium' ) : wc_placeholder_img_src( 'medium' ); ?>
+	<div class="col-4 col-md-3 col-lg-2"><a class="cat-card<?php echo ( $cc_parent === 0 && is_product_category( $c->slug ) ) || ( is_product_category( $c->slug ) ) ? ' active' : ''; ?>" href="<?php echo esc_url( get_term_link( $c ) ); ?>"><img src="<?php echo esc_url( $img ); ?>" alt="" loading="lazy"><span><?php echo esc_html( $c->name ); ?></span><small><?php echo esc_html( hitscam_bn_digits( $c->count ) ); ?>টি পণ্য</small></a></div>
+	<?php endforeach; ?>
+</div>
+<?php endif; ?>
 <?php if ( $is_tax ) :
 	$top = wc_get_products( array( 'status' => 'publish', 'limit' => 24, 'orderby' => 'popularity', 'order' => 'DESC', ( is_product_tag() ? 'tag' : 'category' ) => array( get_queried_object()->slug ), 'visibility' => 'catalog' ) );
 	usort( $top, fn( $a, $b ) => $b->get_review_count() <=> $a->get_review_count() );

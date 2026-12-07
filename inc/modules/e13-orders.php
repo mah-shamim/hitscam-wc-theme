@@ -225,8 +225,33 @@ add_filter( 'hitscam_ol_item', function ( $item, $o ) {
 	list( $adv ) = hitscam_ol_adv_due( $o );
 	$item['adv']      = null === $adv ? '' : (string) $adv;
 	$item['adv_html'] = $adv ? wc_price( $adv, array( 'currency' => $o->get_currency() ) ) : '–';
-	$ns = wc_get_order_notes( array( 'order_id' => $o->get_id(), 'limit' => 1 ) );
-	$item['note'] = $ns ? array( 't' => wp_trim_words( wp_strip_all_tags( $ns[0]->content ), 14 ), 'by' => (string) $ns[0]->added_by, 'c' => (int) $ns[0]->customer_note ) : null;
+	// কলামে শুধু মানুষের লেখা সর্বশেষ নোট; সিস্টেম নোট (স্ট্যাটাস/ইমেইল) লগ পপআপে
+	$item['note'] = null;
+	foreach ( wc_get_order_notes( array( 'order_id' => $o->get_id(), 'limit' => 15 ) ) as $n ) {
+		if ( 'system' !== strtolower( (string) $n->added_by ) ) {
+			$item['note'] = array( 't' => wp_trim_words( wp_strip_all_tags( $n->content ), 14 ), 'by' => (string) $n->added_by, 'c' => (int) $n->customer_note );
+			break;
+		}
+	}
+	$item['nlog'] = count( hitscam_ol_getlog( $o ) );
 	return $item;
 }, 10, 2 );
 add_action( 'woocommerce_update_order', function ( $id, $o ) { /* no-op: জায়গা রাখা */ }, 10, 2 );
+
+// লগ পপআপ: পরিবর্তনের লগ (কে কী বদলাল) + অর্ডার নোট (সিস্টেমসহ)
+add_action( 'wp_ajax_hc_ol_log', function () {
+	check_ajax_referer( 'hc_ol', '_n' );
+	if ( ! hitscam_ol_can() ) { wp_send_json_error( 'পারমিশন নেই', 403 ); }
+	$o = wc_get_order( absint( $_POST['id'] ?? 0 ) );
+	if ( ! $o instanceof WC_Order ) { wp_send_json_error( 'অর্ডার পাওয়া যায়নি' ); }
+	$lab = array( 'status' => 'স্ট্যাটাস', 'note' => 'নোট', 'total' => 'অ্যামাউন্ট', 'ship' => 'Ship to/ঠিকানা' );
+	$log = array();
+	foreach ( array_reverse( hitscam_ol_getlog( $o ) ) as $x ) {
+		$log[] = array( 'u' => $x['u'], 'w' => $lab[ $x['w'] ] ?? $x['w'], 'd' => $x['d'] ?? '', 't' => wp_date( 'd M Y, h:i A', (int) $x['t'] ) );
+	}
+	$notes = array();
+	foreach ( wc_get_order_notes( array( 'order_id' => $o->get_id(), 'limit' => 30 ) ) as $n ) {
+		$notes[] = array( 'c' => wp_strip_all_tags( $n->content ), 'by' => (string) $n->added_by, 'cu' => (int) $n->customer_note, 't' => $n->date_created ? wp_date( 'd M Y, h:i A', $n->date_created->getTimestamp() ) : '' );
+	}
+	wp_send_json_success( array( 'no' => $o->get_order_number(), 'log' => $log, 'notes' => $notes ) );
+} );

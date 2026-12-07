@@ -1,0 +1,17 @@
+.hc-x{display:none!important}
+.hc-ol-st{display:flex;flex-direction:column;gap:4px;min-width:150px}
+.hc-ol-st select,.hc-ol-st input[type=text]{width:100%;max-width:190px}
+.hc-ol-st .cn{font-size:11px;color:#646970}
+.hc-ol-st .hc-save{align-self:flex-start}
+.hc-ol-msg{font-size:11px}.hc-ol-msg.ok{color:#15803d}.hc-ol-msg.err{color:#b91c1c}
+.hc-ed{border:0;background:none;cursor:pointer;color:#2271b1;padding:0 4px;font-size:14px}
+.hc-ol-form{display:flex;flex-direction:column;gap:4px;min-width:170px}
+.hc-ol-form input{width:100%}
+.hc-ol-form .row{display:flex;gap:4px}
+.hc-ol-log{font-size:11px;line-height:1.45;color:#50575e;margin-top:3px}
+.hc-ol-log b{color:#1d2327}
+.hc-tg{border:1px solid #c3c4c7;background:#fff;border-radius:3px;cursor:pointer;padding:0 6px;margin-right:6px;line-height:20px}
+tr.hc-ol-detail td{background:#f6f7f7;padding:10px 14px}
+.hc-ol-grid{display:flex;flex-wrap:wrap;gap:14px 30px}
+.hc-ol-grid>div{min-width:140px}
+.hc-ol-grid .lb{display:block;font-weight:600;color:#1d2327;margin-bottom:2px}

@@ -5,6 +5,9 @@
 2. বান্ডেল প্লাগিন কপি+অ্যাক্টিভেট: hitscam-tracking, hitscam-seo, hitscam-api।
 3. স্টোর সেটআপ (একবার): BDT/বাংলাদেশ, COD, ক্লাসিক কার্ট/চেকআউট, পেজ (ট্র্যাক, কম্পেয়ার, FAQ, কন্টাক্ট, উইশলিস্ট), মেনু, শিপিং জোন।
 
+## v3.2.0
+- WooCommerce অর্ডার লিস্ট: স্ট্যাটাস সিলেক্ট + নোট, টোটাল এডিট, Ship to/ঠিকানা এডিট, প্রথম N (ডিফল্ট ৬) কলামের পরের কলাম রো-ভিত্তিক ▾ শো/হাইড, Origin-এ কে কী বদলেছে লগ। সেটিং: HitsCam → অর্ডার লিস্ট। (inc/modules/e13-orders.php, assets/admin/ol.js/.css)
+
 ## v3.1.5
 - কার্ডের টোটাল সেলস = ডিফল্ট বেস + পণ্য-ভিত্তিক মোট অর্ডার (Processing/Completed/Cancelled/Ready To Ship/Shipped/Returned/Cancelled (Return)/Draft — স্ট্যাটাস বাছাইযোগ্য)।
 

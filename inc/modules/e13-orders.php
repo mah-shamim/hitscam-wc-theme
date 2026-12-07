@@ -27,17 +27,28 @@ add_filter( 'hidden_columns', function ( $hidden, $screen ) {
 	return $hidden;
 }, 20, 2 );
 
-add_action( 'admin_enqueue_scripts', function () {
-	if ( ! hitscam_ol_cfg()['on'] || ! hitscam_ol_screen() || ! hitscam_ol_can() ) { return; }
-	wp_enqueue_style( 'hitscam-ol', get_template_directory_uri() . '/assets/admin/ol.css', array(), HITSCAM_VERSION );
-	wp_enqueue_script( 'hitscam-ol', get_template_directory_uri() . '/assets/admin/ol.js', array(), HITSCAM_VERSION, true );
+/** অর্ডার লিস্ট পেজ কিনা — রিকোয়েস্ট দেখে (স্ক্রিন অবজেক্টের উপর নির্ভর না করে) */
+function hitscam_ol_is_list() {
+	global $pagenow;
+	if ( ! is_admin() ) { return false; }
+	$pg = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	$pt = isset( $_GET['post_type'] ) ? sanitize_key( wp_unslash( $_GET['post_type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	$ac = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( 'admin.php' === $pagenow && 'wc-orders' === $pg && ( '' === $ac || '-1' === $ac ) ) { return true; }
+	return 'edit.php' === $pagenow && 'shop_order' === $pt;
+}
+
+// JS/CSS সরাসরি পেজে ইনলাইন (ফাইল-পাথ/ক্যাশের ঝামেলা ছাড়া)
+add_action( 'admin_footer', function () {
+	if ( ! hitscam_ol_cfg()['on'] || ! hitscam_ol_is_list() || ! hitscam_ol_can() || ! function_exists( 'wc_get_order_statuses' ) ) { return; }
 	$st = array();
 	foreach ( wc_get_order_statuses() as $k => $l ) { $st[] = array( 's' => 0 === strpos( $k, 'wc-' ) ? substr( $k, 3 ) : $k, 'l' => $l ); }
-	wp_localize_script( 'hitscam-ol', 'HC_OL', array(
-		'ajax' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'hc_ol' ), 'n' => max( 1, (int) hitscam_ol_cfg()['n'] ), 'st' => $st,
-		'sym'  => html_entity_decode( get_woocommerce_currency_symbol() ),
-	) );
-} );
+	$cfg = array( 'ajax' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'hc_ol' ), 'n' => max( 1, (int) hitscam_ol_cfg()['n'] ), 'st' => $st );
+	$css = (string) @file_get_contents( get_template_directory() . '/assets/admin/ol.css' ); // phpcs:ignore
+	$js  = (string) @file_get_contents( get_template_directory() . '/assets/admin/ol.js' ); // phpcs:ignore
+	echo '<style id="hc-ol-css">' . $css . '</style>'; // phpcs:ignore
+	echo '<script id="hc-ol-js">window.HC_OL=' . wp_json_encode( $cfg ) . ';try{' . $js . '}catch(e){console.error("HitsCam order list:",e)}</script>'; // phpcs:ignore
+}, 99 );
 
 /** অর্ডার-লগ: কে কী বদলাল (Origin কলামে দেখায়) */
 function hitscam_ol_log( $order, $what, $detail = '' ) {

@@ -15,3 +15,10 @@ tr.hc-ol-detail td{background:#f6f7f7;padding:10px 14px}
 .hc-ol-grid{display:flex;flex-wrap:wrap;gap:14px 30px}
 .hc-ol-grid>div{min-width:140px}
 .hc-ol-grid .lb{display:block;font-weight:600;color:#1d2327;margin-bottom:2px}
+.hc-modal{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px}
+.hc-modal-box{position:relative;background:#fff;border-radius:8px;padding:14px;max-width:92vw;max-height:92vh;overflow:auto;text-align:center}
+.hc-modal-box img{max-width:100%;max-height:75vh;display:block;margin:8px auto}
+.hc-modal-box iframe{width:80vw;height:75vh;border:0}
+.hc-modal-h{font-weight:600;margin-bottom:4px}
+.hc-modal-x{position:absolute;top:4px;right:8px;border:0;background:none;font-size:24px;cursor:pointer;line-height:1}
+.column-hc_trx code{font-size:12px}

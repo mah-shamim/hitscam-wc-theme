@@ -56,7 +56,7 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, $ord
 function hitscam_ol_item( WC_Order $o ) {
 	$log = array_reverse( array_slice( (array) $o->get_meta( '_hc_ol_log' ), -3 ) );
 	$lab = array( 'status' => 'স্ট্যাটাস', 'note' => 'নোট', 'total' => 'অ্যামাউন্ট', 'ship' => 'Ship to/ঠিকানা' );
-	return array(
+	return apply_filters( 'hitscam_ol_item', array(
 		'id' => $o->get_id(), 'status' => $o->get_status(), 'total' => (string) $o->get_total(),
 		'total_html' => $o->get_formatted_order_total(),
 		'ship' => array(
@@ -67,7 +67,7 @@ function hitscam_ol_item( WC_Order $o ) {
 		'log' => array_map( fn( $x ) => array(
 			'u' => $x['u'], 'w' => $lab[ $x['w'] ] ?? $x['w'], 'd' => $x['d'], 't' => human_time_diff( (int) $x['t'], time() ) . ' আগে',
 		), $log ),
-	);
+	), $o );
 }
 
 add_action( 'wp_ajax_hc_ol_load', function () {
@@ -107,7 +107,9 @@ add_action( 'wp_ajax_hc_ol_save', function () {
 		$raw = wc_format_decimal( wp_unslash( $_POST['total'] ?? '' ) );
 		if ( '' === $raw || ! is_numeric( $raw ) || (float) $raw < 0 ) { wp_send_json_error( 'সঠিক অ্যামাউন্ট দিন' ); }
 		$old = $o->get_total();
-		$o->set_total( $raw ); $o->save();
+		$o->set_total( $raw );
+		if ( (float) $o->get_meta( '_hc_advance' ) > 0 ) { $o->update_meta_data( '_hc_due', max( 0, (float) $raw - (float) $o->get_meta( '_hc_advance' ) ) ); }
+		$o->save();
 		$o->add_order_note( sprintf( 'অ্যামাউন্ট বদলানো হয়েছে: %s → %s (%s)', $old, $raw, wp_get_current_user()->display_name ) );
 		hitscam_ol_log( $o, 'total', $old . ' → ' . $raw );
 	} elseif ( 'ship' === $f ) {
@@ -136,3 +138,64 @@ add_action( 'admin_menu', function () {
 		echo '<p><button class="button button-primary" name="hc_ol_save" value="1">সংরক্ষণ</button></p></form></div>';
 	} );
 }, 31 );
+
+/* ---------- v3.2.1: অগ্রিম / বাকি / TrxID / স্লিপ কলাম (টোটালের পাশে) ---------- */
+function hitscam_ol_pay_cols( $cols ) {
+	if ( ! hitscam_ol_cfg()['on'] ) { return $cols; }
+	$add = array( 'hc_adv' => 'অগ্রিম', 'hc_due' => 'বাকি', 'hc_trx' => 'TrxID', 'hc_slip' => 'স্লিপ' );
+	$out = array(); $done = false;
+	foreach ( $cols as $k => $v ) {
+		$out[ $k ] = $v;
+		if ( 'order_total' === $k ) { $out += $add; $done = true; }
+	}
+	return $done ? $out : $out + $add;
+}
+add_filter( 'manage_woocommerce_page_wc-orders_columns', 'hitscam_ol_pay_cols', 50 );
+add_filter( 'manage_edit-shop_order_columns', 'hitscam_ol_pay_cols', 50 );
+
+/** [অগ্রিম, বাকি] সংখ্যায়; না থাকলে null */
+function hitscam_ol_adv_due( WC_Order $o ) {
+	$adv = $o->get_meta( '_hc_advance' ); $due = $o->get_meta( '_hc_due' );
+	$adv = '' === $adv ? null : (float) $adv; $due = '' === $due ? null : (float) $due;
+	if ( $adv && null === $due ) { $due = max( 0, (float) $o->get_total() - $adv ); }
+	return array( $adv, $due );
+}
+function hitscam_ol_due_html( WC_Order $o ) {
+	list( $adv, $due ) = hitscam_ol_adv_due( $o );
+	return null !== $due && ( $adv || $o->get_meta( '_hc_trxid' ) ) ? wc_price( $due, array( 'currency' => $o->get_currency() ) ) : '–';
+}
+function hitscam_ol_render_pay_col( $col, $o ) {
+	if ( ! in_array( $col, array( 'hc_adv', 'hc_due', 'hc_trx', 'hc_slip' ), true ) ) { return; }
+	if ( ! $o instanceof WC_Order ) { $o = wc_get_order( is_object( $o ) ? $o->ID : (int) $o ); }
+	if ( ! $o instanceof WC_Order ) { echo '–'; return; }
+	if ( 'hc_adv' === $col ) {
+		list( $adv ) = hitscam_ol_adv_due( $o );
+		echo $adv ? wp_kses_post( wc_price( $adv, array( 'currency' => $o->get_currency() ) ) ) : '–';
+	} elseif ( 'hc_due' === $col ) {
+		echo '<span class="hc-due">' . wp_kses_post( hitscam_ol_due_html( $o ) ) . '</span>';
+	} elseif ( 'hc_trx' === $col ) {
+		$t = (string) $o->get_meta( '_hc_trxid' ); $m = (string) $o->get_meta( '_hc_pay_method' );
+		echo $t ? '<code>' . esc_html( $t ) . '</code>' . ( $m ? '<br><small>' . esc_html( $m ) . '</small>' : '' ) : '–';
+	} else {
+		echo $o->get_meta( '_hc_slip_url' ) ? '<button type="button" class="button button-small hc-slip" data-id="' . (int) $o->get_id() . '">🖼 স্লিপ</button>' : '–';
+	}
+}
+add_action( 'manage_woocommerce_page_wc-orders_custom_column', 'hitscam_ol_render_pay_col', 10, 2 );
+add_action( 'manage_shop_order_posts_custom_column', 'hitscam_ol_render_pay_col', 10, 2 );
+
+// স্লিপ পপআপ (AJAX)
+add_action( 'wp_ajax_hc_ol_slip', function () {
+	check_ajax_referer( 'hc_ol', '_n' );
+	if ( ! hitscam_ol_can() ) { wp_send_json_error( 'পারমিশন নেই', 403 ); }
+	$o = wc_get_order( absint( $_POST['id'] ?? 0 ) );
+	$u = $o instanceof WC_Order ? (string) $o->get_meta( '_hc_slip_url' ) : '';
+	if ( ! $u || ! preg_match( '#^https?://#i', $u ) ) { wp_send_json_error( 'স্লিপ নেই' ); }
+	wp_send_json_success( array( 'url' => esc_url_raw( $u ), 'pdf' => (bool) preg_match( '/\.pdf(\?|$)/i', $u ), 'trx' => (string) $o->get_meta( '_hc_trxid' ), 'no' => $o->get_order_number() ) );
+} );
+
+// টোটাল বদলালে বাকি আপডেট; রেসপন্সে due_html
+add_filter( 'hitscam_ol_item', function ( $item, $o ) {
+	$item['due_html'] = hitscam_ol_due_html( $o );
+	return $item;
+}, 10, 2 );
+add_action( 'woocommerce_update_order', function ( $id, $o ) { /* no-op: জায়গা রাখা */ }, 10, 2 );

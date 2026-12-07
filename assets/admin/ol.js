@@ -16,7 +16,7 @@
 	/* ---- কলাম কলাপ্স (প্রথম N কলামের পরেরগুলো রো-ভিত্তিক) ---- */
 	var extra = [];
 	function collapse() {
-		var ths = [].slice.call(tbl.querySelectorAll('thead tr th')).filter(function (th) { return !th.classList.contains('check-column') && !th.classList.contains('hidden') && th.offsetParent !== null; });
+		var ths = [].slice.call(tbl.querySelectorAll('thead tr th')).filter(function (th) { return !th.classList.contains('check-column') && !th.classList.contains('hidden') && th.offsetParent !== null && !/column-hc_/.test(th.className); });
 		ths.forEach(function (th, i) {
 			if (i < C.n) { return; }
 			var key = [].slice.call(th.classList).filter(function (c) { return c.indexOf('column-') === 0; })[0]; if (!key) { return; }
@@ -111,10 +111,24 @@
 	}
 	function enhance(r, d) {
 		if (!d) { return; }
-		renderStatus(r, d); renderTotal(r, d); renderShip(r, d); renderLog(r, d);
+		renderStatus(r, d); renderTotal(r, d); var du = cell(r, 'hc_due'); if (du && d.due_html) { du.innerHTML = '<span class="hc-due">' + d.due_html + '</span>'; } renderShip(r, d); renderLog(r, d);
 		var det = r.nextElementSibling; if (det && det.classList.contains('hc-ol-detail')) { det.remove(); var b = r.querySelector('.hc-tg'); if (b) { toggle(r, b); } }
 	}
 
+	document.addEventListener('click', function (e) {
+		var b = e.target.closest ? e.target.closest('.hc-slip') : null; if (!b) { return; }
+		e.preventDefault(); b.disabled = true;
+		post('hc_ol_slip', { id: b.dataset.id }).then(function (j) {
+			b.disabled = false;
+			var m = document.createElement('div'); m.className = 'hc-modal';
+			var body = !j.success ? '<p>' + esc(j.data || 'স্লিপ পাওয়া যায়নি') + '</p>' : (j.data.pdf ? '<iframe src="' + esc(j.data.url) + '"></iframe>' : '<img src="' + esc(j.data.url) + '" alt="slip">');
+			m.innerHTML = '<div class="hc-modal-box"><button type="button" class="hc-modal-x" aria-label="বন্ধ">×</button>' + (j.success ? '<div class="hc-modal-h">অর্ডার #' + esc(j.data.no) + (j.data.trx ? ' · TrxID: ' + esc(j.data.trx) : '') + '</div>' : '') + body + (j.success ? '<div><a class="button" target="_blank" rel="noopener" href="' + esc(j.data.url) + '">নতুন ট্যাবে খুলুন</a></div>' : '') + '</div>';
+			function close() { m.remove(); document.removeEventListener('keydown', esc2); }
+			function esc2(ev) { if (ev.key === 'Escape') { close(); } }
+			m.addEventListener('click', function (ev) { if (ev.target === m || ev.target.classList.contains('hc-modal-x')) { close(); } });
+			document.addEventListener('keydown', esc2); document.body.appendChild(m);
+		}).catch(function () { b.disabled = false; });
+	});
 	collapse();
 	if (!rows.length) { return; }
 	post('hc_ol_load', { ids: rows.map(oid).join(',') }).then(function (j) {

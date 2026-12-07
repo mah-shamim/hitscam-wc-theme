@@ -64,7 +64,7 @@
 	}
 	function logHtml(x) {
 		var h = '<h4>কে কী বদলেছে</h4>' + (x.log.length ? '<ul class="hc-lg">' + x.log.map(function (l) { return '<li><b>' + esc(l.u) + '</b> — ' + esc(l.w) + (l.d ? ': ' + esc(l.d) : '') + '<small>' + esc(l.t) + '</small></li>'; }).join('') + '</ul>' : '<p><small>এখনো কিছু নেই</small></p>');
-		h += '<h4>অর্ডার নোট</h4>' + (x.notes.length ? '<ul class="hc-lg">' + x.notes.map(function (n) { return '<li>' + (n.cu ? '👤 ' : '') + esc(n.c) + '<small>' + esc(n.by || 'system') + ' · ' + esc(n.t) + '</small></li>'; }).join('') + '</ul>' : '<p><small>কোনো নোট নেই</small></p>');
+		h += '<h4>অর্ডার লগ (স্ট্যাটাস, ইমেইল, নোট)</h4>' + (x.notes.length ? '<ul class="hc-lg">' + x.notes.map(function (n) { return '<li>' + (n.cu ? '👤 ' : '') + esc(n.c) + '<small>' + esc(n.by || 'system') + ' · ' + esc(n.t) + '</small></li>'; }).join('') + '</ul>' : '<p><small>কোনো নোট নেই</small></p>');
 		return h;
 	}
 	/* সব কন্ট্রোলে ক্লিক রো-র "এডিট পেজে যাও" হ্যান্ডলারে যাবে না */

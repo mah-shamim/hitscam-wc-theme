@@ -116,13 +116,13 @@ add_action( 'wp_ajax_hc_ol_save', function () {
 			hitscam_ol_log( $o, 'status', $old . ' → ' . $new );
 		}
 		if ( $note ) { // নোট ব্যবহারকারীর নামে (সিস্টেম নয়)
-			$o->add_order_note( $note, $cust ? 1 : 0, true );
+			$nid = $o->add_order_note( $note, $cust ? 1 : 0, true ); if ( $nid ) { add_comment_meta( $nid, '_hc_ol_note', 1 ); }
 			hitscam_ol_log( $o, 'note', wp_trim_words( $note, 8 ) );
 		}
 	} elseif ( 'note' === $f ) {
 		$note = sanitize_textarea_field( wp_unslash( $_POST['note'] ?? '' ) );
 		if ( '' === $note ) { wp_send_json_error( 'নোট লিখুন' ); }
-		$o->add_order_note( $note, ! empty( $_POST['cust'] ) ? 1 : 0, true );
+		$nid = $o->add_order_note( $note, ! empty( $_POST['cust'] ) ? 1 : 0, true ); if ( $nid ) { add_comment_meta( $nid, '_hc_ol_note', 1 ); }
 		hitscam_ol_log( $o, 'note', wp_trim_words( $note, 8 ) );
 	} elseif ( 'total' === $f ) {
 		$raw = wc_format_decimal( wp_unslash( $_POST['total'] ?? '' ) );
@@ -225,10 +225,10 @@ add_filter( 'hitscam_ol_item', function ( $item, $o ) {
 	list( $adv ) = hitscam_ol_adv_due( $o );
 	$item['adv']      = null === $adv ? '' : (string) $adv;
 	$item['adv_html'] = $adv ? wc_price( $adv, array( 'currency' => $o->get_currency() ) ) : '–';
-	// কলামে শুধু মানুষের লেখা সর্বশেষ নোট; সিস্টেম নোট (স্ট্যাটাস/ইমেইল) লগ পপআপে
+	// নোট কলামে শুধু নোট-বক্সে লেখা (বা গ্রাহক-নোট); স্ট্যাটাস/ইমেইল/সিস্টেম লগ পপআপে
 	$item['note'] = null;
-	foreach ( wc_get_order_notes( array( 'order_id' => $o->get_id(), 'limit' => 15 ) ) as $n ) {
-		if ( 'system' !== strtolower( (string) $n->added_by ) ) {
+	foreach ( wc_get_order_notes( array( 'order_id' => $o->get_id(), 'limit' => 30 ) ) as $n ) {
+		if ( $n->customer_note || get_comment_meta( (int) $n->id, '_hc_ol_note', true ) ) {
 			$item['note'] = array( 't' => wp_trim_words( wp_strip_all_tags( $n->content ), 14 ), 'by' => (string) $n->added_by, 'c' => (int) $n->customer_note );
 			break;
 		}

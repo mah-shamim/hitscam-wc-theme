@@ -50,10 +50,15 @@ add_action( 'admin_footer', function () {
 	echo '<script id="hc-ol-js">window.HC_OL=' . wp_json_encode( $cfg ) . ';try{' . $js . '}catch(e){console.error("HitsCam order list:",e)}</script>'; // phpcs:ignore
 }, 99 );
 
+/** সংরক্ষিত লগ — খালি/ভুল মান হলে [] (মেটা না থাকলে '' ফেরে) */
+function hitscam_ol_getlog( $o ) {
+	$l = $o->get_meta( '_hc_ol_log' );
+	return is_array( $l ) ? array_values( array_filter( $l, fn( $x ) => is_array( $x ) && isset( $x['u'], $x['w'], $x['t'] ) ) ) : array();
+}
 /** অর্ডার-লগ: কে কী বদলাল (Origin কলামে দেখায়) */
 function hitscam_ol_log( $order, $what, $detail = '' ) {
 	$u   = wp_get_current_user();
-	$log = (array) $order->get_meta( '_hc_ol_log' );
+	$log = hitscam_ol_getlog( $order );
 	$log[] = array( 'u' => $u && $u->ID ? $u->display_name : 'System', 'w' => $what, 'd' => $detail, 't' => time() );
 	$order->update_meta_data( '_hc_ol_log', array_slice( $log, -20 ) );
 	$order->save_meta_data();
@@ -65,7 +70,7 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, $ord
 }, 20, 4 );
 
 function hitscam_ol_item( WC_Order $o ) {
-	$log = array_reverse( array_slice( (array) $o->get_meta( '_hc_ol_log' ), -3 ) );
+	$log = array_reverse( array_slice( hitscam_ol_getlog( $o ), -3 ) );
 	$lab = array( 'status' => 'স্ট্যাটাস', 'note' => 'নোট', 'total' => 'অ্যামাউন্ট', 'ship' => 'Ship to/ঠিকানা' );
 	return apply_filters( 'hitscam_ol_item', array(
 		'id' => $o->get_id(), 'status' => $o->get_status(), 'total' => (string) $o->get_total(),
@@ -76,7 +81,7 @@ function hitscam_ol_item( WC_Order $o ) {
 		),
 		'ship_html' => $o->get_formatted_shipping_address( '–' ),
 		'log' => array_map( fn( $x ) => array(
-			'u' => $x['u'], 'w' => $lab[ $x['w'] ] ?? $x['w'], 'd' => $x['d'], 't' => human_time_diff( (int) $x['t'], time() ) . ' আগে',
+			'u' => $x['u'], 'w' => $lab[ $x['w'] ] ?? $x['w'], 'd' => $x['d'] ?? '', 't' => human_time_diff( (int) $x['t'], time() ) . ' আগে',
 		), $log ),
 	), $o );
 }

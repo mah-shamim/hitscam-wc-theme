@@ -87,7 +87,7 @@
 	}
 	function renderNote(r, d) {
 		var td = cell(r, 'hc_note'); if (!td) { return; }
-		var last = d.note ? '<div class="hc-lastnote" title="সর্বশেষ নোট">' + (d.note.c ? '👤 ' : '') + esc(d.note.t) + (d.note.by ? ' <small>— ' + esc(d.note.by) + '</small>' : '') + '</div>' : '<div class="hc-lastnote"><small>নোট নেই</small></div>';
+		var last = d.note ? '<div class="hc-lastnote" title="' + esc(d.note.t) + '">' + (d.note.c ? '👤 ' : '') + esc(d.note.t) + (d.note.by ? ' <small>— ' + esc(d.note.by) + '</small>' : '') + '</div>' : '<div class="hc-lastnote"><small>নোট নেই</small></div>';
 		td.innerHTML = last + '<div class="hc-ol-st"><input type="text" placeholder="নতুন নোট…"><label class="cn"><input type="checkbox"> গ্রাহককে</label><button type="button" class="button button-small button-primary hc-save" style="display:none">নোট সেভ</button></div>';
 		var box = guard(td.querySelector('.hc-ol-st')), inp = box.querySelector('input[type=text]'), cb = box.querySelector('input[type=checkbox]'), sv = box.querySelector('.hc-save');
 		inp.addEventListener('input', function () { sv.style.display = inp.value.trim() ? '' : 'none'; });

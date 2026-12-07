@@ -22,3 +22,9 @@ tr.hc-ol-detail td{background:#f6f7f7;padding:10px 14px}
 .hc-modal-h{font-weight:600;margin-bottom:4px}
 .hc-modal-x{position:absolute;top:4px;right:8px;border:0;background:none;font-size:24px;cursor:pointer;line-height:1}
 .column-hc_trx code{font-size:12px}
+.hc-mf{text-align:left;min-width:300px;max-width:440px}
+.hc-mf label{display:block;margin:8px 0 0;font-weight:600;flex:1}
+.hc-mf input{width:100%;margin-top:3px}
+.hc-mf-row{display:flex;gap:8px;margin-top:12px;align-items:flex-end}
+.hc-mf-row label{margin-top:8px}
+.hc-lastnote{font-size:12px;margin-bottom:4px;max-width:200px;word-break:break-word}

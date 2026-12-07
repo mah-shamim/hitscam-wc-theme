@@ -53,3 +53,11 @@ tr.hc-ol-detail td{background:#f6f7f7;padding:10px 14px}
 .hc-lg li{padding:6px 2px;border-bottom:1px solid #eee;font-size:13px}
 .hc-lg small{display:block;color:#787c82;font-size:11px}
 .hc-modal-box h4{margin:10px 0 2px;text-align:left}
+
+/* v3.2.7 — স্ট্যাটাস/নোট পপআপ */
+.hc-mf select,.hc-mf textarea{width:100%;margin-top:3px;box-sizing:border-box;font-size:13px;border:1px solid #8c8f94;border-radius:3px;background:#fff;color:#2c3338}
+.hc-mf select{height:32px}
+.hc-mf textarea{padding:6px 8px;resize:vertical}
+.hc-mf .cn{display:flex;align-items:center;gap:6px;font-weight:400;margin-top:8px}
+.hc-mf .cn input{width:16px;height:16px;margin:0}
+mark.hc-clk{cursor:pointer}

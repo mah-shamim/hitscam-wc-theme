@@ -80,39 +80,37 @@
 	function mmsg(m, t, ok) { var e = m.querySelector('.hc-ol-msg'); e.className = 'hc-ol-msg ' + (ok ? 'ok' : 'err'); e.textContent = t; }
 	function ed(td, title) { var b = document.createElement('button'); b.type = 'button'; b.className = 'hc-ed'; b.title = title; b.textContent = '✎'; guard(b); td.appendChild(document.createTextNode(' ')); td.appendChild(b); return b; }
 
+	function statusLabel(sl) { var x = C.st.filter(function (s) { return s.s === sl; })[0]; return x ? x.l : sl; }
+	function openStatusModal(r, d) {
+		var opts = C.st.map(function (s) { return '<option value="' + esc(s.s) + '"' + (s.s === d.status ? ' selected' : '') + '>' + esc(s.l) + '</option>'; }).join('');
+		var m = modal('অর্ডার #' + oid(r) + ' — স্ট্যাটাস ও নোট',
+			'<label>স্ট্যাটাস<select class="st">' + opts + '</select></label>' +
+			'<label>নোট (ঐচ্ছিক)<textarea class="nt" rows="3" placeholder="নোট লিখুন…"></textarea></label>' +
+			'<label class="cn"><input type="checkbox" class="cu"> গ্রাহককে নোটটা পাঠান (ইমেইল)</label>' +
+			'<div class="hc-mf-row"><button type="button" class="button button-primary s">সেভ</button><button type="button" class="button c">বাতিল</button></div>');
+		m.querySelector('.c').addEventListener('click', m.close);
+		m.querySelector('.s').addEventListener('click', function () {
+			var st = m.querySelector('.st').value, nt = m.querySelector('.nt').value.trim();
+			if (st === d.status && !nt) { mmsg(m, 'স্ট্যাটাস বদলান বা নোট লিখুন', false); return; }
+			var btn = this; btn.disabled = true;
+			post('hc_ol_save', { id: oid(r), field: 'status', status: st, note: nt, cust: m.querySelector('.cu').checked ? 1 : 0 }).then(function (j) {
+				btn.disabled = false;
+				if (!j.success) { mmsg(m, j.data || 'ব্যর্থ', false); return; }
+				enhance(r, j.data); m.close();
+			}).catch(function () { btn.disabled = false; mmsg(m, 'নেটওয়ার্ক ত্রুটি', false); });
+		});
+	}
 	function renderStatus(r, d) {
 		var td = cell(r, 'order_status'); if (!td) { return; }
-		var box = td.querySelector('.hc-ol-st'); if (box) { box.remove(); }
-		var mk = td.querySelector('mark.order-status'); if (mk) { mk.style.display = 'none'; }
-		box = guard(document.createElement('div')); box.className = 'hc-ol-st';
-		var opts = C.st.map(function (s) { return '<option value="' + esc(s.s) + '"' + (s.s === d.status ? ' selected' : '') + '>' + esc(s.l) + '</option>'; }).join('');
-		box.innerHTML = '<select>' + opts + '</select><button type="button" class="button button-small button-primary hc-save" style="display:none">সেভ</button>';
-		td.insertBefore(box, td.firstChild);
-		var sel = box.querySelector('select'), sv = box.querySelector('.hc-save');
-		sel.addEventListener('change', function () { sv.style.display = sel.value !== d.status ? '' : 'none'; });
-		sv.addEventListener('click', function () {
-			sv.disabled = true;
-			post('hc_ol_save', { id: oid(r), field: 'status', status: sel.value }).then(function (j) {
-				sv.disabled = false;
-				if (!j.success) { msg(box, j.data || 'ব্যর্থ', false); return; }
-				enhance(r, j.data); var b2 = cell(r, 'order_status').querySelector('.hc-ol-st'); if (b2) { msg(b2, 'সেভ হয়েছে', true); }
-			}).catch(function () { sv.disabled = false; msg(box, 'নেটওয়ার্ক ত্রুটি', false); });
-		});
+		var mk = td.querySelector('mark.order-status');
+		if (mk) { mk.className = 'order-status status-' + d.status + ' hc-clk'; var sp = mk.querySelector('span'); if (sp) { sp.textContent = statusLabel(d.status); } guard(mk); mk.onclick = function (e) { e.preventDefault(); openStatusModal(r, d); }; }
+		td.querySelectorAll('.hc-ed,.hc-ol-st').forEach(function (x) { x.remove(); });
+		var b = ed(td, 'স্ট্যাটাস বদলান / নোট লিখুন'); b.addEventListener('click', function (e) { e.preventDefault(); openStatusModal(r, d); });
 	}
 	function renderNote(r, d) {
 		var td = cell(r, 'hc_note'); if (!td) { return; }
-		var last = d.note ? '<div class="hc-lastnote" title="' + esc(d.note.t) + '">' + (d.note.c ? '👤 ' : '') + esc(d.note.t) + (d.note.by ? ' <small>— ' + esc(d.note.by) + '</small>' : '') + '</div>' : '<div class="hc-lastnote"><small>নোট নেই</small></div>';
-		td.innerHTML = last + '<div class="hc-ol-st"><input type="text" placeholder="নতুন নোট…"><label class="cn"><input type="checkbox"> গ্রাহককে</label><button type="button" class="button button-small button-primary hc-save" style="display:none">নোট সেভ</button></div>';
-		var box = guard(td.querySelector('.hc-ol-st')), inp = box.querySelector('input[type=text]'), cb = box.querySelector('input[type=checkbox]'), sv = box.querySelector('.hc-save');
-		inp.addEventListener('input', function () { sv.style.display = inp.value.trim() ? '' : 'none'; });
-		sv.addEventListener('click', function () {
-			sv.disabled = true;
-			post('hc_ol_save', { id: oid(r), field: 'note', note: inp.value, cust: cb.checked ? 1 : 0 }).then(function (j) {
-				sv.disabled = false;
-				if (!j.success) { msg(box, j.data || 'ব্যর্থ', false); return; }
-				enhance(r, j.data); var n2 = cell(r, 'hc_note'); if (n2) { msg(n2.querySelector('.hc-ol-st'), 'সেভ হয়েছে', true); }
-			}).catch(function () { sv.disabled = false; msg(box, 'নেটওয়ার্ক ত্রুটি', false); });
-		});
+		td.innerHTML = d.note ? '<div class="hc-lastnote" title="' + esc(d.note.t) + '">' + (d.note.c ? '👤 ' : '') + esc(d.note.t) + (d.note.by ? ' <small>— ' + esc(d.note.by) + '</small>' : '') + '</div>' : '<div class="hc-lastnote"><small>নোট নেই</small></div>';
+		var b = ed(td, 'নোট লিখুন / স্ট্যাটাস বদলান'); b.addEventListener('click', function (e) { e.preventDefault(); openStatusModal(r, d); });
 	}
 	function renderTotal(r, d) {
 		var td = cell(r, 'order_total'); if (!td) { return; }

@@ -112,13 +112,13 @@ add_action( 'wp_ajax_hc_ol_save', function () {
 		if ( ! in_array( $new, $all, true ) ) { wp_send_json_error( 'ভুল স্ট্যাটাস' ); }
 		$old = $o->get_status();
 		if ( $new !== $old ) {
-			$o->update_status( $new, $note ? $note . ' — ' : '', true );
-			hitscam_ol_log( $o, 'status', $old . ' → ' . $new . ( $note ? ' (' . wp_trim_words( $note, 6 ) . ')' : '' ) );
-		} elseif ( $note ) {
+			$o->update_status( $new, '', true );
+			hitscam_ol_log( $o, 'status', $old . ' → ' . $new );
+		}
+		if ( $note ) { // নোট ব্যবহারকারীর নামে (সিস্টেম নয়)
 			$o->add_order_note( $note, $cust ? 1 : 0, true );
 			hitscam_ol_log( $o, 'note', wp_trim_words( $note, 8 ) );
 		}
-		if ( $new !== $old && $note && $cust ) { $o->add_order_note( $note, 1, true ); }
 	} elseif ( 'note' === $f ) {
 		$note = sanitize_textarea_field( wp_unslash( $_POST['note'] ?? '' ) );
 		if ( '' === $note ) { wp_send_json_error( 'নোট লিখুন' ); }

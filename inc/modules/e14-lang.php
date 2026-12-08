@@ -74,7 +74,7 @@ function hitscam_lang_html( $html, array $d ) {
 		return ( $w[1] ?? '' ) . $d[ $core ] . ( $w[2] ?? '' );
 	};
 	$html = preg_replace_callback( '/>([^<>]*[\x{0980}-\x{09FF}][^<>]*)</u', fn( $m ) => '>' . $tr( $m[1] ) . '<', $html );
-	$html = preg_replace_callback( '/\b(placeholder|title|aria-label|alt|value|data-label)="([^"<>]*[\x{0980}-\x{09FF}][^"<>]*)"/u', fn( $m ) => $m[1] . '="' . esc_attr( $tr( html_entity_decode( $m[2], ENT_QUOTES ) ) ) . '"', $html );
+	$html = preg_replace_callback( '/\b(placeholder|title|aria-label|alt|data-label)="([^"<>]*[\x{0980}-\x{09FF}][^"<>]*)"/u', fn( $m ) => $m[1] . '="' . esc_attr( $tr( html_entity_decode( $m[2], ENT_QUOTES ) ) ) . '"', $html );
 	return $html;
 }
 add_action( 'template_redirect', function () {

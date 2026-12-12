@@ -16,7 +16,7 @@
 	/* ---- কলাম কলাপ্স (প্রথম N কলামের পরেরগুলো রো-ভিত্তিক) ---- */
 	var extra = [];
 	function collapse() {
-		var ths = [].slice.call(tbl.querySelectorAll('thead tr th')).filter(function (th) { return !th.classList.contains('check-column') && !th.classList.contains('hidden') && th.offsetParent !== null && !/column-hc_/.test(th.className); });
+		var ths = [].slice.call(tbl.querySelectorAll('thead tr th')).filter(function (th) { return !th.classList.contains('check-column') && !th.classList.contains('hidden') && th.offsetParent !== null; });
 		ths.forEach(function (th, i) {
 			if (i < C.n) { return; }
 			var key = [].slice.call(th.classList).filter(function (c) { return c.indexOf('column-') === 0; })[0]; if (!key) { return; }
@@ -55,11 +55,11 @@
 		var b = document.createElement('button'); b.type = 'button'; b.className = 'hc-ol-logbtn'; b.title = 'পরিবর্তনের লগ ও নোট দেখুন';
 		b.innerHTML = '<span class="dashicons dashicons-backup"></span>' + (d.nlog ? '<i>' + d.nlog + '</i>' : '');
 		guard(b); host.appendChild(b);
-		b.addEventListener('click', function (e) {
-			e.preventDefault();
-			post('hc_ol_log', { id: oid(r) }).then(function (j) {
-				var m = modal('অর্ডার #' + oid(r) + ' — লগ', j.success ? logHtml(j.data) : '<p>' + esc(j.data || 'লোড করা যায়নি') + '</p>');
-			});
+		b.addEventListener('click', function (e) { e.preventDefault(); showLog(r); });
+	}
+	function showLog(r) {
+		post('hc_ol_log', { id: oid(r) }).then(function (j) {
+			modal('অর্ডার #' + oid(r) + ' — লগ', j.success ? logHtml(j.data) : '<p>' + esc(j.data || 'লোড করা যায়নি') + '</p>');
 		});
 	}
 	function logHtml(x) {
@@ -96,7 +96,7 @@
 			post('hc_ol_save', { id: oid(r), field: 'status', status: st, note: nt, cust: m.querySelector('.cu').checked ? 1 : 0 }).then(function (j) {
 				btn.disabled = false;
 				if (!j.success) { mmsg(m, j.data || 'ব্যর্থ', false); return; }
-				enhance(r, j.data); m.close();
+				enhance(r, j.data); m.close(); afterSave(r);
 			}).catch(function () { btn.disabled = false; mmsg(m, 'নেটওয়ার্ক ত্রুটি', false); });
 		});
 	}
@@ -112,54 +112,91 @@
 		td.innerHTML = d.note ? '<div class="hc-lastnote" title="' + esc(d.note.t) + '">' + (d.note.c ? '👤 ' : '') + esc(d.note.t) + (d.note.by ? ' <small>— ' + esc(d.note.by) + '</small>' : '') + '</div>' : '<div class="hc-lastnote"><small>নোট নেই</small></div>';
 		var b = ed(td, 'নোট লিখুন / স্ট্যাটাস বদলান'); b.addEventListener('click', function (e) { e.preventDefault(); openStatusModal(r, d); });
 	}
+	var DATA = {};
+	function afterSave(r) { /* প্রিভিউ মডাল খোলা থাকলে নতুন ডেটাসহ আবার খোলো */
+		var pv = document.querySelector('.wc-backbone-modal.wc-order-preview'); if (!pv) { return; }
+		var cl = pv.querySelector('.modal-close'); if (cl) { cl.click(); }
+		setTimeout(function () { var a = r.querySelector('a.order-preview'); if (a) { a.click(); } }, 300);
+	}
+	function openTotalModal(r, d) {
+		var m = modal('অর্ডার #' + oid(r) + ' — অ্যামাউন্ট',
+			'<label>টোটাল<input type="number" step="0.01" min="0" class="t" value="' + esc(d.total) + '"></label>' +
+			'<label>অগ্রিম<input type="number" step="0.01" min="0" class="a" value="' + esc(d.adv || '0') + '"></label>' +
+			'<label>বাকি (ডেলিভারিতে)<input type="number" step="0.01" min="0" class="u"></label>' +
+			'<div class="hc-mf-row"><button type="button" class="button button-primary s">সেভ</button><button type="button" class="button c">বাতিল</button></div>');
+		var T = m.querySelector('.t'), A = m.querySelector('.a'), U = m.querySelector('.u');
+		function f(n) { return String(Math.round(n * 100) / 100); }
+		function fromTA() { U.value = f(Math.max(0, (+T.value || 0) - (+A.value || 0))); }
+		fromTA();
+		T.addEventListener('input', fromTA); A.addEventListener('input', fromTA);
+		U.addEventListener('input', function () { A.value = f(Math.max(0, (+T.value || 0) - (+U.value || 0))); });
+		m.querySelector('.c').addEventListener('click', m.close);
+		m.querySelector('.s').addEventListener('click', function () {
+			post('hc_ol_save', { id: oid(r), field: 'total', total: T.value, adv: A.value }).then(function (j) {
+				if (!j.success) { mmsg(m, j.data || 'ব্যর্থ', false); return; }
+				enhance(r, j.data); m.close(); afterSave(r);
+			}).catch(function () { mmsg(m, 'নেটওয়ার্ক ত্রুটি', false); });
+		});
+	}
 	function renderTotal(r, d) {
 		var td = cell(r, 'order_total'); if (!td) { return; }
 		if (!td.dataset.o) { td.dataset.o = td.innerHTML; }
 		td.innerHTML = d.total_html; var b = ed(td, 'টোটাল/অগ্রিম বদলান');
-		b.addEventListener('click', function (e) {
-			e.preventDefault();
-			var m = modal('অর্ডার #' + oid(r) + ' — অ্যামাউন্ট',
-				'<label>টোটাল<input type="number" step="0.01" min="0" class="t" value="' + esc(d.total) + '"></label>' +
-				'<label>অগ্রিম<input type="number" step="0.01" min="0" class="a" value="' + esc(d.adv || '0') + '"></label>' +
-				'<label>বাকি (ডেলিভারিতে)<input type="number" step="0.01" min="0" class="u"></label>' +
-				'<div class="hc-mf-row"><button type="button" class="button button-primary s">সেভ</button><button type="button" class="button c">বাতিল</button></div>');
-			var T = m.querySelector('.t'), A = m.querySelector('.a'), U = m.querySelector('.u');
-			function f(n) { return String(Math.round(n * 100) / 100); }
-			function fromTA() { U.value = f(Math.max(0, (+T.value || 0) - (+A.value || 0))); }
-			fromTA();
-			T.addEventListener('input', fromTA); A.addEventListener('input', fromTA);
-			U.addEventListener('input', function () { A.value = f(Math.max(0, (+T.value || 0) - (+U.value || 0))); });
-			m.querySelector('.c').addEventListener('click', m.close);
-			m.querySelector('.s').addEventListener('click', function () {
-				post('hc_ol_save', { id: oid(r), field: 'total', total: T.value, adv: A.value }).then(function (j) {
-					if (!j.success) { mmsg(m, j.data || 'ব্যর্থ', false); return; }
-					enhance(r, j.data); m.close();
-				}).catch(function () { mmsg(m, 'নেটওয়ার্ক ত্রুটি', false); });
-			});
+		b.addEventListener('click', function (e) { e.preventDefault(); openTotalModal(r, DATA[oid(r)] || d); });
+	}
+	function openShipModal(r, d) {
+		var s = d.ship;
+		var m = modal('অর্ডার #' + oid(r) + ' — Ship to / ঠিকানা',
+			'<div class="hc-mf-row"><label>নাম<input data-k="fn" value="' + esc(s.fn) + '"></label><label>নামের শেষাংশ<input data-k="ln" value="' + esc(s.ln) + '"></label></div>' +
+			'<label>ফোন<input data-k="ph" value="' + esc(s.ph) + '"></label><label>ঠিকানা ১<input data-k="a1" value="' + esc(s.a1) + '"></label><label>ঠিকানা ২<input data-k="a2" value="' + esc(s.a2) + '"></label><label>শহর/জেলা<input data-k="ci" value="' + esc(s.ci) + '"></label>' +
+			'<div class="hc-mf-row"><button type="button" class="button button-primary s">সেভ</button><button type="button" class="button c">বাতিল</button></div>');
+		m.querySelector('.c').addEventListener('click', m.close);
+		m.querySelector('.s').addEventListener('click', function () {
+			var p = { id: oid(r), field: 'ship' };
+			[].forEach.call(m.querySelectorAll('input[data-k]'), function (i) { p[i.dataset.k] = i.value; });
+			post('hc_ol_save', p).then(function (j) {
+				if (!j.success) { mmsg(m, j.data || 'ব্যর্থ', false); return; }
+				enhance(r, j.data); m.close(); afterSave(r);
+			}).catch(function () { mmsg(m, 'নেটওয়ার্ক ত্রুটি', false); });
 		});
 	}
 	function renderShip(r, d) {
 		var td = cell(r, 'shipping_address'); if (!td) { return; }
 		td.innerHTML = d.ship_html; var b = ed(td, 'Ship to এডিট');
-		b.addEventListener('click', function (e) {
-			e.preventDefault(); var s = d.ship;
-			var m = modal('অর্ডার #' + oid(r) + ' — Ship to / ঠিকানা',
-				'<div class="hc-mf-row"><label>নাম<input data-k="fn" value="' + esc(s.fn) + '"></label><label>নামের শেষাংশ<input data-k="ln" value="' + esc(s.ln) + '"></label></div>' +
-				'<label>ফোন<input data-k="ph" value="' + esc(s.ph) + '"></label><label>ঠিকানা ১<input data-k="a1" value="' + esc(s.a1) + '"></label><label>ঠিকানা ২<input data-k="a2" value="' + esc(s.a2) + '"></label><label>শহর/জেলা<input data-k="ci" value="' + esc(s.ci) + '"></label>' +
-				'<div class="hc-mf-row"><button type="button" class="button button-primary s">সেভ</button><button type="button" class="button c">বাতিল</button></div>');
-			m.querySelector('.c').addEventListener('click', m.close);
-			m.querySelector('.s').addEventListener('click', function () {
-				var p = { id: oid(r), field: 'ship' };
-				[].forEach.call(m.querySelectorAll('input[data-k]'), function (i) { p[i.dataset.k] = i.value; });
-				post('hc_ol_save', p).then(function (j) {
-					if (!j.success) { mmsg(m, j.data || 'ব্যর্থ', false); return; }
-					enhance(r, j.data); m.close();
-				}).catch(function () { mmsg(m, 'নেটওয়ার্ক ত্রুটি', false); });
-			});
-		});
+		b.addEventListener('click', function (e) { e.preventDefault(); openShipModal(r, DATA[oid(r)] || d); });
 	}
+	/* ---- অর্ডার প্রিভিউ (চোখ আইকন) মডালে এডিট আইকন ---- */
+	var pvId = 0;
+	function rowById(id) { return document.getElementById('order-' + id) || document.getElementById('post-' + id); }
+	document.addEventListener('click', function (e) { var a = e.target.closest ? e.target.closest('a.order-preview') : null; if (a) { pvId = +a.getAttribute('data-order-id') || 0; } }, true);
+	function pvBtn(txt, title, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'hc-pv-b'; b.title = title; b.innerHTML = txt; guard(b); b.addEventListener('click', function (e) { e.preventDefault(); fn(); }); return b; }
+	function injectPreview(pv) {
+		if (pv.querySelector('.hc-pv-bar')) { return; }
+		var id = pvId; if (!id) { var h = pv.querySelector('h1'); var mm = h && h.textContent.match(/(\d+)/); id = mm ? +mm[1] : 0; }
+		var r = id ? rowById(id) : null; if (!r) { return; }
+		var D = function () { return DATA[id]; };
+		var bar = document.createElement('div'); bar.className = 'hc-pv-bar';
+		bar.appendChild(pvBtn('✎ স্ট্যাটাস/নোট', 'স্ট্যাটাস বদলান / নোট লিখুন', function () { if (D()) { openStatusModal(r, D()); } }));
+		bar.appendChild(pvBtn('✎ টোটাল/অগ্রিম', 'অ্যামাউন্ট বদলান', function () { if (D()) { openTotalModal(r, D()); } }));
+		bar.appendChild(pvBtn('✎ Ship to', 'ঠিকানা এডিট', function () { if (D()) { openShipModal(r, D()); } }));
+		bar.appendChild(pvBtn('🕘 লগ', 'লগ ও নোট', function () { showLog(r); }));
+		var hd = pv.querySelector('.wc-backbone-modal-header') || pv.querySelector('header'); if (hd) { hd.appendChild(bar); } else { pv.insertBefore(bar, pv.firstChild); }
+		/* কনটেক্সট আইকন: স্ট্যাটাস, শিপিং শিরোনাম, টোটাল */
+		var mk = pv.querySelector('mark.order-status'); if (mk) { mk.parentNode.insertBefore(pvBtn('✎', 'স্ট্যাটাস/নোট', function () { if (D()) { openStatusModal(r, D()); } }), mk.nextSibling); }
+		[].forEach.call(pv.querySelectorAll('h2'), function (h2) { if (/ship/i.test(h2.textContent)) { h2.appendChild(pvBtn('✎', 'Ship to এডিট', function () { if (D()) { openShipModal(r, D()); } })); } });
+		var tf = pv.querySelectorAll('tfoot tr'); if (tf.length) { var last = tf[tf.length - 1].querySelector('td:last-child, th:last-child'); if (last) { last.appendChild(pvBtn('✎', 'টোটাল/অগ্রিম', function () { if (D()) { openTotalModal(r, D()); } })); } }
+	}
+	new MutationObserver(function (ms) {
+		ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) {
+			if (n.nodeType !== 1) { return; }
+			var pv = n.matches && n.matches('.wc-order-preview') ? n : (n.querySelector ? n.querySelector('.wc-order-preview') : null);
+			if (!pv && n.closest) { pv = n.closest('.wc-order-preview'); }
+			if (pv) { setTimeout(function () { injectPreview(pv); }, 0); }
+		}); });
+	}).observe(document.body, { childList: true, subtree: true });
 	function enhance(r, d) {
 		if (!d) { return; }
+		DATA[oid(r)] = d;
 		renderStatus(r, d); renderNote(r, d); renderTotal(r, d); var ad = cell(r, 'hc_adv'); if (ad && d.adv_html) { ad.innerHTML = d.adv_html; } var du = cell(r, 'hc_due'); if (du && d.due_html) { du.innerHTML = '<span class="hc-due">' + d.due_html + '</span>'; } renderShip(r, d); renderLog(r, d);
 		var det = r.nextElementSibling; if (det && det.classList.contains('hc-ol-detail')) { det.remove(); var b = r.querySelector('.hc-tg'); if (b) { toggle(r, b); } }
 	}

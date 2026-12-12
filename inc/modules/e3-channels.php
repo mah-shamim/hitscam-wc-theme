@@ -66,8 +66,6 @@ function hitscam_e3_secret() {
 
 function hitscam_e3_admin() {
 	if ( isset( $_POST['hc_e3'] ) && check_admin_referer( 'hc_e3' ) ) {
-		update_option( 'hitscam_channels', sanitize_textarea_field( wp_unslash( $_POST['channels'] ?? '' ) ) );
-		update_option( 'hitscam_couriers_x', sanitize_textarea_field( wp_unslash( $_POST['couriers'] ?? '' ) ) );
 		update_option( 'hitscam_chan_mode', in_array( $_POST['mode'] ?? '', array( 'auto', 'channel' ), true ) ? sanitize_key( $_POST['mode'] ) : 'auto' );
 		update_option( 'hitscam_verify', in_array( $_POST['verify'] ?? '', array( 'off', 'optional', 'required' ), true ) ? sanitize_key( $_POST['verify'] ) : 'optional' );
 		update_option( 'hitscam_verify_hard', empty( $_POST['verify_hard'] ) ? 0 : 1 );
@@ -79,9 +77,8 @@ function hitscam_e3_admin() {
 	echo '<p><b>SMS গেটওয়ে:</b> ' . ( hitscam_sms_ready() ? '<span style="color:#1a7f37">যুক্ত আছে (hitscam_send_sms ফিল্টার)</span>' : '<span style="color:#b32d2e">যুক্ত নেই — নিচের চ্যানেলগুলো ব্যবহার হবে</span>' ) . '</p>';
 	echo '<table class="form-table"><tr><th>মেসেজ মোড</th><td><select name="mode"><option value="auto"' . selected( $mode, 'auto', false ) . '>অটো — গেটওয়ে থাকলে SMS, না থাকলে চ্যানেল</option><option value="channel"' . selected( $mode, 'channel', false ) . '>সবসময় চ্যানেল (WhatsApp/IMO…)</option></select><p class="description">রিকনফার্ম, ফোন ভেরিফাই ও "অর্ডারের আপডেট নোটিফিকেশনে পান" এ প্রযোজ্য।</p></td></tr>';
 	echo '<tr><th>ফোন ভেরিফাই (চেকআউট/ইনস্ট্যান্ট অর্ডার)</th><td><select name="verify"><option value="off"' . selected( $ver, 'off', false ) . '>বন্ধ</option><option value="optional"' . selected( $ver, 'optional', false ) . '>ঐচ্ছিক (বাটন দেখাবে)</option><option value="required"' . selected( $ver, 'required', false ) . '>বাধ্যতামূলক</option></select><br><label><input type="checkbox" name="verify_hard" value="1"' . checked( 1, (int) get_option( 'hitscam_verify_hard', 0 ), false ) . '> বাধ্যতামূলকে শুধু SMS কোড/ওয়েবহুকে যাচাই গ্রহণযোগ্য (গ্রাহকের "আমি পাঠিয়েছি" ক্লেইম নয়)</label></td></tr>';
-	echo '<tr><th>চ্যানেল তালিকা</th><td><textarea name="channels" rows="12" class="large-text code">' . esc_textarea( (string) get_option( 'hitscam_channels', HITSCAM_CH_DEFAULT ) ) . '</textarea><p class="description">প্রতি লাইনে একটি: <code>কী|লেবেল|আইকন|লিংক|নাম্বার|ব্যবহার</code>। নতুন চ্যানেল (যেমন Signal, Line) শুধু একটি লাইন যোগ করলেই চালু। ফাঁকা করে সেভ দিলে ডিফল্ট ফিরবে।</p></td></tr>';
-	echo '<tr><th>কুরিয়ার (কাস্টম)</th><td><textarea name="couriers" rows="5" class="large-text code" placeholder="paperfly|Paperfly|https://paperfly.com.bd/track?id={id}">' . esc_textarea( (string) get_option( 'hitscam_couriers_x', '' ) ) . '</textarea><p class="description"><code>কী|নাম|ট্র্যাকিং লিংক ({id} কনসাইনমেন্ট, {phone})</code> — অর্ডারের কুরিয়ার মেটাবক্সে এসে যাবে। বিল্ট-ইন: Pathao, Steadfast, RedX।</p></td></tr></table>';
-	echo '<p><button class="button button-primary" name="hc_e3" value="1">সেভ</button></p></form>';
+	echo '</table><p><button class="button button-primary" name="hc_e3" value="1">সেভ</button></p></form>';
+	hitscam_e3_lists();
 	echo '<h2>ওয়েবহুক (API)</h2><p>সিক্রেট: <code>' . esc_html( hitscam_e3_secret() ) . '</code> (হেডার <code>X-HC-Secret</code> বা প্যারামিটার <code>secret</code>)</p><ul style="list-style:disc;margin-left:1.5em"><li><b>কুরিয়ার আপডেট</b> POST <code>' . esc_html( $hook ) . 'courier</code> — <code>consignment</code>, <code>status</code>, <code>note</code>(ঐচ্ছিক), <code>delivered</code>=1 (ঐচ্ছিক → অর্ডার সম্পন্ন)</li><li><b>ফোন ভেরিফাই</b> POST <code>' . esc_html( $hook ) . 'verify</code> — <code>phone</code>, <code>code</code> (WhatsApp/IMO বট গ্রাহকের পাঠানো কোড ফরোয়ার্ড করলে অটো যাচাই)</li></ul></div>';
 }
 
@@ -209,3 +206,37 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, $o )
 	$cs = hitscam_channels(); $c = $cs[ $o->get_meta( '_hc_notify_ch' ) ] ?? null; $np = hitscam_normalize_bd_phone( $o->get_billing_phone() );
 	if ( $c && $np ) { $c['num'] = '88' . $np; $o->add_order_note( 'গ্রাহককে ' . $c['label'] . '-এ জানান: ' . hitscam_channel_link( $c, $msg, '88' . $np ) ); }
 }, 10, 4 );
+
+
+/** চ্যানেল ও কুরিয়ার: লিস্ট + নতুন যোগ (e11 UI) */
+function hitscam_e3_lists() {
+	echo '<hr><h2 style="margin-top:20px">চ্যানেল (ভেরিফিকেশন / রিকনফার্ম / নোটিফিকেশন)</h2>';
+	echo '<p class="description" style="max-width:900px">লিংকে <code>{num}</code> = শপের নাম্বার/ইউজারনেম, <code>{phone}</code> = গ্রাহকের নাম্বার, <code>{text}</code> = মেসেজ। লিংকে <code>{text}</code> না থাকলে মেসেজ কপি হয়ে অ্যাপ খুলবে (IMO-র মতো)। নাম্বার ঘরে <code>{wa}</code> = সেটিংসের WhatsApp নাম্বার।</p>';
+	hitscam_e11_list_ui( array(
+		'slug' => 'hitscam_channels_ui', 'page' => 'hitscam-channels', 'eparam' => 'ch_edit', 'title' => 'চ্যানেল', 'opt' => 'hitscam_channels', 'default' => HITSCAM_CH_DEFAULT, 'noun' => 'চ্যানেল',
+		'required' => 'key', 'cols' => array( 'icon', 'key', 'label', 'num', 'uses' ),
+		'presets' => array(
+			'telegram'  => array( 'Telegram', 'telegram|Telegram|bi-telegram|https://t.me/{num}?text={text}|your_username|verify,reconfirm,notify' ),
+			'viber'     => array( 'Viber', 'viber|Viber|bi-telephone-inbound-fill|viber://chat?number=%2B{num}|8801XXXXXXXXX|reconfirm,notify' ),
+			'messenger' => array( 'Messenger', 'messenger|Messenger|bi-messenger|https://m.me/{num}?text={text}|your_page|reconfirm,notify' ),
+		),
+		'fields' => array(
+			'key'   => array( 'label' => 'কী', 'ph' => 'whatsapp', 'sanitize' => 'slug', 'help' => 'ছোট হাতের ইংরেজি, যেমন <code>whatsapp</code>, <code>telegram</code>' ),
+			'label' => array( 'label' => 'লেবেল (নাম)', 'ph' => 'WhatsApp' ),
+			'icon'  => array( 'label' => 'আইকন', 'type' => 'icon', 'default' => 'bi-chat-dots', 'help' => 'যেমন <code>bi-whatsapp</code>' ),
+			'url'   => array( 'label' => 'লিংক প্যাটার্ন', 'ph' => 'https://wa.me/{num}?text={text}' ),
+			'num'   => array( 'label' => 'নাম্বার / ইউজারনেম', 'ph' => '{wa}', 'help' => 'ফাঁকা বা <code>{wa}</code> হলে শপের WhatsApp নাম্বার' ),
+			'uses'  => array( 'label' => 'ব্যবহার', 'type' => 'multi', 'opts' => array( 'verify' => 'ভেরিফাই', 'reconfirm' => 'রিকনফার্ম', 'notify' => 'নোটিফিকেশন' ), 'default' => 'verify,reconfirm,notify' ),
+		),
+	) );
+	echo '<h2 style="margin-top:34px">কুরিয়ার (কাস্টম)</h2><p class="description">ট্র্যাকিং লিংকে <code>{id}</code> = কনসাইনমেন্ট নম্বর, <code>{phone}</code> = গ্রাহকের ফোন।</p>';
+	hitscam_e11_list_ui( array(
+		'slug' => 'hitscam_couriers_ui', 'page' => 'hitscam-channels', 'eparam' => 'co_edit', 'title' => 'কুরিয়ার', 'opt' => 'hitscam_couriers_x', 'default' => '', 'noun' => 'কুরিয়ার',
+		'required' => 'key', 'cols' => array( 'key', 'name', 'link' ),
+		'fields' => array(
+			'key'  => array( 'label' => 'কী', 'ph' => 'paperfly', 'sanitize' => 'slug' ),
+			'name' => array( 'label' => 'নাম', 'ph' => 'Paperfly' ),
+			'link' => array( 'label' => 'ট্র্যাকিং লিংক', 'ph' => 'https://paperfly.com.bd/track?id={id}' ),
+		),
+	) );
+}

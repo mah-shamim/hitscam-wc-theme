@@ -61,3 +61,11 @@ tr.hc-ol-detail td{background:#f6f7f7;padding:10px 14px}
 .hc-mf .cn{display:flex;align-items:center;gap:6px;font-weight:400;margin-top:8px}
 .hc-mf .cn input{width:16px;height:16px;margin:0}
 mark.hc-clk{cursor:pointer}
+
+/* v3.4.0 — প্রিভিউ মডাল টুলবার */
+.hc-pv-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.hc-pv-b{border:1px solid #c3c4c7;background:#fff;border-radius:3px;cursor:pointer;padding:2px 8px;font-size:12px;color:#2271b1;line-height:1.6}
+.hc-pv-b:hover{background:#f0f6fc}
+.wc-order-preview h2 .hc-pv-b,.wc-order-preview mark+.hc-pv-b,.wc-order-preview td .hc-pv-b{margin-left:6px;padding:0 6px}
+.hc-trx b{font-weight:600}
+a.hc-slip{text-decoration:none}

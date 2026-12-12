@@ -166,7 +166,7 @@ add_action( 'admin_menu', function () {
 /* ---------- v3.2.1: অগ্রিম / বাকি / TrxID / স্লিপ কলাম (টোটালের পাশে) ---------- */
 function hitscam_ol_pay_cols( $cols ) {
 	if ( ! hitscam_ol_cfg()['on'] ) { return $cols; }
-	$add = array( 'hc_adv' => 'অগ্রিম', 'hc_due' => 'বাকি', 'hc_trx' => 'TrxID', 'hc_slip' => 'স্লিপ' );
+	$add = array( 'hc_adv' => 'অগ্রিম', 'hc_due' => 'বাকি', 'hc_trx' => 'TrxID' );
 	$out = array(); $done = false;
 	foreach ( $cols as $k => $v ) {
 		$out[ $k ] = $v;
@@ -190,7 +190,7 @@ function hitscam_ol_due_html( WC_Order $o ) {
 	return null !== $due && ( $adv || $o->get_meta( '_hc_trxid' ) ) ? wc_price( $due, array( 'currency' => $o->get_currency() ) ) : '–';
 }
 function hitscam_ol_render_pay_col( $col, $o ) {
-	if ( ! in_array( $col, array( 'hc_adv', 'hc_due', 'hc_trx', 'hc_slip', 'hc_note' ), true ) ) { return; }
+	if ( ! in_array( $col, array( 'hc_adv', 'hc_due', 'hc_trx', 'hc_note' ), true ) ) { return; }
 	if ( 'hc_note' === $col ) { echo '<span class="hc-note-ph">…</span>'; return; }
 	if ( ! $o instanceof WC_Order ) { $o = wc_get_order( is_object( $o ) ? $o->ID : (int) $o ); }
 	if ( ! $o instanceof WC_Order ) { echo '–'; return; }
@@ -199,11 +199,11 @@ function hitscam_ol_render_pay_col( $col, $o ) {
 		echo $adv ? wp_kses_post( wc_price( $adv, array( 'currency' => $o->get_currency() ) ) ) : '–';
 	} elseif ( 'hc_due' === $col ) {
 		echo '<span class="hc-due">' . wp_kses_post( hitscam_ol_due_html( $o ) ) . '</span>';
-	} elseif ( 'hc_trx' === $col ) {
-		$t = (string) $o->get_meta( '_hc_trxid' ); $m = (string) $o->get_meta( '_hc_pay_method' );
-		echo $t ? '<code>' . esc_html( $t ) . '</code>' . ( $m ? '<br><small>' . esc_html( $m ) . '</small>' : '' ) : '–';
-	} else {
-		echo $o->get_meta( '_hc_slip_url' ) ? '<button type="button" class="button button-small hc-slip" data-id="' . (int) $o->get_id() . '">🖼 স্লিপ</button>' : '–';
+	} else { // hc_trx: "বিকাশ # TRXID" + স্লিপ লিংক
+		$t = (string) $o->get_meta( '_hc_trxid' ); $m = (string) $o->get_meta( '_hc_pay_method' ); $sl = $o->get_meta( '_hc_slip_url' );
+		if ( ! $t && ! $sl ) { echo '–'; return; }
+		echo '<span class="hc-trx">' . ( $m ? esc_html( $m ) . ' # ' : '' ) . '<b>' . esc_html( $t ?: '—' ) . '</b></span>';
+		if ( $sl ) { echo '<br><a href="#" class="hc-slip" data-id="' . (int) $o->get_id() . '">🖼 স্লিপ দেখুন</a>'; }
 	}
 }
 add_action( 'manage_woocommerce_page_wc-orders_custom_column', 'hitscam_ol_render_pay_col', 10, 2 );

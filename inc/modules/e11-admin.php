@@ -62,6 +62,7 @@ function hitscam_e11_cell( $f, $v ) {
 /** লিস্ট + ফর্ম রেন্ডার (পোস্ট হ্যান্ডলিং সহ) */
 function hitscam_e11_list_ui( array $cfg ) {
 	$key = $cfg['slug']; $nonce = 'hc11_' . $key; $rows = hitscam_e11_parse( $cfg ); $msg = '';
+	$pg = $cfg['page'] ?? $key; $ep = $cfg['eparam'] ?? 'edit'; $fid = 'hc11-form-' . sanitize_key( $key );
 	if ( isset( $_POST['hc11'] ) && $_POST['hc11'] === $key && check_admin_referer( $nonce ) ) { // phpcs:ignore
 		$act = sanitize_key( $_POST['act'] ?? '' ); $i = (int) ( $_POST['idx'] ?? -1 );
 		if ( 'save' === $act ) {
@@ -78,7 +79,7 @@ function hitscam_e11_list_ui( array $cfg ) {
 				if ( $i >= 0 && isset( $rows[ $i ] ) ) { $rows[ $i ] = $row; } else { $rows[] = $row; }
 				hitscam_e11_save( $cfg, $rows ); $msg = '<div class="notice notice-success"><p>সেভ হয়েছে।</p></div>';
 				if ( ! empty( $cfg['after_save'] ) ) { call_user_func( $cfg['after_save'], $rows ); }
-				$_GET['edit'] = -1;
+				$_GET[ $ep ] = -1;
 			}
 		} elseif ( 'del' === $act && isset( $rows[ $i ] ) ) {
 			array_splice( $rows, $i, 1 ); hitscam_e11_save( $cfg, $rows ); $msg = '<div class="notice notice-success"><p>মুছে ফেলা হয়েছে।</p></div>';
@@ -88,8 +89,10 @@ function hitscam_e11_list_ui( array $cfg ) {
 			delete_option( $cfg['opt'] ); $rows = hitscam_e11_parse( $cfg ); $msg = '<div class="notice notice-success"><p>ডিফল্টে ফেরানো হয়েছে।</p></div>';
 		}
 	}
-	$edit = isset( $_GET['edit'] ) ? (int) $_GET['edit'] : -1; // phpcs:ignore
+	$edit = isset( $_GET[ $ep ] ) ? (int) $_GET[ $ep ] : -1; // phpcs:ignore
 	$cur  = $edit >= 0 && isset( $rows[ $edit ] ) ? $rows[ $edit ] : array();
+	$pre  = array(); $pk = sanitize_key( $_GET[ 'preset_' . $key ] ?? '' ); // phpcs:ignore
+	if ( ! $cur && $pk && isset( $cfg['presets'][ $pk ] ) ) { $pre = array_combine( array_keys( $cfg['fields'] ), array_pad( array_slice( explode( '|', $cfg['presets'][ $pk ][1] ), 0, count( $cfg['fields'] ) ), count( $cfg['fields'] ), '' ) ); }
 	$noun = $cfg['noun'] ?? 'আইটেম';
 	wp_enqueue_style( 'hitscam-icons', get_theme_file_uri( 'assets/vendor/icons/bootstrap-icons.min.css' ), array(), '1.11.3' );
 	echo '<style>.hc11-multi label{display:inline-block;margin:0 14px 4px 0}.hc11-tag{display:inline-block;background:#eef2ff;border-radius:10px;padding:1px 8px;margin:1px;font-size:12px}.hc11-prev{font-size:22px;vertical-align:middle;margin-left:6px}.hc11-form td,.hc11-form th{vertical-align:top;padding:8px 10px}.hc11-act form{display:inline}.hc11-act button{cursor:pointer}</style>';
@@ -103,7 +106,7 @@ function hitscam_e11_list_ui( array $cfg ) {
 	foreach ( $rows as $i => $r ) {
 		echo '<tr><td>' . ( $i + 1 ) . '</td>';
 		foreach ( $cfg['cols'] as $c ) { echo '<td>' . hitscam_e11_cell( $cfg['fields'][ $c ], $r[ $c ] ) . '</td>'; } // phpcs:ignore
-		echo '<td class="hc11-act"><a class="button button-small" href="' . esc_url( add_query_arg( array( 'page' => $key, 'edit' => $i ), admin_url( 'admin.php' ) ) ) . '#hc11-form">এডিট</a> ';
+		echo '<td class="hc11-act"><a class="button button-small" href="' . esc_url( add_query_arg( array( 'page' => $pg, $ep => $i ), admin_url( 'admin.php' ) ) ) . '#' . $fid . '">এডিট</a> ';
 		foreach ( array( 'up' => '↑', 'down' => '↓', 'del' => '🗑' ) as $a => $l ) {
 			echo '<form method="post">'; wp_nonce_field( $nonce ); echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="' . esc_attr( $a ) . '"><input type="hidden" name="idx" value="' . (int) $i . '"><button class="button button-small"' . ( 'del' === $a ? ' onclick="return confirm(\'মুছবেন?\')"' : '' ) . '>' . esc_html( $l ) . '</button></form> ';
 		}
@@ -111,17 +114,18 @@ function hitscam_e11_list_ui( array $cfg ) {
 	}
 	echo '</tbody></table>';
 	/* ফর্ম */
-	echo '<h2 id="hc11-form" style="margin-top:28px">' . ( $cur ? esc_html( $noun ) . ' এডিট (#' . ( $edit + 1 ) . ')' : 'নতুন ' . esc_html( $noun ) ) . '</h2>';
+	if ( ! empty( $cfg['presets'] ) ) { echo '<p style="margin-top:20px"><b>রেডিমেড:</b> '; foreach ( $cfg['presets'] as $pk2 => $pv ) { echo '<a class="button button-small" href="' . esc_url( add_query_arg( array( 'page' => $pg, 'preset_' . $key => $pk2 ), admin_url( 'admin.php' ) ) . '#' . $fid ) . '">+ ' . esc_html( $pv[0] ) . '</a> '; } echo '</p>'; }
+	echo '<h2 id="' . esc_attr( $fid ) . '" style="margin-top:28px">' . ( $cur ? esc_html( $noun ) . ' এডিট (#' . ( $edit + 1 ) . ')' : 'নতুন ' . esc_html( $noun ) ) . '</h2>';
 	echo '<form method="post" class="hc11-form" style="background:#fff;border:1px solid #c3c4c7;max-width:1100px;padding:6px 10px">'; wp_nonce_field( $nonce );
 	echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="save"><input type="hidden" name="idx" value="' . (int) ( $cur ? $edit : -1 ) . '"><table class="form-table" style="margin:0">';
 	foreach ( $cfg['fields'] as $k => $f ) {
-		$val = $cur ? $cur[ $k ] : (string) ( $f['default'] ?? '' );
+		$val = $cur ? $cur[ $k ] : ( $pre ? (string) $pre[ $k ] : (string) ( $f['default'] ?? '' ) );
 		echo '<tr><th style="width:190px">' . esc_html( $f['label'] ) . ( ( $cfg['required'] ?? array_key_first( $cfg['fields'] ) ) === $k ? ' <span style="color:#b32d2e">*</span>' : '' ) . '</th><td>' . hitscam_e11_field_input( 'f[' . esc_attr( $k ) . ']', $f, $val ); // phpcs:ignore
 		if ( ! empty( $f['help'] ) ) { echo '<p class="description">' . wp_kses_post( $f['help'] ) . '</p>'; }
 		echo '</td></tr>';
 	}
 	echo '</table><p><button class="button button-primary">' . ( $cur ? 'আপডেট করুন' : 'যোগ করুন' ) . '</button> ';
-	if ( $cur ) { echo '<a class="button" href="' . esc_url( add_query_arg( 'page', $key, admin_url( 'admin.php' ) ) ) . '">বাতিল</a> '; }
+	if ( $cur ) { echo '<a class="button" href="' . esc_url( add_query_arg( 'page', $pg, admin_url( 'admin.php' ) ) ) . '">বাতিল</a> '; }
 	echo '</p></form>';
 	echo '<form method="post" style="margin:8px 0 0">'; wp_nonce_field( $nonce ); echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="reset"><button class="button-link" style="color:#b32d2e" onclick="return confirm(\'ডিফল্ট তালিকায় ফিরবেন? আপনার সব এন্ট্রি মুছে যাবে।\')">ডিফল্ট তালিকায় ফিরুন</button></form>';
 	echo '<datalist id="hc11-icons">';

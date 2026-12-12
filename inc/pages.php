@@ -253,3 +253,8 @@ add_action( 'woocommerce_product_options_general_product_data', function () {
 add_action( 'woocommerce_process_product_meta', function ( $id ) {
 	if ( isset( $_POST['_hc_warranty_months'] ) ) { update_post_meta( $id, '_hc_warranty_months', absint( $_POST['_hc_warranty_months'] ) ?: '' ); } // phpcs:ignore
 } );
+
+/** থিম অ্যাক্টিভেট (বা CLI) এ WooCommerce থাকলে থিমের পেজগুলো নিশ্চিত করা */
+add_action( 'after_switch_theme', function () {
+	if ( function_exists( 'hitscam_is_wc' ) && hitscam_is_wc() ) { hitscam_ensure_extra_pages(); }
+} );

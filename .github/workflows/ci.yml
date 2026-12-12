@@ -76,6 +76,9 @@ jobs:
           for p in ../bundled-plugins/*/; do rsync -a "$p" wp-content/plugins/$(basename "$p")/; done
           wp theme activate hitscam
           wp plugin activate $(ls wp-content/plugins | grep '^hitscam-' | tr '\n' ' ')
+          # থিমের পেজ (bundles/finder/blog/track-order/help…) নিশ্চিত করা + কোন পেজ আছে তা লগে দেখানো
+          wp eval 'if (function_exists("hitscam_ensure_extra_pages")) { hitscam_ensure_extra_pages(); } if (function_exists("hitscam_e8_sync")) { hitscam_e8_sync(true); } echo "pages: ", implode(",", wp_list_pluck(get_pages(["post_status"=>"publish,draft,private"]), "post_name")), "\n";'
+          wp rewrite flush --quiet
           wp eval 'echo "seeded products: ", count(wc_get_products(["limit"=>-1,"return"=>"ids"])), "\n";'
       - name: Theme Check plugin
         run: |

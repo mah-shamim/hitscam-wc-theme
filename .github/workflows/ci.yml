@@ -105,4 +105,14 @@ jobs:
           P=$(wp post list --post_type=product --field=ID --posts_per_page=1 --post_status=publish)
           c=$(curl -s -o /dev/null -w '%{http_code}' -L "http://127.0.0.1:8080/?p=$P"); echo "product -> $c"; [ "$c" = 200 ] || fail=1
           if [ -f wp-content/debug.log ] && grep -E 'PHP (Fatal|Parse)' wp-content/debug.log; then echo '::error::PHP fatal in debug.log'; fail=1; fi
+          if [ $fail -ne 0 ]; then
+            echo '::group::diagnostics'
+            wp post list --post_type=page --fields=ID,post_name,post_status,post_title --format=table || true
+            wp option get permalink_structure; wp option get show_on_front; wp option get page_on_front
+            wp rewrite list --format=csv | head -25 || true
+            echo '--- /bundles/ response'; curl -s -i "http://127.0.0.1:8080/bundles/" | head -20
+            echo '--- server.log'; tail -n 30 /tmp/server.log || true
+            echo '--- debug.log'; tail -n 40 wp-content/debug.log 2>/dev/null || echo 'no debug.log'
+            echo '::endgroup::'
+          fi
           exit $fail

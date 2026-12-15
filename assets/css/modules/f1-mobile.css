@@ -61,3 +61,6 @@
 /* v3.1.4 — কার্ডের আইকন স্টার */
 .hc-stars{color:var(--amber,#f59e0b);font-size:.85rem;letter-spacing:1px;white-space:nowrap}
 .hc-stars .bi{margin-inline-end:1px}
+
+/* v3.5.0 */
+.hc-stars-lg{font-size:1.05rem}

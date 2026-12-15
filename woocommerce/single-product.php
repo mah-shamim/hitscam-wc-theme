@@ -63,7 +63,7 @@ while ( have_posts() ) :
 		<div class="col-lg-6 pi-col"><div class="pi-scroll">
 			<span class="badge bg-dark mb-2" id="typeBadge"><?php echo esc_html( array( 'simple' => 'Simple Product', 'variable' => 'Variable Product', 'grouped' => 'Grouped Product', 'external' => 'External / Affiliate' )[ $product->get_type() ] ?? ucfirst( $product->get_type() ) ); ?></span>
 			<h1 class="h3 fw-bold" id="pName"><?php the_title(); ?></h1>
-			<div class="mb-2" id="pRating"><?php echo wp_kses_post( wc_get_rating_html( $product->get_average_rating() ) ); ?> <span class="text-muted">(<?php echo esc_html( hitscam_bn_digits( $product->get_review_count() ) ); ?> রিভিউ)</span></div>
+			<div class="mb-2" id="pRating"><?php echo wp_kses_post( function_exists( 'hitscam_pdp_rating_html' ) ? hitscam_pdp_rating_html( $product ) : wc_get_rating_html( $product->get_average_rating() ) ); ?></div>
 			<div class="prod-price mb-2" id="pPrice"><?php if ( $grouped && $vars ) : $gl = $vars[ $low ]; ?><span class="fs-6 text-muted">থেকে </span><?php echo esc_html( hitscam_money( min( array_column( $vars, 'price' ) ) ) ); ?> <span class="fs-6 text-muted ms-2">| সিলেক্টেড: <b id="grpSel"><?php echo esc_html( hitscam_money( $gl['price'] ) ); ?></b></span><?php else : echo wp_kses_post( $product->get_price_html() ); endif; ?></div>
 			<p class="text-muted" id="pShort"><?php echo wp_kses_post( wp_strip_all_tags( $product->get_short_description() ) ); ?></p>
 			<?php if ( function_exists( 'hitscam_bulk_box' ) ) { hitscam_bulk_box(); } ?>

@@ -47,8 +47,25 @@ add_action( 'update_option_hitscam_pages_x', 'hitscam_e9_dedupe_menus' );
 
 /* ---------- স্পেসিফিকেশন / ফিচার (DB: _hc_specs, এক লাইনে এক ফিচার) ---------- */
 const HITSCAM_SPEC_LABEL = 'Specifications / ফিচার';
+/** সব স্পেস আইটেম: array( array( icon, নাম, মান ) ) — লাইন ফরম্যাট `আইকন|নাম|মান`; সাধারণ লাইন = শুধু মান */
+function hitscam_spec_items( $pid ) {
+	$out = array();
+	foreach ( array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', (string) get_post_meta( $pid, '_hc_specs', true ) ) ) ) as $l ) {
+		if ( false !== strpos( $l, '|' ) ) {
+			$r = array_map( 'trim', explode( '|', $l, 3 ) );
+			$ic = preg_match( '/^bi-[a-z0-9-]+$/', $r[0] ) ? $r[0] : 'bi-check2-circle';
+			$out[] = array( $ic, $r[1] ?? '', $r[2] ?? '' );
+		} else { $out[] = array( 'bi-check2-circle', '', $l ); }
+	}
+	return $out;
+}
+/** প্লেইন টেক্সট তালিকা (তুলনা/কার্ড ইত্যাদির জন্য): "নাম: মান" বা শুধু মান */
 function hitscam_specs( $pid ) {
-	return array_values( array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', (string) get_post_meta( $pid, '_hc_specs', true ) ) ) ) );
+	return array_values( array_filter( array_map( fn( $i ) => '' !== $i[1] ? ( '' !== $i[2] ? $i[1] . ': ' . $i[2] : $i[1] ) : $i[2], hitscam_spec_items( $pid ) ) ) );
+}
+/** অ্যাডমিন ড্রপডাউনের আইকন তালিকা */
+function hitscam_spec_icons() {
+	return array( 'bi-check2-circle' => 'টিক', 'bi-camera-video' => 'ক্যামেরা', 'bi-badge-hd' => 'HD / রেজোলিউশন', 'bi-aspect-ratio' => 'ভিউ / অ্যাঙ্গেল', 'bi-wifi' => 'ওয়াইফাই', 'bi-ethernet' => 'LAN / PoE', 'bi-broadcast' => 'সিগন্যাল / 4G', 'bi-arrows-move' => 'PTZ / 360°', 'bi-moon-stars' => 'নাইট ভিশন', 'bi-sun' => 'কালার / ডে ভিশন', 'bi-mic' => 'মাইক', 'bi-volume-up' => 'স্পিকার / অডিও', 'bi-sd-card' => 'মেমোরি কার্ড', 'bi-hdd' => 'স্টোরেজ / DVR / NVR', 'bi-cloud' => 'ক্লাউড', 'bi-phone' => 'মোবাইল অ্যাপ', 'bi-bell' => 'অ্যালার্ট', 'bi-people' => 'মোশন / ফেস ডিটেকশন', 'bi-shield-check' => 'সিকিউরিটি', 'bi-lock' => 'এনক্রিপশন', 'bi-droplet' => 'ওয়াটারপ্রুফ', 'bi-thermometer-half' => 'তাপমাত্রা', 'bi-battery-charging' => 'ব্যাটারি', 'bi-lightning-charge' => 'পাওয়ার', 'bi-cpu' => 'প্রসেসর', 'bi-display' => 'ডিসপ্লে', 'bi-rulers' => 'সাইজ / ওজন', 'bi-box-seam' => 'বক্সে যা থাকবে', 'bi-award' => 'ওয়ারেন্টি', 'bi-truck' => 'ডেলিভারি', 'bi-star' => 'বিশেষ ফিচার', 'bi-gear' => 'সেটআপ / ইনস্টলেশন' );
 }
 /** বর্ণনা থেকে "Specifications / ফিচার" ব্লক ও বুলেট আলাদা করে (clean_description, specs[]) */
 function hitscam_e9_extract_specs( $html ) {
@@ -86,20 +103,42 @@ add_action( 'init', function () { // একবার: বিদ্যমান �
 	update_option( 'hitscam_e9_specs', 1 );
 }, 50 );
 add_action( 'woocommerce_product_options_general_product_data', function () {
-	woocommerce_wp_textarea_input( array( 'id' => '_hc_specs', 'label' => 'Specifications / ফিচার', 'description' => 'প্রতি লাইনে একটি ফিচার। পণ্য পেজের "ডিটেলস" ও কার্ডে দেখায়।', 'rows' => 7 ) );
+	global $post; $items = $post ? hitscam_spec_items( $post->ID ) : array(); $icons = hitscam_spec_icons();
+	$row = function ( $ic, $nm, $vl ) use ( $icons ) {
+		if ( $ic && ! isset( $icons[ $ic ] ) ) { $icons = array( $ic => $ic ) + $icons; }
+		$o = '';
+		foreach ( $icons as $k => $l ) { $o .= '<option value="' . esc_attr( $k ) . '"' . selected( $ic, $k, false ) . '>' . esc_html( $k . ' — ' . $l ) . '</option>'; }
+		return '<tr><td><select name="hc_spec_icon[]">' . $o . '</select></td><td><input type="text" name="hc_spec_name[]" value="' . esc_attr( $nm ) . '" placeholder="নাম (যেমন রেজোলিউশন)"></td><td><input type="text" name="hc_spec_val[]" value="' . esc_attr( $vl ) . '" placeholder="মান (যেমন 4MP)"></td><td><button type="button" class="button hc-sp-del" title="মুছুন">✕</button></td></tr>';
+	};
+	echo '<div class="options_group hc-specs"><p class="form-field"><label><strong>Specifications / ফিচার</strong></label><span class="description" style="margin-left:0">আইকন বেছে নাম ও মান দিন। পণ্য পেজের "ডিটেলস" ও কার্ডে দেখায়।</span></p>';
+	echo '<table class="widefat" style="margin:0 12px 8px;width:calc(100% - 24px)"><thead><tr><th style="width:34%">আইকন</th><th style="width:28%">নাম</th><th>মান</th><th style="width:40px"></th></tr></thead><tbody id="hcSpBody">';
+	foreach ( $items as $i ) { echo $row( $i[0], $i[1], $i[2] ); } // phpcs:ignore
+	echo '</tbody></table><p style="margin:0 12px 10px"><button type="button" class="button" id="hcSpAdd">+ ফিচার যোগ করুন</button></p>';
+	echo '<template id="hcSpTpl">' . $row( 'bi-check2-circle', '', '' ) . '</template>'; // phpcs:ignore
+	echo '<style>.hc-specs select,.hc-specs input[type=text]{width:100%;float:none;margin:0}.hc-specs td{padding:4px 6px}</style>';
+	echo '<script>(function(){var b=document.getElementById("hcSpBody"),t=document.getElementById("hcSpTpl"),a=document.getElementById("hcSpAdd");if(!b||!t||!a)return;a.addEventListener("click",function(){b.appendChild(t.content.cloneNode(true));});b.addEventListener("click",function(e){if(e.target.classList.contains("hc-sp-del")){e.target.closest("tr").remove();}});})();</script></div>';
 } );
 add_action( 'woocommerce_process_product_meta', function ( $id ) {
-	if ( isset( $_POST['_hc_specs'] ) ) { update_post_meta( $id, '_hc_specs', sanitize_textarea_field( wp_unslash( $_POST['_hc_specs'] ) ) ); } // phpcs:ignore WordPress.Security.NonceVerification
+	if ( ! isset( $_POST['hc_spec_icon'] ) ) { return; } // phpcs:ignore WordPress.Security.NonceVerification
+	$ic = (array) wp_unslash( $_POST['hc_spec_icon'] ); $nm = (array) wp_unslash( $_POST['hc_spec_name'] ?? array() ); $vl = (array) wp_unslash( $_POST['hc_spec_val'] ?? array() ); // phpcs:ignore
+	$lines = array();
+	foreach ( $ic as $k => $i ) {
+		$i = preg_match( '/^bi-[a-z0-9-]+$/', (string) $i ) ? $i : 'bi-check2-circle';
+		$n = trim( str_replace( '|', '/', sanitize_text_field( $nm[ $k ] ?? '' ) ) ); $v = trim( str_replace( '|', '/', sanitize_text_field( $vl[ $k ] ?? '' ) ) );
+		if ( '' === $n && '' === $v ) { continue; }
+		$lines[] = $i . '|' . $n . '|' . $v;
+	}
+	update_post_meta( $id, '_hc_specs', implode( "\n", $lines ) );
 } );
 /** পণ্য পেজে ডিটেলস টেবিলের নিচে স্পেস লিস্ট */
 function hitscam_specs_html( $pid ) {
-	$s = hitscam_specs( $pid ); if ( ! $s ) { return ''; }
-	return '<h6 class="fw-bold mt-3">' . esc_html( HITSCAM_SPEC_LABEL ) . '</h6><ul class="spec-list">' . implode( '', array_map( fn( $l ) => '<li><i class="bi bi-check2-circle text-brand"></i> ' . esc_html( $l ) . '</li>', $s ) ) . '</ul>';
+	$s = hitscam_spec_items( $pid ); if ( ! $s ) { return ''; }
+	return '<h6 class="fw-bold mt-3">' . esc_html( HITSCAM_SPEC_LABEL ) . '</h6><ul class="spec-list">' . implode( '', array_map( fn( $i ) => '<li><i class="bi ' . esc_attr( $i[0] ) . ' text-brand"></i> ' . ( '' !== $i[1] ? '<b>' . esc_html( $i[1] ) . '</b>' . ( '' !== $i[2] ? ': ' . esc_html( $i[2] ) : '' ) : esc_html( $i[2] ) ) . '</li>', $s ) ) . '</ul>';
 }
 // কার্ডের info: ভিজিবল অ্যাট্রিবিউট না থাকলে প্রথম ৪ স্পেস
 add_filter( 'hitscam_card_info_fallback', function ( $out, $p ) {
 	if ( $out ) { return $out; }
-	foreach ( array_slice( hitscam_specs( $p->get_id() ), 0, 4 ) as $l ) { $out[] = array( 'bi-check2-circle', $l ); }
+	foreach ( array_slice( hitscam_spec_items( $p->get_id() ), 0, 4 ) as $i ) { $out[] = array( $i[0], '' !== $i[1] ? ( '' !== $i[2] ? $i[1] . ': ' . $i[2] : $i[1] ) : $i[2] ); }
 	return $out;
 }, 10, 2 );
 

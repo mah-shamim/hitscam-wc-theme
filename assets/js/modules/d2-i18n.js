@@ -9,6 +9,7 @@
   const SRC = C.src || 'bn', lang = C.cur || SRC, dig = S.get('hc_dig') === 'bn' ? 'bn' : 'en';
   const EN = C.dict || {};
   const RULES = [
+    [/^\(([\d০-৯]+) রিভিউ\)$/, '($1 reviews)'],
     [/^(\d+)টি পণ্য পাওয়া গেছে$/, '$1 products found'], [/^(\d+)টি পণ্য$/, '$1 products'], [/^মাত্র (\d+)টি বাকি!?$/, 'Only $1 left!'], [/^আজ (\d+) জন দেখেছেন · সর্বশেষ অর্ডার (.*)$/, '$1 people viewed today'],
     [/^এই পণ্য কার্টে আছে \((\d+)টি\)$/, 'In your cart ($1)'], [/^(\d+) রিভিউ$/, '$1 reviews'], [/^আরও ৳([\d,]+) এর পণ্য কার্টে যোগ করুন এবং পান ফ্রি শিপিং!$/, 'Add ৳$1 more to get free shipping!']
   ];

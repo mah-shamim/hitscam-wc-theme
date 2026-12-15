@@ -88,6 +88,16 @@ add_action( 'wp_ajax_hcseo_ai', function () {
 	if ( is_wp_error( $r ) ) { wp_send_json_error( $r->get_error_message() ); }
 	$j = json_decode( wp_remote_retrieve_body( $r ), true );
 	$c = json_decode( $j['choices'][0]['message']['content'] ?? '', true );
-	if ( empty( $c['title'] ) ) { wp_send_json_error( 'AI উত্তর বোঝা যায়নি (HTTP ' . wp_remote_retrieve_response_code( $r ) . ')' ); }
+	if ( empty( $c['title'] ) ) {
+		$code = (int) wp_remote_retrieve_response_code( $r );
+		$pm   = is_array( $j ) ? ( $j['error']['message'] ?? ( is_string( $j['error'] ?? null ) ? $j['error'] : '' ) ) : '';
+		$why  = array(
+			401 => 'API Key ভুল বা মেয়াদোত্তীর্ণ।', 403 => 'এই Key-এর এই মডেল/এন্ডপয়েন্টে অনুমতি নেই।', 404 => 'মডেলের নাম বা এন্ডপয়েন্ট URL ভুল।',
+			429 => 'AI প্রোভাইডার বলছে অনেক বেশি রিকোয়েস্ট বা কোটা/ক্রেডিট শেষ (Rate limit / Quota)। কিছুক্ষণ পর আবার চেষ্টা করুন; বারবার হলে প্রোভাইডারের বিলিং/কোটা বা মডেল পরিবর্তন করুন।',
+			500 => 'AI প্রোভাইডারের সার্ভারে সমস্যা, পরে চেষ্টা করুন।', 503 => 'AI প্রোভাইডার এখন ব্যস্ত, পরে চেষ্টা করুন।',
+		);
+		$ra = wp_remote_retrieve_header( $r, 'retry-after' );
+		wp_send_json_error( 'AI সফল হয়নি (HTTP ' . $code . '): ' . ( $why[ $code ] ?? 'উত্তর বোঝা যায়নি।' ) . ( $ra ? ' [' . $ra . ' সেকেন্ড পর আবার]' : '' ) . ( $pm ? ' — প্রোভাইডার: ' . mb_substr( (string) $pm, 0, 180 ) : '' ) );
+	}
 	wp_send_json_success( array( 'title' => sanitize_text_field( $c['title'] ), 'description' => sanitize_text_field( $c['description'] ?? '' ) ) );
 } );

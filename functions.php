@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'HITSCAM_VERSION', '3.4.2' );
+define( 'HITSCAM_VERSION', '3.5.0' );
 define( 'HITSCAM_DIR', get_template_directory() );
 define( 'HITSCAM_URI', get_template_directory_uri() );
 

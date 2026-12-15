@@ -168,3 +168,11 @@ function hitscam_card_admin() {
 	echo '</table><p class="description">প্রতিটি পণ্যের এডিট পেজে (General ট্যাব → "HitsCam কার্ড") আলাদাভাবে মোট স্টক বদলানো বা স্টক/স্টার লুকানো যায়। আসল বিক্রি/রিভিউ এলে ডিফল্টের বদলে সেটাই দেখায়।</p>';
 	echo '<p><button class="button button-primary" name="hc_card_save" value="1">সংরক্ষণ</button></p></form></div>';
 }
+
+/** পণ্য পেজের রিভিউ লাইন: আইকন স্টার + (N রিভিউ); আসল রিভিউ না থাকলে ডিফল্ট (সেটিং থাকলে) */
+function hitscam_pdp_rating_html( WC_Product $p ) {
+	list( $avg, $cnt ) = hitscam_card_rating_vals( $p );
+	$st = '<span class="hc-stars hc-stars-lg" role="img" aria-label="' . esc_attr( number_format_i18n( $avg, 1 ) . ' / 5' ) . '">';
+	for ( $i = 1; $i <= 5; $i++ ) { $st .= '<i class="bi ' . ( $avg >= $i - 0.25 ? 'bi-star-fill' : ( $avg >= $i - 0.75 ? 'bi-star-half' : 'bi-star' ) ) . '"></i>'; }
+	return $st . '</span> <span class="text-muted">(' . esc_html( hitscam_bn_digits( $cnt ) ) . ' রিভিউ)</span>';
+}

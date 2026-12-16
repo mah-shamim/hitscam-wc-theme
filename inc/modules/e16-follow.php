@@ -1,0 +1,152 @@
+<?php
+/**
+ * e16 — ডাইনামিক ফলো / সাবস্ক্রাইব: যেকোনো সোশ্যাল নেটওয়ার্ক যোগ করা যায় (লিস্ট + নতুন যোগ);
+ * পণ্যভিত্তিক সোশ্যাল পোস্ট/ভিডিও লিংক; PDP-তে বাটন; Instant order মডালে স্ট্রিপ → ক্লিকে দ্বিতীয় পপআপ মডাল (অটো-ক্লোজ টাইমারসহ)।
+ *
+ * ডেটা: অপশন hitscam_follow_nets (key|label|icon|color|url|btn|where), hitscam_follow_cfg (sec, w, h);
+ * পণ্য মেটা _hc_social_posts (এক লাইন: নেটওয়ার্ক-কী|URL|টাইটেল)
+ *
+ * @package hitscam
+ */
+defined( 'ABSPATH' ) || exit;
+
+function hitscam_follow_cfg() {
+	$o = get_option( 'hitscam_follow_cfg', array() );
+	return wp_parse_args( is_array( $o ) ? $o : array(), array( 'sec' => 25, 'w' => 520, 'h' => 680 ) );
+}
+
+function hitscam_follow_default() {
+	$old = get_option( 'hitscam_follow', array() ); $old = is_array( $old ) ? $old : array(); // v3.5.3 থেকে মাইগ্রেট
+	return "# key|নাম|আইকন|রং|পেজ/চ্যানেল URL|বাটন টেক্সট|কোথায়\n"
+		. 'facebook|Facebook|bi-facebook|#1877f2|' . str_replace( '|', '', (string) ( $old['fb'] ?? '' ) ) . "|Follow|pdp,order\n"
+		. 'youtube|YouTube|bi-youtube|#ff0000|' . str_replace( '|', '', (string) ( $old['yt'] ?? '' ) ) . '|Subscribe|pdp,order';
+}
+
+function hitscam_follow_list_cfg() {
+	return array(
+		'slug' => 'hitscam-follow', 'title' => 'ফলো / সাবস্ক্রাইব', 'opt' => 'hitscam_follow_nets', 'default' => hitscam_follow_default(), 'noun' => 'সোশ্যাল নেটওয়ার্ক',
+		'help' => 'যেকোনো সোশ্যাল মিডিয়া যোগ করুন। URL দেওয়া নেটওয়ার্কই শুধু দেখায়। পণ্য এডিটে "সোশ্যাল পোস্ট" অংশে ওই পণ্যের নিজস্ব পোস্ট/ভিডিও লিংক জুড়তে পারবেন।',
+		'required' => 'key', 'cols' => array( 'icon', 'label', 'url', 'btn', 'where' ),
+		'presets' => array(
+			'instagram' => array( 'Instagram', 'instagram|Instagram|bi-instagram|#e1306c||Follow|pdp,order' ),
+			'tiktok'    => array( 'TikTok', 'tiktok|TikTok|bi-tiktok|#111111||Follow|pdp,order' ),
+			'x'         => array( 'X (Twitter)', 'x|X|bi-twitter-x|#111111||Follow|pdp,order' ),
+			'telegram'  => array( 'Telegram', 'telegram|Telegram|bi-telegram|#229ed9||Join|pdp,order' ),
+			'linkedin'  => array( 'LinkedIn', 'linkedin|LinkedIn|bi-linkedin|#0a66c2||Follow|pdp' ),
+			'pinterest' => array( 'Pinterest', 'pinterest|Pinterest|bi-pinterest|#e60023||Follow|pdp' ),
+		),
+		'fields' => array(
+			'key'   => array( 'label' => 'কী', 'ph' => 'facebook', 'sanitize' => 'slug', 'help' => 'ছোট হাতের ইংরেজি; পণ্যের পোস্টের সাথে মেলাতে ব্যবহার হয়' ),
+			'label' => array( 'label' => 'নাম', 'ph' => 'Facebook' ),
+			'icon'  => array( 'label' => 'আইকন', 'type' => 'icon', 'default' => 'bi-globe', 'help' => 'যেমন <code>bi-facebook</code>, <code>bi-youtube</code>' ),
+			'color' => array( 'label' => 'বাটনের রং', 'type' => 'color', 'default' => '#64748b' ),
+			'url'   => array( 'label' => 'পেজ / চ্যানেল URL', 'ph' => 'https://www.facebook.com/yourpage', 'help' => 'YouTube-এ <code>@handle</code> বা চ্যানেল URL দিলে Subscribe কনফার্মসহ খোলে' ),
+			'btn'   => array( 'label' => 'বাটন টেক্সট', 'ph' => 'Follow', 'default' => 'Follow' ),
+			'where' => array( 'label' => 'কোথায় দেখাবে', 'type' => 'multi', 'opts' => array( 'pdp' => 'পণ্য পেজ', 'order' => 'Instant order মডাল' ), 'default' => 'pdp,order' ),
+		),
+		'after' => 'hitscam_follow_settings',
+	);
+}
+
+function hitscam_follow_settings() {
+	if ( isset( $_POST['hc_follow_cfg'] ) && check_admin_referer( 'hc_follow_cfg' ) ) {
+		update_option( 'hitscam_follow_cfg', array(
+			'sec' => max( 0, min( 600, (int) ( $_POST['sec'] ?? 25 ) ) ),
+			'w'   => max( 320, min( 1200, (int) ( $_POST['w'] ?? 520 ) ) ),
+			'h'   => max( 400, min( 1000, (int) ( $_POST['h'] ?? 680 ) ) ),
+		) );
+		echo '<div class="notice notice-success"><p>সেটিং সেভ হয়েছে।</p></div>';
+	}
+	$c = hitscam_follow_cfg();
+	echo '<hr><h2 style="margin-top:24px">পপআপ সেটিং</h2><form method="post">';
+	wp_nonce_field( 'hc_follow_cfg' );
+	echo '<table class="form-table"><tr><th>অটো-ক্লোজ টাইমার (সেকেন্ড)</th><td><input type="number" name="sec" min="0" max="600" value="' . (int) $c['sec'] . '" class="small-text"> <span class="description">গ্রাহক ফলো না করলেও এত সেকেন্ড পরে পপআপ নিজে বন্ধ হবে। <code>0</code> = টাইমার বন্ধ (শুধু বন্ধ/Esc বাটনে)।</span></td></tr>';
+	echo '<tr><th>পপআপ উইন্ডো সাইজ</th><td><input type="number" name="w" value="' . (int) $c['w'] . '" class="small-text"> × <input type="number" name="h" value="' . (int) $c['h'] . '" class="small-text"> px</td></tr></table>';
+	echo '<input type="hidden" name="hc_follow_cfg" value="1">'; submit_button( 'সেভ' ); echo '</form>';
+	echo '<p class="description" style="max-width:850px">কীভাবে কাজ করে: গ্রাহক বাটনে চাপলে সেই সোশ্যাল পেজ একটি ছোট পপআপ উইন্ডোতে খোলে এবং সাইটে একটি মডাল দেখায়। গ্রাহক ফলো/সাবস্ক্রাইব করে উইন্ডো বন্ধ করলেই মডাল নিজে বন্ধ হয়; না চাইলে "পরে করব"/বন্ধ বাটন, Esc বা উপরের টাইমারে বন্ধ হয়। (Facebook/YouTube নিজেদের পেজ iframe-এ খুলতে দেয় না, তাই আলাদা উইন্ডো লাগে; আর গ্রাহক সত্যিই ফলো করেছে কিনা সাইট থেকে যাচাই করা যায় না।)</p>';
+}
+add_action( 'admin_menu', function () { hitscam_e11_page( hitscam_follow_list_cfg(), 'manage_woocommerce', 32 ); }, 30 );
+
+/** YouTube হলে সাবস্ক্রাইব-কনফার্ম প্যারামসহ URL */
+function hitscam_follow_url( $key, $u ) {
+	$u = trim( (string) $u );
+	if ( '' === $u ) { return ''; }
+	if ( 'youtube' === $key ) {
+		if ( preg_match( '/^@?[A-Za-z0-9._-]+$/', $u ) ) { $u = 'https://www.youtube.com/' . ( 0 === strpos( $u, '@' ) ? $u : '@' . $u ); }
+		elseif ( preg_match( '/^UC[A-Za-z0-9_-]{20,}$/', $u ) ) { $u = 'https://www.youtube.com/channel/' . $u; }
+		$u = add_query_arg( 'sub_confirmation', '1', $u );
+	}
+	return esc_url_raw( $u );
+}
+
+function hitscam_follow_posts( $pid ) {
+	$out = array();
+	foreach ( array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', (string) get_post_meta( $pid, '_hc_social_posts', true ) ) ) ) as $l ) {
+		$p = array_pad( explode( '|', $l, 3 ), 3, '' );
+		if ( $p[1] && preg_match( '#^https?://#i', $p[1] ) ) { $out[] = array( 'key' => $p[0], 'url' => esc_url_raw( $p[1] ), 'title' => $p[2] ); }
+	}
+	return $out;
+}
+
+/** সক্রিয় নেটওয়ার্ক (URL আছে এমন); $where = pdp|order|'' ; $pid থাকলে পণ্যের পোস্টসহ */
+function hitscam_follow_nets( $where = '', $pid = 0 ) {
+	$posts = $pid ? hitscam_follow_posts( $pid ) : array(); $out = array();
+	foreach ( hitscam_e11_parse( hitscam_follow_list_cfg() ) as $r ) {
+		$u = hitscam_follow_url( $r['key'], $r['url'] );
+		$w = array_filter( array_map( 'trim', explode( ',', $r['where'] ) ) );
+		if ( ! $u || ( $where && ! in_array( $where, $w, true ) ) ) { continue; }
+		$out[] = array(
+			'key' => $r['key'], 'label' => $r['label'] ?: $r['key'], 'icon' => preg_match( '/^bi-[a-z0-9-]+$/', $r['icon'] ) ? $r['icon'] : 'bi-globe',
+			'where' => array_values( $w ), 'color' => preg_match( '/^#[0-9a-f]{6}$/i', $r['color'] ) ? $r['color'] : '#64748b', 'url' => $u, 'btn' => $r['btn'] ?: 'Follow',
+			'posts' => array_values( array_filter( $posts, fn( $p ) => $p['key'] === $r['key'] ) ),
+		);
+	}
+	return $out;
+}
+
+/** PDP: শেয়ার সারির নিচের বাটন + এই পণ্যের পোস্ট */
+function hitscam_follow_html() {
+	$pid = get_the_ID(); $nets = hitscam_follow_nets( 'pdp', $pid ); if ( ! $nets ) { return ''; }
+	$h = '<div class="follow-row mb-2">';
+	foreach ( $nets as $n ) { $h .= '<button type="button" class="follow-btn" data-hc-follow="' . esc_attr( $n['key'] ) . '" style="background:' . esc_attr( $n['color'] ) . '"><i class="bi ' . esc_attr( $n['icon'] ) . '"></i> ' . esc_html( $n['btn'] ) . '</button>'; }
+	$h .= '</div>';
+	$ph = '';
+	foreach ( $nets as $n ) { foreach ( $n['posts'] as $p ) { $ph .= '<a class="follow-post" data-hc-follow-post="' . esc_url( $p['url'] ) . '" data-net="' . esc_attr( $n['key'] ) . '" target="_blank" rel="noopener" href="' . esc_url( $p['url'] ) . '"><i class="bi ' . esc_attr( $n['icon'] ) . '" style="color:' . esc_attr( $n['color'] ) . '"></i> ' . esc_html( $p['title'] ?: $n['label'] . ' পোস্ট দেখুন' ) . '</a>'; } }
+	return $h . ( $ph ? '<div class="follow-posts mb-3"><small class="text-muted d-block mb-1">এই পণ্যের পোস্ট / ভিডিও</small>' . $ph . '</div>' : '' );
+}
+
+/** JS ডেটা (PDP বাটন ও Instant order মডাল স্ট্রিপের জন্য) */
+add_action( 'wp_footer', function () {
+	$pid  = function_exists( 'is_product' ) && is_product() ? get_the_ID() : 0;
+	$nets = hitscam_follow_nets( '', $pid ); if ( ! $nets ) { return; }
+	$c = hitscam_follow_cfg();
+	echo '<script>window.HC_FOLLOW=' . wp_json_encode( array( 'nets' => $nets, 'sec' => (int) $c['sec'], 'w' => (int) $c['w'], 'h' => (int) $c['h'] ) ) . ';</script>' . "\n";
+}, 5 );
+
+/* ---------- পণ্য এডিট: সোশ্যাল পোস্ট রিপিটার ---------- */
+add_action( 'woocommerce_product_options_general_product_data', function () {
+	global $post; $rows = $post ? hitscam_follow_posts( $post->ID ) : array();
+	$nets = array(); foreach ( hitscam_e11_parse( hitscam_follow_list_cfg() ) as $r ) { $nets[ $r['key'] ] = $r['label'] ?: $r['key']; }
+	$row = function ( $k, $u, $t ) use ( $nets ) {
+		if ( $k && ! isset( $nets[ $k ] ) ) { $nets[ $k ] = $k; }
+		$o = ''; foreach ( $nets as $nk => $nl ) { $o .= '<option value="' . esc_attr( $nk ) . '"' . selected( $k, $nk, false ) . '>' . esc_html( $nl ) . '</option>'; }
+		return '<tr><td><select name="hc_so_net[]">' . $o . '</select></td><td><input type="url" name="hc_so_url[]" value="' . esc_attr( $u ) . '" placeholder="https://www.facebook.com/…/posts/…"></td><td><input type="text" name="hc_so_title[]" value="' . esc_attr( $t ) . '" placeholder="টাইটেল (যেমন আনবক্সিং ভিডিও)"></td><td><button type="button" class="button hc-so-del" title="মুছুন">✕</button></td></tr>';
+	};
+	echo '<div class="options_group hc-socials"><p class="form-field"><label><strong>সোশ্যাল পোস্ট / ভিডিও</strong></label><span class="description" style="margin-left:0">এই পণ্য নিয়ে Facebook/YouTube ইত্যাদিতে পোস্ট করলে লিংক জুড়ুন — পণ্য পেজে ও Instant order মডালে এই পণ্যের সাথেই দেখাবে।</span></p>';
+	echo '<table class="widefat" style="margin:0 12px 8px;width:calc(100% - 24px)"><thead><tr><th style="width:20%">নেটওয়ার্ক</th><th>পোস্ট/ভিডিও URL</th><th style="width:28%">টাইটেল</th><th style="width:40px"></th></tr></thead><tbody id="hcSoBody">';
+	foreach ( $rows as $r ) { echo $row( $r['key'], $r['url'], $r['title'] ); } // phpcs:ignore
+	echo '</tbody></table><p style="margin:0 12px 10px"><button type="button" class="button" id="hcSoAdd">+ পোস্ট যোগ করুন</button></p>';
+	echo '<template id="hcSoTpl">' . $row( '', '', '' ) . '</template>'; // phpcs:ignore
+	echo '<style>.hc-socials select,.hc-socials input{width:100%;float:none;margin:0}.hc-socials td{padding:4px 6px}</style>';
+	echo '<script>(function(){var b=document.getElementById("hcSoBody"),t=document.getElementById("hcSoTpl"),a=document.getElementById("hcSoAdd");if(!b||!t||!a)return;a.addEventListener("click",function(){b.appendChild(t.content.cloneNode(true));});b.addEventListener("click",function(e){if(e.target.classList.contains("hc-so-del")){e.target.closest("tr").remove();}});})();</script></div>';
+} );
+add_action( 'woocommerce_process_product_meta', function ( $id ) {
+	if ( ! isset( $_POST['hc_so_net'] ) ) { return; } // phpcs:ignore WordPress.Security.NonceVerification
+	$nt = (array) wp_unslash( $_POST['hc_so_net'] ); $ur = (array) wp_unslash( $_POST['hc_so_url'] ?? array() ); $tt = (array) wp_unslash( $_POST['hc_so_title'] ?? array() ); // phpcs:ignore
+	$lines = array();
+	foreach ( $nt as $i => $k ) {
+		$u = esc_url_raw( trim( (string) ( $ur[ $i ] ?? '' ) ) ); if ( ! $u || str_contains( $u, '|' ) ) { continue; }
+		$lines[] = sanitize_key( $k ) . '|' . $u . '|' . trim( str_replace( '|', '/', sanitize_text_field( $tt[ $i ] ?? '' ) ) );
+	}
+	update_post_meta( $id, '_hc_social_posts', implode( "\n", $lines ) );
+} );

@@ -65,7 +65,9 @@ while ( have_posts() ) :
 			<h1 class="h3 fw-bold" id="pName"><?php the_title(); ?></h1>
 			<div class="mb-2" id="pRating"><?php echo wp_kses_post( function_exists( 'hitscam_pdp_rating_html' ) ? hitscam_pdp_rating_html( $product ) : wc_get_rating_html( $product->get_average_rating() ) ); ?></div>
 			<div class="prod-price mb-2" id="pPrice"><?php if ( $grouped && $vars ) : $gl = $vars[ $low ]; ?><span class="fs-6 text-muted">থেকে </span><?php echo esc_html( hitscam_money( min( array_column( $vars, 'price' ) ) ) ); ?> <span class="fs-6 text-muted ms-2">| সিলেক্টেড: <b id="grpSel"><?php echo esc_html( hitscam_money( $gl['price'] ) ); ?></b></span><?php else : echo wp_kses_post( $product->get_price_html() ); endif; ?></div>
-			<p class="text-muted" id="pShort"><?php echo wp_kses_post( wp_strip_all_tags( $product->get_short_description() ) ); ?></p>
+			<?php $short = trim( wp_strip_all_tags( $product->get_short_description() ) );
+			if ( $short ) : ?><p class="text-muted" id="pShort"><?php echo esc_html( $short ); ?></p>
+			<?php else : $fb = function_exists( 'hitscam_pdp_short_fallback' ) ? hitscam_pdp_short_fallback( $product ) : ''; ?><div class="text-muted" id="pShort"><?php echo $fb; // phpcs:ignore ?></div><?php endif; ?>
 			<?php if ( function_exists( 'hitscam_bulk_box' ) ) { hitscam_bulk_box(); } ?>
 			<ul class="meta-list">
 				<li><b>SKU:</b> <span id="pSku"><?php echo esc_html( $product->get_sku() ?: '—' ); ?></span></li>
@@ -108,6 +110,7 @@ while ( have_posts() ) :
 				<a class="share-btn" id="shWa" target="_blank" rel="noopener" aria-label="WhatsApp এ শেয়ার" href="https://wa.me/?text=<?php echo rawurlencode( get_the_title() . ' ' . get_permalink() ); ?>"><i class="bi bi-whatsapp"></i></a>
 				<a class="share-btn" id="shMs" target="_blank" rel="noopener" aria-label="Messenger এ শেয়ার" href="https://www.facebook.com/dialog/send?link=<?php echo rawurlencode( get_permalink() ); ?>&redirect_uri=<?php echo rawurlencode( get_permalink() ); ?>"><i class="bi bi-messenger"></i></a>
 				<button class="share-btn" id="shCopy" type="button" aria-label="লিংক কপি"><i class="bi bi-link-45deg"></i></button></div>
+			<?php echo function_exists( 'hitscam_follow_html' ) ? hitscam_follow_html() : ''; ?>
 			<?php if ( $ups && $buyable && $in_stock ) : ?>
 			<div class="addon-box" id="upsells"><h6><i class="bi bi-stars text-brand"></i> Frequently bought together</h6>
 				<?php foreach ( $ups as $u ) : ?><label class="addon-item"><input type="checkbox" class="form-check-input up-chk" data-id="<?php echo (int) $u->get_id(); ?>"><span class="grow"><?php echo esc_html( $u->get_name() ); ?></span><b><?php echo wp_kses_post( wc_price( (float) $u->get_price() ) ); ?></b></label><?php endforeach; ?></div>

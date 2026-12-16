@@ -25,6 +25,7 @@
       const base = ((window.HCT && HCT.checkout) || '/checkout/'); const u = base + (base.indexOf('?') > -1 ? '&' : '?') + 'hc_modal=1';
       $('#orderLoad').show(); $(frame).hide(); frame.src = u;
       $('#orderModal .modal-title').html('<i class="bi bi-lightning-charge-fill text-brand"></i> ইন্সট্যান্ট অর্ডার');
+      $('#hcFollowStrip').remove(); if (window.HCFollow) { const fs = HCFollow.strip('order'); if (fs) $('#orderRoot').prepend(fs); }
       modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('orderModal')); modal.show();
     }
   };

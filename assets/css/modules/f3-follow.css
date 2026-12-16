@@ -1,0 +1,12 @@
+.follow-row{display:flex;gap:.5rem;flex-wrap:wrap}
+.follow-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .95rem;border-radius:999px;font-weight:700;font-size:.9rem;color:#fff;text-decoration:none;line-height:1.1}
+.follow-btn:hover{color:#fff;filter:brightness(1.08)}
+.follow-btn.fb{background:#1877f2}
+.follow-btn.yt{background:#ff0000}
+button.follow-btn{border:0;cursor:pointer}
+.follow-posts a.follow-post{display:inline-flex;align-items:center;gap:.35rem;margin:0 .6rem .3rem 0;font-size:.88rem;text-decoration:none;color:var(--ink,#0f172a)}
+.follow-posts a.follow-post:hover{text-decoration:underline}
+.follow-strip{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.6rem .9rem;background:var(--card,#fff);border-bottom:1px solid var(--line,#e2e8f0)}
+.follow-strip .follow-btn{padding:.3rem .8rem;font-size:.82rem}
+#followModal{z-index:1065}
+#followModal ~ .modal-backdrop{z-index:1060}

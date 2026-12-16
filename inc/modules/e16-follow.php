@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 function hitscam_follow_cfg() {
 	$o = get_option( 'hitscam_follow_cfg', array() );
-	return wp_parse_args( is_array( $o ) ? $o : array(), array( 'sec' => 25, 'w' => 520, 'h' => 680, 'gid' => '', 'gsec' => '' ) );
+	return wp_parse_args( is_array( $o ) ? $o : array(), array( 'sec' => 25, 'w' => 520, 'h' => 680, 'gid' => '', 'gsec' => '', 'auto' => 8, 'fab' => 1 ) );
 }
 
 function hitscam_follow_default() {
@@ -54,6 +54,8 @@ function hitscam_follow_settings() {
 			'sec' => max( 0, min( 600, (int) ( $_POST['sec'] ?? 25 ) ) ),
 			'w'   => max( 320, min( 1200, (int) ( $_POST['w'] ?? 520 ) ) ),
 			'h'   => max( 400, min( 1000, (int) ( $_POST['h'] ?? 680 ) ) ),
+			'auto' => max( 0, min( 300, (int) ( $_POST['auto'] ?? 8 ) ) ),
+			'fab'  => empty( $_POST['fab'] ) ? 0 : 1,
 		) ) );
 		echo '<div class="notice notice-success"><p>সেটিং সেভ হয়েছে।</p></div>';
 	}
@@ -120,7 +122,7 @@ add_action( 'wp_footer', function () {
 	$pid  = function_exists( 'is_product' ) && is_product() ? get_the_ID() : 0;
 	$nets = hitscam_follow_nets( '', $pid ); if ( ! $nets ) { return; }
 	$c = hitscam_follow_cfg();
-	echo '<script>window.HC_FOLLOW=' . wp_json_encode( array( 'ytv' => hitscam_yt_ready() && is_user_logged_in() ? wp_nonce_url( admin_url( 'admin-post.php?action=hc_yt_start' ), 'hc_yt_start' ) : '', 'ver' => is_user_logged_in() ? array_keys( array_filter( hitscam_follow_user_done( get_current_user_id() ), fn( $r ) => 'google' === ( $r['by'] ?? '' ) ) ) : array(), 'user' => is_user_logged_in() ? 1 : 0, 'done' => is_user_logged_in() ? array_keys( hitscam_follow_user_done( get_current_user_id() ) ) : array(), 'nets' => $nets, 'sec' => (int) $c['sec'], 'w' => (int) $c['w'], 'h' => (int) $c['h'] ) ) . ';</script>' . "\n";
+	echo '<script>window.HC_FOLLOW=' . wp_json_encode( array( 'ytv' => hitscam_yt_ready() && is_user_logged_in() ? wp_nonce_url( admin_url( 'admin-post.php?action=hc_yt_start' ), 'hc_yt_start' ) : '', 'ver' => is_user_logged_in() ? array_keys( array_filter( hitscam_follow_user_done( get_current_user_id() ), fn( $r ) => 'google' === ( $r['by'] ?? '' ) ) ) : array(), 'user' => is_user_logged_in() ? 1 : 0, 'done' => is_user_logged_in() ? array_keys( hitscam_follow_user_done( get_current_user_id() ) ) : array(), 'nets' => $nets, 'sec' => (int) $c['sec'], 'w' => (int) $c['w'], 'h' => (int) $c['h'], 'auto' => (int) $c['auto'], 'fab' => (int) $c['fab'] ) ) . ';</script>' . "\n";
 }, 5 );
 
 /* ---------- পণ্য এডিট: সোশ্যাল পোস্ট রিপিটার ---------- */

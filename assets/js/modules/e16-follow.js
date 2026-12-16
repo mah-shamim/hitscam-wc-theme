@@ -22,7 +22,9 @@
   window.HCFollow = { strip: strip, open: open };
 
   function stop() { clearInterval(poll); clearInterval(tick); poll = tick = null; }
+  const SEEN = 'hcFoSeen';
   function closeAll() {
+    try { localStorage.setItem(SEEN, Date.now()); } catch (e) {}
     stop();
     try { if (win && !win.closed) win.close(); } catch (e) {}
     win = null;
@@ -41,6 +43,15 @@
     $(document).on('keydown', function (e) { if (e.key === 'Escape' && $('#hcFo').hasClass('on')) closeAll(); });
     $('#fmVerify').on('click', verify);
     $('#fmReopen').on('click', function () { const u = $(this).data('u'); if (u) launch(u, $(this).data('k')); });
+  }
+  function hub() {
+    const d = D(); if (!d || !d.nets.length) return;
+    build(); stop();
+    $('#fmTitle').html('<i class="bi bi-people-fill text-brand"></i> আমাদের সাথে থাকুন');
+    $('#fmMsg').text('ফলো / সাবস্ক্রাইব করুন — নতুন অফার ও আপডেট সবার আগে পাবেন।');
+    $('#fmBarWrap,#fmTime,#fmVerify,#fmReopen').hide();
+    $('#fmPosts').html('<div class="d-flex gap-2 flex-wrap mb-2">' + d.nets.map(btn).join('') + '</div>' + d.nets.map(n => n.posts.map(p => '<a href="' + esc(p.url) + '" data-hc-follow-post="' + esc(p.url) + '" data-net="' + esc(n.key) + '" class="d-block small mb-1"><i class="bi ' + esc(n.icon) + '" style="color:' + esc(n.color) + '"></i> ' + esc(p.title || n.label + ' পোস্ট') + '</a>').join('')).join(''));
+    $('#hcFo').addClass('on'); $(document.body).addClass('hcfo-open');
   }
   function startTimer() {
     const sec = +(D() || {}).sec || 0; clearInterval(tick); tick = null;
@@ -63,7 +74,7 @@
     const d = D(), w = d.w || 520, h = d.h || 680;
     const l = Math.max(0, (screen.width - w) / 2), t = Math.max(0, (screen.height - h) / 2);
     let p = null;
-    $('#fmVerify').hide();
+    $('#fmVerify').hide(); $('#fmReopen').show();
     try { p = window.open(url, 'hcfollow', 'popup=yes,width=' + w + ',height=' + h + ',left=' + l + ',top=' + t); } catch (e) {}
     win = p; stop();
     if (!p) { // পপআপ ব্লক: নতুন ট্যাবের লিংক দেখান, টাইমার চলবে
@@ -97,7 +108,25 @@
     $('#hcFo').addClass('on'); $(document.body).addClass('hcfo-open');
     launch(url, k); // ক্লিক ইভেন্টের ভেতরেই — পপআপ ব্লকার এড়াতে
   }
-  function refresh() { $('#hcFollowStrip').replaceWith(strip('order')); }
+  function refresh() {
+    $('#hcFollowStrip').replaceWith(strip('order'));
+    const d = D(); if (d && d.nets.every(n => done()[n.key])) $('#hcFoFab').hide();
+  }
+  window.HCFollow.hub = hub;
+  /* ফ্লোটিং আইকন (সব পেজ, হোমসহ) + অটো পপআপ */
+  $(function () {
+    const d = D(); if (!d || !d.nets.length) return;
+    if (d.fab) {
+      let $st = $('.float-stack').first(); if (!$st.length) $st = $('<div class="float-stack"></div>').appendTo('body');
+      $('<button type="button" id="hcFoFab" class="fl-btn fl-follow" aria-label="ফলো / সাবস্ক্রাইব" title="ফলো / সাবস্ক্রাইব"><i class="bi bi-people-fill"></i></button>').on('click', hub).prependTo($st);
+      if (d.nets.every(n => done()[n.key])) $('#hcFoFab').hide();
+    }
+    let seen = 0; try { seen = +localStorage.getItem(SEEN) || 0; } catch (e) {}
+    const skip = $('body').is('.woocommerce-cart,.woocommerce-checkout,.woocommerce-order-received') || d.nets.every(n => done()[n.key]);
+    if (+d.auto > 0 && !skip && Date.now() - seen > 864e5) {
+      setTimeout(function () { if (!$('.modal.show,#hcFo.on').length) hub(); }, d.auto * 1000);
+    }
+  });
 
   $(document).on('click', '[data-hc-follow]', function (e) { e.preventDefault(); open($(this).data('hc-follow')); });
   $(document).on('click', '[data-hc-follow-post]', function (e) { e.preventDefault(); open($(this).data('net'), $(this).attr('data-hc-follow-post')); });

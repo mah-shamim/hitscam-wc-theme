@@ -18,3 +18,4 @@ button.follow-btn{border:0;cursor:pointer}
 .hcfo-body{padding:1.1rem}
 .hcfo-bar{height:6px;border-radius:6px;background:var(--line,#e2e8f0);overflow:hidden;margin-bottom:.5rem}
 .hcfo-bar>div{height:100%;background:var(--brand,#e03131)}
+.fl-follow{background:linear-gradient(135deg,#1877f2,#e1306c);font-size:1.3rem;border:0}

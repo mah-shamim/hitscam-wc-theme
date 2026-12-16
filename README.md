@@ -205,3 +205,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 - অটো পপআপ: "আবার দেখানোর বিরতি" সেটিং (০ = প্রতি লোডে), বন্ধ করলে আর SEEN সেট হয় না।
 - Instant order মডালে ফলো স্ট্রিপ sticky।
 - চেকআউটে ইমেইলের পাশে "Gmail থেকে ইমেইল নিন" (Google OAuth, openid email)।
+
+## v3.5.10
+- Instant order মডাল: ফলো স্ট্রিপ + ফ্রি-ডেলিভারি বার একসাথে sticky; ফ্লোটিং আইকন মডালের ওপরে ভাসে (iframe-এর ভেতরের কপি লুকানো)।

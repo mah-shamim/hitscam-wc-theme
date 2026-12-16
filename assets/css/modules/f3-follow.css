@@ -20,4 +20,11 @@ button.follow-btn{border:0;cursor:pointer}
 .hcfo-bar>div{height:100%;background:var(--brand,#e03131)}
 .fl-follow{background:linear-gradient(135deg,#1877f2,#e1306c);font-size:1.3rem;border:0}
 /* Instant order মডাল: ফলো স্ট্রিপ স্ক্রলে ওপরে আটকে থাকে */
-#orderRoot .follow-strip{position:sticky;top:0;z-index:20;background:var(--card,#fff);box-shadow:0 2px 8px rgba(15,23,42,.08)}
+#orderRoot #hcStick{position:sticky;top:0;z-index:20;background:var(--card,#fff);box-shadow:0 2px 8px rgba(15,23,42,.1)}
+#hcStick .follow-strip{border-bottom:0}
+#hcFsMirror{padding:.3rem .9rem .6rem}
+#hcFsMirror .fs-wrap{position:static;margin:0}
+#hcFsMirror .free-ship{margin:0}
+/* Instant order মডাল খোলা থাকলেও ভাসমান আইকন (ফলো/WhatsApp/ওপরে) মডালের ওপরে ভাসে; iframe-এর ভেতরের কপি লুকানো */
+body.modal-open .float-stack{z-index:1060}
+body.hc-in-modal .float-stack,body.hc-in-modal .buybar,body.hc-in-modal .cmp-bar,body.hc-in-modal .toast-wrap{display:none!important}

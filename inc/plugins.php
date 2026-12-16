@@ -172,3 +172,21 @@ add_action( 'admin_notices', function () {
 		echo '<div class="notice notice-success is-dismissible"><p>HitsCam: প্রয়োজনীয় প্লাগইন প্রস্তুত ✓</p></div>';
 	}
 } );
+
+
+/** থিম আপডেটের পর বান্ডেলড প্লাগইনের নতুন ভার্সন থাকলে ইনস্টল-করা প্লাগইনে কপি (প্রতি থিম-ভার্সনে একবার) */
+add_action( 'admin_init', function () {
+	if ( ! current_user_can( 'activate_plugins' ) || get_option( 'hitscam_bsync' ) === HITSCAM_VERSION ) { return; }
+	update_option( 'hitscam_bsync', HITSCAM_VERSION );
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	if ( 'direct' !== get_filesystem_method() ) { return; }
+	WP_Filesystem();
+	foreach ( hitscam_required_plugins() as $slug => $p ) {
+		if ( 'bundled' !== $p['source'] ) { continue; }
+		$src = HITSCAM_DIR . '/bundled-plugins/' . $slug; $dst = WP_PLUGIN_DIR . '/' . $slug;
+		if ( ! is_dir( $dst ) || ! file_exists( $src . '/' . $slug . '.php' ) || ! file_exists( $dst . '/' . $slug . '.php' ) ) { continue; }
+		$nv = get_file_data( $src . '/' . $slug . '.php', array( 'v' => 'Version' ) )['v'];
+		$iv = get_file_data( $dst . '/' . $slug . '.php', array( 'v' => 'Version' ) )['v'];
+		if ( version_compare( $nv, $iv, '>' ) ) { copy_dir( $src, $dst ); }
+	}
+} );

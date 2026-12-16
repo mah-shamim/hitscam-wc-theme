@@ -188,3 +188,21 @@ add_filter( 'woocommerce_account_menu_items', function ( $i ) {
 	foreach ( $bn as $k => $v ) { if ( isset( $i[ $k ] ) ) { $i[ $k ] = $v; } }
 	return $i;
 } );
+
+/** শর্ট ডেসক্রিপশন না থাকলে: Specifications/ফিচার, তাও না থাকলে দৃশ্যমান Attributes (প্রথম ৫টি) */
+function hitscam_pdp_short_fallback( WC_Product $p ) {
+	$li = array();
+	foreach ( array_slice( hitscam_spec_items( $p->get_id() ), 0, 5 ) as $i ) {
+		$li[] = '<li><i class="bi ' . esc_attr( $i[0] ) . ' text-brand"></i> ' . ( '' !== $i[1] ? '<b>' . esc_html( $i[1] ) . '</b>' . ( '' !== $i[2] ? ': ' . esc_html( $i[2] ) : '' ) : esc_html( $i[2] ) ) . '</li>';
+	}
+	if ( ! $li ) {
+		foreach ( $p->get_attributes() as $a ) {
+			if ( ! $a->get_visible() ) { continue; }
+			$name = $a->get_name(); $val = $p->get_attribute( $name );
+			if ( '' === $val ) { continue; }
+			$li[] = '<li><i class="bi bi-check2-circle text-brand"></i> <b>' . esc_html( wc_attribute_label( $name, $p ) ) . '</b>: ' . esc_html( $val ) . '</li>';
+			if ( count( $li ) >= 5 ) { break; }
+		}
+	}
+	return $li ? '<ul class="spec-list small mb-2">' . implode( '', $li ) . '</ul>' : '';
+}

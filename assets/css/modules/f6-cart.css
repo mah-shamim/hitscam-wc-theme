@@ -1,0 +1,8 @@
+/* f6 — কার্ট: ফ্রি-ডেলিভারি বার সবার ওপরে (ফুল-উইডথ) ও স্টিকি; হেডারের নিচে আটকায় */
+body.woocommerce-cart .woocommerce>.fs-wrap{grid-column:1/-1;grid-row:1;margin-bottom:0}
+body.woocommerce-cart .woocommerce>.woocommerce-cart-form{grid-row:2}
+body.woocommerce-cart .woocommerce>.cart-collaterals{grid-row:2/span 4}
+body.woocommerce-cart .woocommerce>.woocommerce-notices-wrapper:empty{display:none}
+/* হেডার (স্টিকি) + অ্যাডমিন বারের নিচে: JS --hdr-h ঠিক মাপে বসায় */
+#freeShip,.fs-wrap{background:var(--bg,#fff)}
+.fs-wrap:not(:empty){padding-bottom:.25rem}

@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 function hitscam_follow_cfg() {
 	$o = get_option( 'hitscam_follow_cfg', array() );
-	return wp_parse_args( is_array( $o ) ? $o : array(), array( 'sec' => 25, 'w' => 520, 'h' => 680, 'gid' => '', 'gsec' => '', 'auto' => 8, 'fab' => 1 ) );
+	return wp_parse_args( is_array( $o ) ? $o : array(), array( 'sec' => 25, 'w' => 520, 'h' => 680, 'gid' => '', 'gsec' => '', 'auto' => 8, 'fab' => 1, 'every' => 24 ) );
 }
 
 function hitscam_follow_default() {
@@ -56,6 +56,7 @@ function hitscam_follow_settings() {
 			'h'   => max( 400, min( 1000, (int) ( $_POST['h'] ?? 680 ) ) ),
 			'auto' => max( 0, min( 300, (int) ( $_POST['auto'] ?? 8 ) ) ),
 			'fab'  => empty( $_POST['fab'] ) ? 0 : 1,
+			'every' => max( 0, min( 720, (int) ( $_POST['every'] ?? 24 ) ) ),
 		) ) );
 		echo '<div class="notice notice-success"><p>সেটিং সেভ হয়েছে।</p></div>';
 	}
@@ -122,7 +123,7 @@ add_action( 'wp_footer', function () {
 	$pid  = function_exists( 'is_product' ) && is_product() ? get_the_ID() : 0;
 	$nets = hitscam_follow_nets( '', $pid ); if ( ! $nets ) { return; }
 	$c = hitscam_follow_cfg();
-	echo '<script>window.HC_FOLLOW=' . wp_json_encode( array( 'ytv' => hitscam_yt_ready() && is_user_logged_in() ? wp_nonce_url( admin_url( 'admin-post.php?action=hc_yt_start' ), 'hc_yt_start' ) : '', 'ver' => is_user_logged_in() ? array_keys( array_filter( hitscam_follow_user_done( get_current_user_id() ), fn( $r ) => 'google' === ( $r['by'] ?? '' ) ) ) : array(), 'user' => is_user_logged_in() ? 1 : 0, 'done' => is_user_logged_in() ? array_keys( hitscam_follow_user_done( get_current_user_id() ) ) : array(), 'nets' => $nets, 'sec' => (int) $c['sec'], 'w' => (int) $c['w'], 'h' => (int) $c['h'], 'auto' => (int) $c['auto'], 'fab' => (int) $c['fab'] ) ) . ';</script>' . "\n";
+	echo '<script>window.HC_FOLLOW=' . wp_json_encode( array( 'ytv' => hitscam_yt_ready() && is_user_logged_in() ? wp_nonce_url( admin_url( 'admin-post.php?action=hc_yt_start' ), 'hc_yt_start' ) : '', 'ver' => is_user_logged_in() ? array_keys( array_filter( hitscam_follow_user_done( get_current_user_id() ), fn( $r ) => 'google' === ( $r['by'] ?? '' ) ) ) : array(), 'user' => is_user_logged_in() ? 1 : 0, 'done' => is_user_logged_in() ? array_keys( hitscam_follow_user_done( get_current_user_id() ) ) : array(), 'nets' => $nets, 'sec' => (int) $c['sec'], 'w' => (int) $c['w'], 'h' => (int) $c['h'], 'auto' => (int) $c['auto'], 'every' => (int) $c['every'], 'fab' => (int) $c['fab'] ) ) . ';</script>' . "\n";
 }, 5 );
 
 /* ---------- পণ্য এডিট: সোশ্যাল পোস্ট রিপিটার ---------- */
@@ -222,21 +223,35 @@ function hitscam_yt_redirect() { return admin_url( 'admin-post.php?action=hc_yt_
 function hitscam_yt_net() { foreach ( hitscam_follow_nets() as $n ) { if ( 'youtube' === $n['key'] ) { return $n; } } return null; }
 function hitscam_yt_ready() { $c = hitscam_follow_cfg(); return $c['gid'] && $c['gsec'] && hitscam_yt_net(); }
 
-add_action( 'admin_post_hc_yt_start', function () {
-	if ( ! is_user_logged_in() || ! hitscam_yt_ready() ) { wp_die( 'লগইন করুন।' ); }
-	check_admin_referer( 'hc_yt_start' );
-	$st = wp_generate_password( 24, false ); set_transient( 'hc_yt_' . $st, get_current_user_id(), 600 );
+function hitscam_g_ready() { $c = hitscam_follow_cfg(); return $c['gid'] && $c['gsec']; }
+function hitscam_g_start( $mode ) {
+	$st = wp_generate_password( 24, false ); set_transient( 'hc_yt_' . $st, array( 'uid' => get_current_user_id(), 'mode' => $mode ), 600 );
 	$c = hitscam_follow_cfg();
 	wp_redirect( add_query_arg( array( // phpcs:ignore WordPress.Security.SafeRedirect
-		'client_id' => $c['gid'], 'redirect_uri' => hitscam_yt_redirect(), 'response_type' => 'code', 'scope' => 'https://www.googleapis.com/auth/youtube.readonly',
+		'client_id' => $c['gid'], 'redirect_uri' => hitscam_yt_redirect(), 'response_type' => 'code',
+		'scope' => 'email' === $mode ? 'openid email' : 'https://www.googleapis.com/auth/youtube.readonly',
 		'state' => $st, 'prompt' => 'select_account',
 	), 'https://accounts.google.com/o/oauth2/v2/auth' ) );
 	exit;
+}
+add_action( 'admin_post_hc_yt_start', function () {
+	if ( ! is_user_logged_in() || ! hitscam_yt_ready() ) { wp_die( 'লগইন করুন।' ); }
+	check_admin_referer( 'hc_yt_start' );
+	hitscam_g_start( 'yt' );
 } );
+/** চেকআউটে "Gmail থেকে নিন" — লগইন ছাড়াও চলে; শুধু openid email স্কোপ */
+function hitscam_gm_start() { if ( ! hitscam_g_ready() ) { wp_die( 'Google সেটআপ হয়নি।' ); } hitscam_g_start( 'email' ); }
+add_action( 'admin_post_hc_gm_start', 'hitscam_gm_start' );
+add_action( 'admin_post_nopriv_hc_gm_start', 'hitscam_gm_start' );
 
 function hitscam_yt_result( $r, $msg = '' ) {
 	nocache_headers();
 	echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YouTube যাচাই</title><body style="font-family:sans-serif;text-align:center;padding:2.5rem 1rem"><p style="font-size:1.1rem">' . esc_html( 'ok' === $r ? '✓ যাচাই সম্পন্ন — উইন্ডো বন্ধ হচ্ছে…' : $msg ) . '</p><script>try{window.opener&&window.opener.postMessage({hcYt:' . wp_json_encode( $r ) . ',msg:' . wp_json_encode( $msg ) . '},location.origin)}catch(e){}setTimeout(function(){window.close()},' . ( 'ok' === $r ? 1200 : 2500 ) . ');</script></body>';
+	exit;
+}
+function hitscam_gm_result( $r, $email = '', $msg = '' ) {
+	nocache_headers();
+	echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gmail</title><body style="font-family:sans-serif;text-align:center;padding:2.5rem 1rem"><p style="font-size:1.1rem">' . esc_html( 'ok' === $r ? '✓ ' . $email : $msg ) . '</p><script>try{window.opener&&window.opener.postMessage({hcGm:' . wp_json_encode( $r ) . ',email:' . wp_json_encode( $email ) . ',msg:' . wp_json_encode( $msg ) . '},location.origin)}catch(e){}setTimeout(function(){window.close()},' . ( 'ok' === $r ? 700 : 2500 ) . ');</script></body>';
 	exit;
 }
 function hitscam_yt_get( $url, $tok ) {
@@ -244,18 +259,24 @@ function hitscam_yt_get( $url, $tok ) {
 	if ( is_wp_error( $r ) ) { return array( 0, array() ); }
 	return array( wp_remote_retrieve_response_code( $r ), json_decode( wp_remote_retrieve_body( $r ), true ) ?: array() );
 }
-add_action( 'admin_post_hc_yt_cb', function () {
-	if ( ! is_user_logged_in() ) { wp_die( 'লগইন করুন।' ); }
-	$st = sanitize_text_field( wp_unslash( $_GET['state'] ?? '' ) ); $uid = (int) get_transient( 'hc_yt_' . $st ); delete_transient( 'hc_yt_' . $st );
-	if ( ! $uid || $uid !== get_current_user_id() ) { hitscam_yt_result( 'err', 'সেশন মেয়াদোত্তীর্ণ — আবার চেষ্টা করুন।' ); }
-	if ( ! empty( $_GET['error'] ) || empty( $_GET['code'] ) ) { hitscam_yt_result( 'err', 'Google অনুমতি দেওয়া হয়নি।' ); }
+function hitscam_g_cb() {
+	$st = sanitize_text_field( wp_unslash( $_GET['state'] ?? '' ) ); $tr = get_transient( 'hc_yt_' . $st ); delete_transient( 'hc_yt_' . $st );
+	$mode = is_array( $tr ) ? $tr['mode'] : ''; $uid = is_array( $tr ) ? (int) $tr['uid'] : 0;
+	$fail = function ( $m ) use ( $mode ) { 'email' === $mode ? hitscam_gm_result( 'err', '', $m ) : hitscam_yt_result( 'err', $m ); };
+	if ( ! $mode || ( 'yt' === $mode && ( ! $uid || $uid !== get_current_user_id() ) ) ) { $fail( 'সেশন মেয়াদোত্তীর্ণ — আবার চেষ্টা করুন।' ); }
+	if ( ! empty( $_GET['error'] ) || empty( $_GET['code'] ) ) { $fail( 'Google অনুমতি দেওয়া হয়নি।' ); }
 	$c = hitscam_follow_cfg(); $n = hitscam_yt_net();
 	$t = wp_remote_post( 'https://oauth2.googleapis.com/token', array( 'timeout' => 15, 'body' => array(
 		'code' => sanitize_text_field( wp_unslash( $_GET['code'] ) ), 'client_id' => $c['gid'], 'client_secret' => $c['gsec'], 'redirect_uri' => hitscam_yt_redirect(), 'grant_type' => 'authorization_code',
 	) ) );
 	$tj = is_wp_error( $t ) ? array() : ( json_decode( wp_remote_retrieve_body( $t ), true ) ?: array() );
-	if ( empty( $tj['access_token'] ) ) { hitscam_yt_result( 'err', 'Google টোকেন পাওয়া যায়নি (Client ID/Secret/Redirect URI মিলিয়ে দেখুন)।' ); }
+	if ( empty( $tj['access_token'] ) ) { $fail( 'Google টোকেন পাওয়া যায়নি (Client ID/Secret/Redirect URI মিলিয়ে দেখুন)।' ); }
 	$tok = $tj['access_token'];
+	if ( 'email' === $mode ) {
+		list( $code, $j ) = hitscam_yt_get( 'https://openidconnect.googleapis.com/v1/userinfo', $tok );
+		if ( 200 !== $code || empty( $j['email'] ) ) { hitscam_gm_result( 'err', '', 'ইমেইল পাওয়া যায়নি।' ); }
+		hitscam_gm_result( 'ok', sanitize_email( $j['email'] ) );
+	}
 	// চ্যানেল আইডি: URL-এর /channel/UC… অথবা @handle থেকে
 	$cid = ''; $u = $n ? $n['url'] : '';
 	if ( preg_match( '#youtube\.com/channel/(UC[\w-]{20,})#', $u, $m ) ) { $cid = $m[1]; }
@@ -271,7 +292,9 @@ add_action( 'admin_post_hc_yt_cb', function () {
 	if ( empty( $j['items'] ) ) { hitscam_yt_result( 'no', 'এই চ্যানেলে আপনার সাবস্ক্রিপশন পাওয়া যায়নি। Subscribe করে আবার যাচাই করুন।' ); }
 	$m = hitscam_follow_user_done( $uid ); $m['youtube'] = array( 't' => time(), 'by' => 'google' ); update_user_meta( $uid, 'hc_follow', $m );
 	hitscam_yt_result( 'ok' );
-} );
+}
+add_action( 'admin_post_hc_yt_cb', 'hitscam_g_cb' );
+add_action( 'admin_post_nopriv_hc_yt_cb', 'hitscam_g_cb' );
 
 
 /* ---------- আলাদা অ্যাডমিন মেনু: HitsCam → YouTube যাচাই ---------- */
@@ -292,10 +315,17 @@ function hitscam_follow_yt_page() {
 	echo '<table class="form-table"><tr><th>Google OAuth Client ID</th><td><input class="large-text" name="gid" value="' . esc_attr( $c['gid'] ) . '" autocomplete="off"></td></tr>';
 	echo '<tr><th>Client Secret</th><td><input type="password" class="regular-text" name="gsec" value="" autocomplete="new-password" placeholder="' . ( $c['gsec'] ? '•••••• (সেভ করা আছে — বদলাতে নতুনটা লিখুন)' : '' ) . '"></td></tr>';
 	echo '<tr><th>Redirect URI</th><td><code>' . esc_html( hitscam_yt_redirect() ) . '</code><p class="description">Google Cloud → APIs &amp; Services → Credentials → OAuth client (Web application) → "Authorized redirect URIs"-এ হুবহু এটা দিন।</p></td></tr></table>';
-	echo '<div style="max-width:880px" class="description"><b>সেটআপ:</b> ১) Google Cloud-এ প্রজেক্ট খুলে <b>YouTube Data API v3</b> Enable করুন। ২) OAuth consent screen বানান; scope: <code>youtube.readonly</code>। ৩) Web application ধরনের OAuth Client বানিয়ে ওপরের Redirect URI দিন, Client ID/Secret এখানে বসান। ৪) ওপরের লিস্টে YouTube নেটওয়ার্কের URL হতে হবে <code>https://www.youtube.com/@handle</code> বা <code>…/channel/UC…</code>। <br><b>মনে রাখুন:</b> consent screen "Testing" মোডে শুধু আপনার যোগ করা টেস্ট ইউজার (সর্বোচ্চ ১০০) যাচাই করতে পারবে; সবার জন্য খুলতে Google-এর অ্যাপ ভেরিফিকেশন লাগে। আমরা গ্রাহকের টোকেন সেভ করি না — শুধু একবার সাবস্ক্রিপশন চেক করে ফেলে দিই।</div>';
+	echo '<div style="max-width:880px" class="description"><b>সেটআপ:</b> ১) Google Cloud-এ প্রজেক্ট খুলে <b>YouTube Data API v3</b> Enable করুন। ২) OAuth consent screen বানান; scope: <code>youtube.readonly</code>। ৩) Web application ধরনের OAuth Client বানিয়ে ওপরের Redirect URI দিন, Client ID/Secret এখানে বসান। ৪) এই একই Client দিয়ে চেকআউটের "Gmail থেকে ইমেইল নিন" বাটনও চলে (scope: openid email, কোনো বাড়তি সেটআপ লাগে না)। ৫) ওপরের লিস্টে YouTube নেটওয়ার্কের URL হতে হবে <code>https://www.youtube.com/@handle</code> বা <code>…/channel/UC…</code>। <br><b>মনে রাখুন:</b> consent screen "Testing" মোডে শুধু আপনার যোগ করা টেস্ট ইউজার (সর্বোচ্চ ১০০) যাচাই করতে পারবে; সবার জন্য খুলতে Google-এর অ্যাপ ভেরিফিকেশন লাগে। আমরা গ্রাহকের টোকেন সেভ করি না — শুধু একবার সাবস্ক্রিপশন চেক করে ফেলে দিই।</div>';
 	echo '<input type="hidden" name="hc_yt_cfg" value="1">'; submit_button( 'সেভ' ); echo '</form>';
 	echo '<p>স্ট্যাটাস: <b>' . ( hitscam_yt_ready() ? '<span style="color:#0a7d33">প্রস্তুত ✔</span>' : '<span style="color:#b26a00">অসম্পূর্ণ (Client ID/Secret এবং YouTube URL দরকার)</span>' ) . '</b></p></div>';
 }
 add_action( 'admin_menu', function () {
 	add_submenu_page( 'hitscam-home', 'YouTube যাচাই', 'YouTube যাচাই', 'manage_woocommerce', 'hitscam-yt', 'hitscam_follow_yt_page', 33 );
 }, 30 );
+
+
+/** চেকআউট (ও Instant order iframe) — "Gmail থেকে নিন" ডেটা */
+add_action( 'wp_footer', function () {
+	if ( ! hitscam_g_ready() || ! function_exists( 'is_checkout' ) || ! is_checkout() ) { return; }
+	echo '<script>window.HC_GM={url:' . wp_json_encode( admin_url( 'admin-post.php?action=hc_gm_start' ) ) . '};</script>' . "\n";
+}, 5 );

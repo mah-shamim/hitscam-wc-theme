@@ -19,3 +19,5 @@ button.follow-btn{border:0;cursor:pointer}
 .hcfo-bar{height:6px;border-radius:6px;background:var(--line,#e2e8f0);overflow:hidden;margin-bottom:.5rem}
 .hcfo-bar>div{height:100%;background:var(--brand,#e03131)}
 .fl-follow{background:linear-gradient(135deg,#1877f2,#e1306c);font-size:1.3rem;border:0}
+/* Instant order মডাল: ফলো স্ট্রিপ স্ক্রলে ওপরে আটকে থাকে */
+#orderRoot .follow-strip{position:sticky;top:0;z-index:20;background:var(--card,#fff);box-shadow:0 2px 8px rgba(15,23,42,.08)}

@@ -24,7 +24,6 @@
   function stop() { clearInterval(poll); clearInterval(tick); poll = tick = null; }
   const SEEN = 'hcFoSeen';
   function closeAll() {
-    try { localStorage.setItem(SEEN, Date.now()); } catch (e) {}
     stop();
     try { if (win && !win.closed) win.close(); } catch (e) {}
     win = null;
@@ -123,8 +122,8 @@
     }
     let seen = 0; try { seen = +localStorage.getItem(SEEN) || 0; } catch (e) {}
     const skip = $('body').is('.woocommerce-cart,.woocommerce-checkout,.woocommerce-order-received') || d.nets.every(n => done()[n.key]);
-    if (+d.auto > 0 && !skip && Date.now() - seen > 864e5) {
-      setTimeout(function () { if (!$('.modal.show,#hcFo.on').length) hub(); }, d.auto * 1000);
+    if (+d.auto > 0 && !skip && Date.now() - seen > (+d.every || 0) * 36e5) {
+      setTimeout(function () { if (!$('.modal.show,#hcFo.on').length) { try { localStorage.setItem(SEEN, Date.now()); } catch (e) {} hub(); } }, d.auto * 1000);
     }
   });
 

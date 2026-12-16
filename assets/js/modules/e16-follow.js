@@ -7,7 +7,7 @@
   const mark = k => { if ((D() || {}).user && window.HCS && HCS.post) { HCS.post('hc_follow_mark', { net: k }); const x = D(); (x.done = x.done || []).push(k); } try { const d = done(); d[k] = Date.now(); localStorage.setItem(key, JSON.stringify(d)); } catch (e) {} };
   const net = k => ((D() || {}).nets || []).find(n => n.key === k);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let win = null, poll = null, tick = null, modal = null;
+  let win = null, poll = null, tick = null;
 
   function btn(n) {
     const ok = done()[n.key];
@@ -26,17 +26,19 @@
     stop();
     try { if (win && !win.closed) win.close(); } catch (e) {}
     win = null;
-    if (modal) modal.hide();
+    $('#hcFo').removeClass('on'); $(document.body).removeClass('hcfo-open');
   }
+  /* নিজস্ব হালকা মডাল (Bootstrap মডালের স্ট্যাকিং/ফোকাস-ট্র্যাপ ঝামেলা এড়াতে; Instant order মডালের ওপরেও খোলে) */
   function build() {
-    if (document.getElementById('followModal')) return;
-    $('body').append('<div class="modal fade" id="followModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">' +
-      '<div class="modal-header"><h5 class="modal-title fw-bold" id="fmTitle"></h5><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="বন্ধ"></button></div>' +
-      '<div class="modal-body"><p id="fmMsg" class="mb-2"></p><div class="progress mb-2" id="fmBarWrap" style="height:6px"><div class="progress-bar bg-danger" id="fmBar" style="width:100%;transition:width 1s linear"></div></div>' +
+    if (document.getElementById('hcFo')) return;
+    $('body').append('<div id="hcFo" class="hcfo" role="dialog" aria-modal="true" aria-labelledby="fmTitle"><div class="hcfo-box">' +
+      '<div class="hcfo-head"><h5 id="fmTitle"></h5><button class="hcfo-x" type="button" id="fmX" aria-label="বন্ধ">&times;</button></div>' +
+      '<div class="hcfo-body"><p id="fmMsg" class="mb-2"></p><div class="hcfo-bar" id="fmBarWrap"><div id="fmBar" style="width:100%;transition:width 1s linear"></div></div>' +
       '<div class="small text-muted mb-3" id="fmTime"></div><div id="fmPosts" class="mb-2"></div>' +
-      '<div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-brand rounded-pill" id="fmReopen"><i class="bi bi-box-arrow-up-right"></i> আবার খুলুন</button><button type="button" class="btn btn-success rounded-pill" id="fmVerify" style="display:none"><i class="bi bi-google"></i> Google দিয়ে যাচাই করুন</button><button type="button" class="btn btn-outline-secondary rounded-pill" id="fmSkip">পরে করব</button></div></div></div></div></div>');
-    document.getElementById('followModal').addEventListener('hidden.bs.modal', function () { stop(); try { if (win && !win.closed) win.close(); } catch (e) {} win = null; });
-    $('#fmSkip').on('click', closeAll);
+      '<div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-brand rounded-pill" id="fmReopen"><i class="bi bi-box-arrow-up-right"></i> আবার খুলুন</button><button type="button" class="btn btn-success rounded-pill" id="fmVerify" style="display:none"><i class="bi bi-google"></i> Google দিয়ে যাচাই করুন</button><button type="button" class="btn btn-outline-secondary rounded-pill" id="fmSkip">পরে করব</button></div></div></div></div>');
+    $('#fmSkip,#fmX').on('click', closeAll);
+    $('#hcFo').on('click', function (e) { if (e.target === this) closeAll(); });
+    $(document).on('keydown', function (e) { if (e.key === 'Escape' && $('#hcFo').hasClass('on')) closeAll(); });
     $('#fmVerify').on('click', verify);
     $('#fmReopen').on('click', function () { const u = $(this).data('u'); if (u) launch(u, $(this).data('k')); });
   }
@@ -88,13 +90,11 @@
   function open(k, postUrl) {
     const n = net(k); if (!n) return;
     const url = postUrl || n.url;
-    if (!window.bootstrap) { window.open(url, '_blank', 'noopener'); return; }
     build();
     $('#fmTitle').html('<i class="bi ' + esc(n.icon) + '" style="color:' + esc(n.color) + '"></i> ' + esc(n.label) + ' — ' + esc(n.btn));
     $('#fmReopen').data({ u: url, k: k });
     $('#fmPosts').html(n.posts.length ? '<div class="small text-muted mb-1">এই পণ্যের পোস্ট:</div>' + n.posts.map(p => '<a href="' + esc(p.url) + '" data-hc-follow-post="' + esc(p.url) + '" data-net="' + esc(k) + '" class="d-block small mb-1"><i class="bi ' + esc(n.icon) + '"></i> ' + esc(p.title || n.label + ' পোস্ট') + '</a>').join('') : '');
-    modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('followModal'));
-    modal.show();
+    $('#hcFo').addClass('on'); $(document.body).addClass('hcfo-open');
     launch(url, k); // ক্লিক ইভেন্টের ভেতরেই — পপআপ ব্লকার এড়াতে
   }
   function refresh() { $('#hcFollowStrip').replaceWith(strip('order')); }

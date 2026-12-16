@@ -50,13 +50,11 @@ function hitscam_follow_list_cfg() {
 
 function hitscam_follow_settings() {
 	if ( isset( $_POST['hc_follow_cfg'] ) && check_admin_referer( 'hc_follow_cfg' ) ) {
-		update_option( 'hitscam_follow_cfg', array(
+		update_option( 'hitscam_follow_cfg', array_merge( hitscam_follow_cfg(), array(
 			'sec' => max( 0, min( 600, (int) ( $_POST['sec'] ?? 25 ) ) ),
 			'w'   => max( 320, min( 1200, (int) ( $_POST['w'] ?? 520 ) ) ),
 			'h'   => max( 400, min( 1000, (int) ( $_POST['h'] ?? 680 ) ) ),
-			'gid'  => sanitize_text_field( wp_unslash( $_POST['gid'] ?? '' ) ),
-			'gsec' => '' !== trim( (string) ( $_POST['gsec'] ?? '' ) ) ? sanitize_text_field( wp_unslash( $_POST['gsec'] ) ) : hitscam_follow_cfg()['gsec'],
-		) );
+		) ) );
 		echo '<div class="notice notice-success"><p>সেটিং সেভ হয়েছে।</p></div>';
 	}
 	$c = hitscam_follow_cfg();
@@ -64,10 +62,6 @@ function hitscam_follow_settings() {
 	wp_nonce_field( 'hc_follow_cfg' );
 	echo '<table class="form-table"><tr><th>অটো-ক্লোজ টাইমার (সেকেন্ড)</th><td><input type="number" name="sec" min="0" max="600" value="' . (int) $c['sec'] . '" class="small-text"> <span class="description">গ্রাহক ফলো না করলেও এত সেকেন্ড পরে পপআপ নিজে বন্ধ হবে। <code>0</code> = টাইমার বন্ধ (শুধু বন্ধ/Esc বাটনে)।</span></td></tr>';
 	echo '<tr><th>পপআপ উইন্ডো সাইজ</th><td><input type="number" name="w" value="' . (int) $c['w'] . '" class="small-text"> × <input type="number" name="h" value="' . (int) $c['h'] . '" class="small-text"> px</td></tr></table>';
-	echo '<h2>YouTube সাবস্ক্রিপশন যাচাই (লগইন করা গ্রাহক)</h2><table class="form-table"><tr><th>Google OAuth Client ID</th><td><input class="large-text" name="gid" value="' . esc_attr( $c['gid'] ) . '" autocomplete="off"></td></tr>';
-	echo '<tr><th>Client Secret</th><td><input type="password" class="regular-text" name="gsec" value="" autocomplete="new-password" placeholder="' . ( $c['gsec'] ? '•••••• (সেভ করা আছে — বদলাতে নতুনটা লিখুন)' : '' ) . '"></td></tr>';
-	echo '<tr><th>Redirect URI</th><td><code>' . esc_html( hitscam_yt_redirect() ) . '</code><p class="description">Google Cloud → APIs &amp; Services → Credentials → OAuth client (Web application) → "Authorized redirect URIs"-এ হুবহু এটা দিন।</p></td></tr></table>';
-	echo '<div style="max-width:880px" class="description"><b>সেটআপ:</b> ১) Google Cloud-এ প্রজেক্ট খুলে <b>YouTube Data API v3</b> Enable করুন। ২) OAuth consent screen বানান; scope: <code>youtube.readonly</code>। ৩) Web application ধরনের OAuth Client বানিয়ে ওপরের Redirect URI দিন, Client ID/Secret এখানে বসান। ৪) ওপরের লিস্টে YouTube নেটওয়ার্কের URL হতে হবে <code>https://www.youtube.com/@handle</code> বা <code>…/channel/UC…</code>। <br><b>মনে রাখুন:</b> consent screen "Testing" মোডে শুধু আপনার যোগ করা টেস্ট ইউজার (সর্বোচ্চ ১০০) যাচাই করতে পারবে; সবার জন্য খুলতে Google-এর অ্যাপ ভেরিফিকেশন লাগে। আমরা গ্রাহকের টোকেন সেভ করি না — শুধু একবার সাবস্ক্রিপশন চেক করে ফেলে দিই।</div>';
 	echo '<input type="hidden" name="hc_follow_cfg" value="1">'; submit_button( 'সেভ' ); echo '</form>';
 	echo '<p class="description" style="max-width:850px">কীভাবে কাজ করে: গ্রাহক বাটনে চাপলে সেই সোশ্যাল পেজ একটি ছোট পপআপ উইন্ডোতে খোলে এবং সাইটে একটি মডাল দেখায়। গ্রাহক ফলো/সাবস্ক্রাইব করে উইন্ডো বন্ধ করলেই মডাল নিজে বন্ধ হয়; না চাইলে "পরে করব"/বন্ধ বাটন, Esc বা উপরের টাইমারে বন্ধ হয়। (Facebook/YouTube নিজেদের পেজ iframe-এ খুলতে দেয় না, তাই আলাদা উইন্ডো লাগে; আর গ্রাহক সত্যিই ফলো করেছে কিনা সাইট থেকে যাচাই করা যায় না।)</p>';
 }
@@ -276,3 +270,30 @@ add_action( 'admin_post_hc_yt_cb', function () {
 	$m = hitscam_follow_user_done( $uid ); $m['youtube'] = array( 't' => time(), 'by' => 'google' ); update_user_meta( $uid, 'hc_follow', $m );
 	hitscam_yt_result( 'ok' );
 } );
+
+
+/* ---------- আলাদা অ্যাডমিন মেনু: HitsCam → YouTube যাচাই ---------- */
+function hitscam_follow_yt_page() {
+	if ( isset( $_POST['hc_yt_cfg'] ) && check_admin_referer( 'hc_yt_cfg' ) ) {
+		$old = hitscam_follow_cfg();
+		update_option( 'hitscam_follow_cfg', array_merge( $old, array(
+			'gid'  => sanitize_text_field( wp_unslash( $_POST['gid'] ?? '' ) ),
+			'gsec' => '' !== trim( (string) ( $_POST['gsec'] ?? '' ) ) ? sanitize_text_field( wp_unslash( $_POST['gsec'] ) ) : $old['gsec'],
+		) ) );
+		echo '<div class="notice notice-success"><p>সেভ হয়েছে।</p></div>';
+	}
+	$c = hitscam_follow_cfg();
+	echo '<div class="wrap"><h1>YouTube সাবস্ক্রিপশন যাচাই (লগইন করা গ্রাহক)</h1>';
+	echo '<p>গ্রাহক Google দিয়ে অনুমতি দিলে সাইট দেখে সে আপনার YouTube চ্যানেলে সাবস্ক্রাইব করেছে কিনা। চ্যানেল URL সেট হয় <a href="' . esc_url( admin_url( 'admin.php?page=hitscam-follow' ) ) . '">ফলো / সাবস্ক্রাইব</a> পেজের YouTube সারিতে।</p>';
+	echo '<form method="post">';
+	wp_nonce_field( 'hc_yt_cfg' );
+	echo '<table class="form-table"><tr><th>Google OAuth Client ID</th><td><input class="large-text" name="gid" value="' . esc_attr( $c['gid'] ) . '" autocomplete="off"></td></tr>';
+	echo '<tr><th>Client Secret</th><td><input type="password" class="regular-text" name="gsec" value="" autocomplete="new-password" placeholder="' . ( $c['gsec'] ? '•••••• (সেভ করা আছে — বদলাতে নতুনটা লিখুন)' : '' ) . '"></td></tr>';
+	echo '<tr><th>Redirect URI</th><td><code>' . esc_html( hitscam_yt_redirect() ) . '</code><p class="description">Google Cloud → APIs &amp; Services → Credentials → OAuth client (Web application) → "Authorized redirect URIs"-এ হুবহু এটা দিন।</p></td></tr></table>';
+	echo '<div style="max-width:880px" class="description"><b>সেটআপ:</b> ১) Google Cloud-এ প্রজেক্ট খুলে <b>YouTube Data API v3</b> Enable করুন। ২) OAuth consent screen বানান; scope: <code>youtube.readonly</code>। ৩) Web application ধরনের OAuth Client বানিয়ে ওপরের Redirect URI দিন, Client ID/Secret এখানে বসান। ৪) ওপরের লিস্টে YouTube নেটওয়ার্কের URL হতে হবে <code>https://www.youtube.com/@handle</code> বা <code>…/channel/UC…</code>। <br><b>মনে রাখুন:</b> consent screen "Testing" মোডে শুধু আপনার যোগ করা টেস্ট ইউজার (সর্বোচ্চ ১০০) যাচাই করতে পারবে; সবার জন্য খুলতে Google-এর অ্যাপ ভেরিফিকেশন লাগে। আমরা গ্রাহকের টোকেন সেভ করি না — শুধু একবার সাবস্ক্রিপশন চেক করে ফেলে দিই।</div>';
+	echo '<input type="hidden" name="hc_yt_cfg" value="1">'; submit_button( 'সেভ' ); echo '</form>';
+	echo '<p>স্ট্যাটাস: <b>' . ( hitscam_yt_ready() ? '<span style="color:#0a7d33">প্রস্তুত ✔</span>' : '<span style="color:#b26a00">অসম্পূর্ণ (Client ID/Secret এবং YouTube URL দরকার)</span>' ) . '</b></p></div>';
+}
+add_action( 'admin_menu', function () {
+	add_submenu_page( 'hitscam-home', 'YouTube যাচাই', 'YouTube যাচাই', 'manage_woocommerce', 'hitscam-yt', 'hitscam_follow_yt_page', 33 );
+}, 30 );

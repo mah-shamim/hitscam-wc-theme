@@ -8,5 +8,13 @@ button.follow-btn{border:0;cursor:pointer}
 .follow-posts a.follow-post:hover{text-decoration:underline}
 .follow-strip{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.6rem .9rem;background:var(--card,#fff);border-bottom:1px solid var(--line,#e2e8f0)}
 .follow-strip .follow-btn{padding:.3rem .8rem;font-size:.82rem}
-#followModal{z-index:1065}
-#followModal ~ .modal-backdrop{z-index:1060}
+
+.hcfo{position:fixed;inset:0;z-index:2100;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.6)}
+.hcfo.on{display:flex}
+.hcfo-box{width:100%;max-width:420px;background:var(--card,#fff);color:var(--ink,#0f172a);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.35);overflow:hidden}
+.hcfo-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.9rem 1.1rem;border-bottom:1px solid var(--line,#e2e8f0)}
+.hcfo-head h5{margin:0;font-size:1.05rem;font-weight:800}
+.hcfo-x{border:0;background:none;font-size:1.8rem;line-height:1;color:inherit;cursor:pointer;padding:0 .3rem}
+.hcfo-body{padding:1.1rem}
+.hcfo-bar{height:6px;border-radius:6px;background:var(--line,#e2e8f0);overflow:hidden;margin-bottom:.5rem}
+.hcfo-bar>div{height:100%;background:var(--brand,#e03131)}

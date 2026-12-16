@@ -194,3 +194,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## v3.5.6
 - YouTube সাবস্ক্রিপশন যাচাই (Google OAuth, youtube.readonly) — লগইন করা গ্রাহক; সেটআপ: HitsCam → ফলো / সাবস্ক্রাইব।
+
+## v3.5.7
+- ফলো পপআপ: নিজস্ব হালকা মডাল (Bootstrap মডালের ওপর নির্ভর নয়); YouTube যাচাই সেটিং আলাদা মেনু (HitsCam → YouTube যাচাই)।

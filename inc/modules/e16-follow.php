@@ -120,7 +120,7 @@ add_action( 'wp_footer', function () {
 	$pid  = function_exists( 'is_product' ) && is_product() ? get_the_ID() : 0;
 	$nets = hitscam_follow_nets( '', $pid ); if ( ! $nets ) { return; }
 	$c = hitscam_follow_cfg();
-	echo '<script>window.HC_FOLLOW=' . wp_json_encode( array( 'nets' => $nets, 'sec' => (int) $c['sec'], 'w' => (int) $c['w'], 'h' => (int) $c['h'] ) ) . ';</script>' . "\n";
+	echo '<script>window.HC_FOLLOW=' . wp_json_encode( array( 'user' => is_user_logged_in() ? 1 : 0, 'done' => is_user_logged_in() ? array_keys( hitscam_follow_user_done( get_current_user_id() ) ) : array(), 'nets' => $nets, 'sec' => (int) $c['sec'], 'w' => (int) $c['w'], 'h' => (int) $c['h'] ) ) . ';</script>' . "\n";
 }, 5 );
 
 /* ---------- পণ্য এডিট: সোশ্যাল পোস্ট রিপিটার ---------- */
@@ -149,4 +149,66 @@ add_action( 'woocommerce_process_product_meta', function ( $id ) {
 		$lines[] = sanitize_key( $k ) . '|' . $u . '|' . trim( str_replace( '|', '/', sanitize_text_field( $tt[ $i ] ?? '' ) ) );
 	}
 	update_post_meta( $id, '_hc_social_posts', implode( "\n", $lines ) );
+} );
+
+
+/* ---------- রেজিস্টার্ড গ্রাহকের ফলো স্ট্যাটাস (ইউজার মেটা hc_follow: কী => [t, by]) ---------- */
+function hitscam_follow_user_done( $uid ) {
+	$m = get_user_meta( $uid, 'hc_follow', true );
+	return is_array( $m ) ? $m : array();
+}
+/** গ্রাহক পপআপ বন্ধ করলে — "দাবি" হিসেবে রেকর্ড (আসল ফলো সাইট থেকে যাচাই করা যায় না) */
+add_action( 'wp_ajax_hc_follow_mark', function () {
+	check_ajax_referer( 'hitscam', 'nonce' );
+	$k = sanitize_key( wp_unslash( $_POST['net'] ?? '' ) ); $ok = false;
+	foreach ( hitscam_follow_nets() as $n ) { if ( $n['key'] === $k ) { $ok = true; } }
+	if ( ! $ok ) { wp_send_json_error(); }
+	$uid = get_current_user_id(); $m = hitscam_follow_user_done( $uid );
+	if ( empty( $m[ $k ] ) ) { $m[ $k ] = array( 't' => time(), 'by' => 'self' ); update_user_meta( $uid, 'hc_follow', $m ); }
+	wp_send_json_success();
+} );
+
+/** অ্যাডমিন: ইউজার প্রোফাইলে ফলো স্ট্যাটাস দেখা ও হাতে যাচাই (verified) */
+function hitscam_follow_profile( $u ) {
+	if ( ! current_user_can( 'manage_woocommerce' ) ) { return; }
+	$m = hitscam_follow_user_done( $u->ID ); $nets = hitscam_follow_nets();
+	if ( ! $nets ) { return; }
+	echo '<h2>ফলো / সাবস্ক্রাইব (HitsCam)</h2><table class="form-table">';
+	foreach ( $nets as $n ) {
+		$r = $m[ $n['key'] ] ?? null;
+		$st = ! $r ? '<span style="color:#999">করেনি</span>' : ( 'admin' === ( $r['by'] ?? '' ) ? '<b style="color:#0a7d33">✔ অ্যাডমিন যাচাই করেছে</b>' : '<span style="color:#b26a00">গ্রাহকের দাবি (যাচাই হয়নি)</span>' ) . ( $r ? ' · ' . esc_html( wp_date( 'd M Y, h:i A', (int) $r['t'] ) ) : '' );
+		echo '<tr><th>' . esc_html( $n['label'] ) . '</th><td>' . $st . '<br><label><input type="checkbox" name="hc_follow_ok[]" value="' . esc_attr( $n['key'] ) . '"' . checked( $r && 'admin' === ( $r['by'] ?? '' ), true, false ) . '> যাচাই করেছি (গ্রাহক সত্যিই ফলো করেছে)</label></td></tr>';
+	}
+	echo '</table>' . wp_nonce_field( 'hc_follow_u', 'hc_follow_n', true, false );
+}
+add_action( 'show_user_profile', 'hitscam_follow_profile' );
+add_action( 'edit_user_profile', 'hitscam_follow_profile' );
+function hitscam_follow_profile_save( $uid ) {
+	if ( ! current_user_can( 'manage_woocommerce' ) || ! isset( $_POST['hc_follow_n'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['hc_follow_n'] ) ), 'hc_follow_u' ) ) { return; }
+	$ok = array_map( 'sanitize_key', (array) wp_unslash( $_POST['hc_follow_ok'] ?? array() ) ); $m = hitscam_follow_user_done( $uid );
+	foreach ( hitscam_follow_nets() as $n ) {
+		$k = $n['key'];
+		if ( in_array( $k, $ok, true ) ) { $m[ $k ] = array( 't' => $m[ $k ]['t'] ?? time(), 'by' => 'admin' ); }
+		elseif ( isset( $m[ $k ] ) && 'admin' === ( $m[ $k ]['by'] ?? '' ) ) { $m[ $k ]['by'] = 'self'; }
+	}
+	update_user_meta( $uid, 'hc_follow', $m );
+}
+add_action( 'personal_options_update', 'hitscam_follow_profile_save' );
+add_action( 'edit_user_profile_update', 'hitscam_follow_profile_save' );
+
+/** ইউজার লিস্টে কলাম */
+add_filter( 'manage_users_columns', function ( $c ) { $c['hc_follow'] = 'ফলো'; return $c; } );
+add_filter( 'manage_users_custom_column', function ( $v, $col, $uid ) {
+	if ( 'hc_follow' !== $col ) { return $v; }
+	$m = hitscam_follow_user_done( $uid ); $o = array();
+	foreach ( hitscam_follow_nets() as $n ) { if ( isset( $m[ $n['key'] ] ) ) { $o[] = esc_html( $n['label'] ) . ( 'admin' === ( $m[ $n['key'] ]['by'] ?? '' ) ? ' ✔' : ' ?' ); } }
+	return $o ? implode( ', ', $o ) : '—';
+}, 10, 3 );
+
+/* ---------- "অর্ডার নাউ" সেটিং: সেটিংস → সাধারণ ---------- */
+add_action( 'admin_init', function () {
+	register_setting( 'general', 'hitscam_buynow_clear', array( 'type' => 'string', 'default' => '1', 'sanitize_callback' => function ( $v ) { return $v ? '1' : '0'; } ) );
+	add_settings_field( 'hitscam_buynow_clear', 'HitsCam: অর্ডার নাউ', function () {
+		echo '<input type="hidden" name="hitscam_buynow_clear" value="0"><label><input type="checkbox" name="hitscam_buynow_clear" value="1"' . checked( '1', get_option( 'hitscam_buynow_clear', '1' ), false ) . '> "অর্ডার নাউ" চাপলে কার্টে আগে থাকা অন্য পণ্য বাদ দিয়ে শুধু এই পণ্য নিয়ে ইন্সট্যান্ট অর্ডার খুলুন</label>';
+	}, 'general' );
 } );

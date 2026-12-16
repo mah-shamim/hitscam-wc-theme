@@ -34,6 +34,8 @@ function hitscam_ajax_add_group() {
 	if ( ! is_array( $items ) || ! $items ) {
 		wp_send_json_error( array( 'msg' => 'কমপক্ষে একটি আইটেম বেছে নিন।' ) );
 	}
+	$bak = null;
+	if ( ! empty( $_POST['buy_now'] ) && '1' === get_option( 'hitscam_buynow_clear', '1' ) ) { $bak = WC()->cart->get_cart_contents(); WC()->cart->empty_cart( false ); }
 	$added = 0;
 	foreach ( array_slice( $items, 0, 20 ) as $it ) {
 		$id    = absint( $it['id'] ?? 0 );
@@ -57,6 +59,7 @@ function hitscam_ajax_add_group() {
 			$added++;
 		}
 	}
+	if ( ! $added && null !== $bak ) { WC()->cart->set_cart_contents( $bak ); }
 	if ( ! $added ) {
 		$errs = wc_get_notices( 'error' );
 		wc_clear_notices();

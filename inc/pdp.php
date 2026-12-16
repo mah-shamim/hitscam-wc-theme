@@ -147,7 +147,12 @@ function hitscam_ajax_add() {
 	} elseif ( $p->is_type( 'variable' ) ) {
 		wp_send_json_error( array( 'msg' => 'অপশন বাছাই করুন।' ) );
 	}
+	$bak = null;
+	if ( ! empty( $_POST['buy_now'] ) && '1' === get_option( 'hitscam_buynow_clear', '1' ) ) { // "অর্ডার নাউ": আগের কার্টের অন্য পণ্য ছাড়া শুধু এই পণ্য নিয়ে চেকআউট
+		$bak = WC()->cart->get_cart_contents(); WC()->cart->empty_cart( false );
+	}
 	$ok = WC()->cart->add_to_cart( $pid, $qty, $vid, $attrs );
+	if ( ! $ok && null !== $bak ) { WC()->cart->set_cart_contents( $bak ); }
 	if ( ! $ok ) {
 		$errs = wc_get_notices( 'error' );
 		wc_clear_notices();

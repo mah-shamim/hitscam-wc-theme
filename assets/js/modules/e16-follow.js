@@ -3,8 +3,8 @@
   'use strict';
   const D = () => window.HC_FOLLOW || null;
   const key = 'hcFollowDone';
-  const done = () => { try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { return {}; } };
-  const mark = k => { try { const d = done(); d[k] = Date.now(); localStorage.setItem(key, JSON.stringify(d)); } catch (e) {} };
+  const done = () => { let d = {}; try { d = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {} ((D() || {}).done || []).forEach(k => { d[k] = 1; }); return d; };
+  const mark = k => { if ((D() || {}).user && window.HCS && HCS.post) { HCS.post('hc_follow_mark', { net: k }); const x = D(); (x.done = x.done || []).push(k); } try { const d = done(); d[k] = Date.now(); localStorage.setItem(key, JSON.stringify(d)); } catch (e) {} };
   const net = k => ((D() || {}).nets || []).find(n => n.key === k);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let win = null, poll = null, tick = null, modal = null;

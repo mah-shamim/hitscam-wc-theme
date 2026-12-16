@@ -113,7 +113,7 @@ while ( have_posts() ) :
 			<?php echo function_exists( 'hitscam_follow_html' ) ? hitscam_follow_html() : ''; ?>
 			<?php if ( $ups && $buyable && $in_stock ) : ?>
 			<div class="addon-box" id="upsells"><h6><i class="bi bi-stars text-brand"></i> Frequently bought together</h6>
-				<?php foreach ( $ups as $u ) : ?><label class="addon-item"><input type="checkbox" class="form-check-input up-chk" data-id="<?php echo (int) $u->get_id(); ?>"><span class="grow"><?php echo esc_html( $u->get_name() ); ?></span><b><?php echo wp_kses_post( wc_price( (float) $u->get_price() ) ); ?></b></label><?php endforeach; ?></div>
+				<?php foreach ( $ups as $u ) : ?><label class="addon-item"><input type="checkbox" autocomplete="off" class="form-check-input up-chk" data-id="<?php echo (int) $u->get_id(); ?>"><span class="grow"><?php echo esc_html( $u->get_name() ); ?></span><b><?php echo wp_kses_post( wc_price( (float) $u->get_price() ) ); ?></b></label><?php endforeach; ?></div>
 			<?php endif; ?>
 		</div></div>
 			<?php if ( $buyable && $in_stock && ! $ext ) : ?>

@@ -8,7 +8,7 @@ $ids   = (array) get_option( 'hitscam_page_ids', array() );
 $link  = fn( $slug, $label ) => ! empty( $ids[ $slug ] ) ? '<a href="' . esc_url( get_permalink( $ids[ $slug ] ) ) . '">' . esc_html( $label ) . '</a>' : '';
 ?>
 <footer class="site-footer"><div class="container"><div class="row g-4">
-	<div class="col-lg-4"><div class="brand text-white mb-2"><?php if ( has_custom_logo() ) : the_custom_logo(); else : ?><img class="brand-logo" src="<?php echo esc_url( HITSCAM_URI . '/assets/img/hitscam-logo-header.jpg' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="96" height="73"><?php endif; ?></div>
+	<div class="col-lg-4"><div class="brand text-white mb-2"><?php if ( has_custom_logo() ) : the_custom_logo(); else : ?><img class="brand-logo" src="<?php echo esc_url( HITSCAM_URI . '/assets/img/hitscam-logo-header.jpg' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="96" height="73" style="height:76px;width:auto;max-width:240px;object-fit:contain"><?php endif; ?></div>
 		<p><?php echo esc_html( hitscam_opt( 'footer_txt' ) ); ?></p>
 		<p class="mb-0"><i class="bi bi-telephone"></i> <?php echo esc_html( $phone ); ?><br><i class="bi bi-envelope"></i> <?php echo esc_html( hitscam_opt( 'email', 'support@hitscam.com' ) ); ?></p></div>
 	<div class="col-6 col-lg-3"><h6>কোম্পানি</h6><a href="<?php echo esc_url( home_url( '/' ) ); ?>">হোম</a>

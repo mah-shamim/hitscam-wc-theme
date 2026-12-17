@@ -28,7 +28,7 @@ $track   = ! empty( $ids['track-order'] ) ? get_permalink( $ids['track-order'] )
 	<div class="header-main d-flex align-items-center gap-3">
 		<a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php bloginfo( 'name' ); ?>">
 			<?php if ( has_custom_logo() ) : the_custom_logo(); else : ?>
-			<img class="brand-logo" src="<?php echo esc_url( HITSCAM_URI . '/assets/img/hitscam-logo-header.jpg' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="72" height="54">
+			<img class="brand-logo" src="<?php echo esc_url( HITSCAM_URI . '/assets/img/hitscam-logo-header.jpg' ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>" width="72" height="54" style="height:54px;width:auto;max-width:200px;object-fit:contain">
 			<?php endif; ?></a>
 		<form class="search-box flex-grow-1 d-none d-md-flex" role="search" action="<?php echo esc_url( home_url( '/' ) ); ?>" method="get">
 			<input type="hidden" name="post_type" value="product">

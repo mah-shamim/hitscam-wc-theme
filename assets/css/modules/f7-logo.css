@@ -1,4 +1,9 @@
-/* f7 — ডিফল্ট লোগো (hitscam-logo) */
-.brand-logo{height:54px;width:auto;max-width:100%;border-radius:8px;background:#fff;display:block}
-.site-footer .brand-logo{height:76px;padding:4px 8px}
-@media(max-width:575.98px){.brand-logo{height:44px}}
+/* f7 — ডিফল্ট লোগো (hitscam-logo): সাইজ সবসময় সীমিত */
+.brand .brand-logo,.brand-logo{height:54px!important;width:auto!important;max-width:200px!important;object-fit:contain;border-radius:8px;background:#fff;display:block;flex:none}
+.brand .custom-logo,.brand .custom-logo-link img{height:auto;max-height:54px;width:auto;max-width:200px}
+.site-footer .brand .brand-logo,.site-footer .brand-logo{height:76px!important;max-width:240px!important;padding:4px 8px}
+@media(max-width:575.98px){.brand .brand-logo,.brand-logo{height:44px!important;max-width:150px!important}}
+.brand .custom-logo-link{display:block;line-height:0;flex:none}
+.brand .custom-logo{height:54px!important;width:auto!important;max-width:200px!important;object-fit:contain;display:block}
+.site-footer .brand .custom-logo{height:76px!important;max-width:240px!important;background:#fff;border-radius:8px;padding:4px 8px}
+@media(max-width:575.98px){.brand .custom-logo{height:44px!important;max-width:150px!important}}

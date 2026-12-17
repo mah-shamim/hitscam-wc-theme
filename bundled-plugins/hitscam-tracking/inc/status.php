@@ -5,12 +5,25 @@
  */
 defined( 'ABSPATH' ) || exit;
 
+/** GA4 কুকি থেকে client_id (GA1.1.XXXX.YYYY → XXXX.YYYY) ও session_id */
+function hctrk_ga_client_id() {
+	$c = sanitize_text_field( wp_unslash( $_COOKIE['_ga'] ?? '' ) );
+	return preg_match( '/^GA\d\.\d\.(\d+\.\d+)$/', $c, $m ) ? $m[1] : '';
+}
+function hctrk_ga_session_id() {
+	$id = strtoupper( (string) hctrk_opt( 'google', 'ga4_id' ) ); if ( 0 !== strpos( $id, 'G-' ) ) { return ''; }
+	$c = sanitize_text_field( wp_unslash( $_COOKIE[ '_ga_' . substr( $id, 2 ) ] ?? '' ) );
+	if ( preg_match( '/^GS\d\.\d\.s(\d+)/', $c, $m ) || preg_match( '/^GS\d\.\d\.(\d+)\./', $c, $m ) ) { return $m[1]; }
+	return '';
+}
+
 /** অর্ডার দেওয়ার মুহূর্তে ব্রাউজারের ম্যাচিং ডেটা সেভ */
 add_action( 'woocommerce_checkout_order_processed', function ( $order_id ) {
 	$o = wc_get_order( $order_id ); if ( ! $o ) { return; }
 	$ud = hctrk_capi_user_data( 0 );
 	$o->update_meta_data( '_hctrk_ud', array(
 		'fbp' => $ud['fbp'] ?? '', 'fbc' => $ud['fbc'] ?? '', 'ip' => $ud['client_ip_address'] ?? '', 'ua' => $ud['client_user_agent'] ?? '',
+		'ga_cid' => hctrk_ga_client_id(), 'ga_sid' => hctrk_ga_session_id(),
 		'skip' => hctrk_skip() ? 1 : 0, 'consent' => hctrk_has_consent() ? 1 : 0, 'url' => ( is_ssl() ? 'https://' : 'http://' ) . ( $_SERVER['HTTP_HOST'] ?? '' ) . ( $_SERVER['REQUEST_URI'] ?? '' ),
 	) );
 	$o->save_meta_data();
@@ -43,7 +56,36 @@ function hctrk_meta_purchase_for_order( $order ) {
 	$order->add_order_note( 'HitsCam Tracking: Facebook Purchase পাঠানো হয়েছে (স্ট্যাটাস: ' . wc_get_order_status_name( $order->get_status() ) . ').' );
 }
 
+/** GA4 Measurement Protocol — সার্ভার-সাইড purchase (GA4 + GTM-এর GA4 ট্যাগের জন্য) */
+function hctrk_ga_purchase_for_order( $order ) {
+	$g = hctrk_opt( 'google' );
+	if ( ! $g['enabled'] || 0 !== strpos( strtoupper( (string) $g['ga4_id'] ), 'G-' ) || ! $g['api_secret'] || empty( $g['events']['purchase'] ) ) { return; }
+	if ( $order->get_meta( '_hctrk_ga_purchased' ) ) { return; }
+	$st = (array) $order->get_meta( '_hctrk_ud' );
+	if ( ! empty( $st['skip'] ) || ( hctrk_opt( 'general', 'require_consent' ) && empty( $st['consent'] ) ) ) { return; }
+	$items = array();
+	foreach ( $order->get_items() as $oi ) { if ( $pr = $oi->get_product() ) { $items[] = hctrk_item( $pr, $oi->get_quantity(), $g['item_id'] ); } }
+	$params = array(
+		'transaction_id' => (string) $order->get_order_number(), 'value' => (float) $order->get_total(), 'tax' => (float) $order->get_total_tax(), 'shipping' => (float) $order->get_shipping_total(),
+		'currency' => $order->get_currency(), 'coupon' => implode( ',', $order->get_coupon_codes() ), 'items' => hctrk_items_payload( $items ), 'engagement_time_msec' => 1,
+	);
+	if ( ! empty( $st['ga_sid'] ) ) { $params['session_id'] = $st['ga_sid']; }
+	$cid  = ! empty( $st['ga_cid'] ) ? $st['ga_cid'] : sprintf( '%u.%u', crc32( 'hc' . $order->get_id() ), $order->get_date_created() ? $order->get_date_created()->getTimestamp() : time() );
+	$body = array( 'client_id' => $cid, 'events' => array( array( 'name' => 'purchase', 'params' => $params ) ) );
+	if ( $order->get_customer_id() ) { $body['user_id'] = (string) $order->get_customer_id(); }
+	$url = add_query_arg( array( 'measurement_id' => $g['ga4_id'], 'api_secret' => $g['api_secret'] ), 'https://www.google-analytics.com/mp/collect' );
+	$r = wp_remote_post( $url, array( 'timeout' => 5, 'headers' => array( 'Content-Type' => 'application/json' ), 'body' => wp_json_encode( $body ) ) );
+	if ( is_wp_error( $r ) ) { hctrk_log( 'mp', 'ga4', 'purchase', 'error', $r->get_error_message() ); return; }
+	$code = wp_remote_retrieve_response_code( $r );
+	hctrk_log( 'mp', 'ga4', 'purchase', ( $code >= 200 && $code < 300 ) ? 'ok' : 'error', 'HTTP ' . $code . ' order ' . $order->get_id() );
+	if ( $code >= 200 && $code < 300 ) {
+		$order->update_meta_data( '_hctrk_ga_purchased', time() ); $order->save_meta_data();
+		$order->add_order_note( 'HitsCam Tracking: GA4 Purchase পাঠানো হয়েছে (স্ট্যাটাস: ' . wc_get_order_status_name( $order->get_status() ) . ').' );
+	}
+}
+
 add_action( 'woocommerce_order_status_changed', function ( $order_id, $from, $to, $order ) {
-	if ( 'status' !== hctrk_opt( 'meta', 'purchase_when' ) || $to !== hctrk_opt( 'meta', 'purchase_status' ) ) { return; }
-	hctrk_meta_purchase_for_order( $order );
+	if ( $to !== hctrk_opt( 'meta', 'purchase_status' ) ) { return; }
+	if ( 'status' === hctrk_opt( 'meta', 'purchase_when' ) ) { hctrk_meta_purchase_for_order( $order ); }
+	if ( 'status' === hctrk_opt( 'google', 'purchase_when' ) ) { hctrk_ga_purchase_for_order( $order ); }
 }, 20, 4 );

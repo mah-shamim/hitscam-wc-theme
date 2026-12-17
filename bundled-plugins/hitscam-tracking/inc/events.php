@@ -142,10 +142,16 @@ function hctrk_collect_events() {
 				array_merge( hctrk_meta_contents( $items ), array( 'num_items' => $order->get_item_count(), 'value' => $total, 'currency' => $order->get_currency() ) ),
 				'purchase', array( 'transaction_id' => (string) $order->get_order_number(), 'value' => $total, 'tax' => (float) $order->get_total_tax(), 'shipping' => (float) $order->get_shipping_total(), 'currency' => $order->get_currency(), 'coupon' => implode( ',', $order->get_coupon_codes() ), 'items' => hctrk_items_payload( $items ) ),
 				true, array( 'order_id' => $order->get_id() ) );
-			if ( $ev && 'status' === hctrk_opt( 'meta', 'purchase_when' ) ) { // Facebook Purchase এখানে নয় — স্ট্যাটাস বদলে সার্ভার থেকে যাবে
-				unset( $ev['meta'], $ev['capi'] );
-				if ( empty( $ev['ga'] ) ) { $ev = null; }
-				$op = hctrk_make( 'orderplaced', 'OrderPlaced', array_merge( hctrk_meta_contents( $items ), array( 'num_items' => $order->get_item_count(), 'value' => $total, 'currency' => $order->get_currency() ) ), '', array(), true, array( 'order_id' => $order->get_id() ) );
+			$m_st = 'status' === hctrk_opt( 'meta', 'purchase_when' ); $g_st = 'status' === hctrk_opt( 'google', 'purchase_when' );
+			if ( $ev && ( $m_st || $g_st ) ) { // নির্বাচিত প্ল্যাটফর্মের Purchase এখানে নয় — স্ট্যাটাস বদলে সার্ভার থেকে যাবে
+				if ( $m_st ) { unset( $ev['meta'], $ev['capi'] ); }
+				if ( $g_st ) { unset( $ev['ga'], $ev['ads_conv'] ); }
+				if ( empty( $ev['meta'] ) && empty( $ev['ga'] ) ) { $ev = null; }
+			}
+			if ( $m_st || $g_st ) {
+				$op = hctrk_make( 'orderplaced', 'OrderPlaced', array_merge( hctrk_meta_contents( $items ), array( 'num_items' => $order->get_item_count(), 'value' => $total, 'currency' => $order->get_currency() ) ), 'order_placed', array( 'transaction_id' => (string) $order->get_order_number(), 'value' => $total, 'currency' => $order->get_currency() ), true, array( 'order_id' => $order->get_id() ) );
+				if ( $op && ! $m_st ) { unset( $op['meta'], $op['capi'] ); } // Meta স্ট্যাটাস-মোডে না থাকলে OrderPlaced Meta-তে নয়
+				if ( $op && empty( $op['meta'] ) && empty( $op['ga'] ) ) { $op = null; }
 				if ( $op && empty( $order->get_meta( '_hctrk_placed' ) ) ) { $op['id'] = 'orderplaced_' . $order->get_id(); $evs[] = $op; $order->update_meta_data( '_hctrk_placed', time() ); $order->save_meta_data(); }
 			}
 			if ( $ev ) {

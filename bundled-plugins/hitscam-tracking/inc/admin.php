@@ -117,6 +117,9 @@ function hctrk_tab_google( $o ) {
 	hctrk_txt( 'google[ga4_id]', $g['ga4_id'], 'GA4 Measurement ID', 'G-XXXXXXXXXX' );
 	hctrk_txt( 'google[ads_id]', $g['ads_id'], 'Google Ads ID', 'AW-123456789' );
 	hctrk_txt( 'google[ads_label]', $g['ads_label'], 'Ads Purchase Conversion Label', 'AbC-D_efG-h12', 'text', 'দিলে Purchase-এ conversion ইভেন্ট যাবে।' );
+	echo '<tr><th>Purchase কখন গণ্য হবে</th><td><select name="google[purchase_when]"><option value="status" ' . selected( $g['purchase_when'], 'status', false ) . '>অর্ডার Completed (Meta ট্যাবে বাছাই করা স্ট্যাটাস) হলে — সার্ভার-সাইড GA4 (প্রস্তাবিত)</option><option value="thankyou" ' . selected( $g['purchase_when'], 'thankyou', false ) . '>অর্ডার দেওয়ার সাথে সাথে — থ্যাংক-ইউ পেজে (আগের নিয়ম)</option></select>';
+	echo '<p class="description">"স্ট্যাটাসে গেলে" হলে GA4/GTM-এ Purchase থ্যাংক-ইউ পেজে যাবে না; অর্ডার Completed হলে GA4 Measurement Protocol দিয়ে যাবে। নিচের <b>API Secret</b> ও ওপরের <b>GA4 Measurement ID</b> দরকার (GA4 → Admin → Data streams → আপনার স্ট্রিম → Measurement Protocol API secrets)। Google Ads কনভার্সন সরাসরি পাঠানো যায় না — GA4 কে Ads-এর সাথে লিংক করে GA4-এর purchase ইভেন্ট ইমপোর্ট করুন, তাহলে সেখানেও শুধু Completed গোনা হবে। GTM-এ থ্যাংক-ইউ পেজে <code>order_placed</code> ইভেন্ট dataLayer-এ যাবে।</p></td></tr>';
+	hctrk_txt( 'google[api_secret]', $g['api_secret'], 'GA4 API Secret', '', 'password', 'শুধু সার্ভার-সাইড Purchase-এর জন্য।' );
 	echo '<tr><th>আইপি</th><td>'; hctrk_chk( 'google[anonymize]', $g['anonymize'], 'IP anonymize' ); echo '</td></tr>';
 	echo '<tr><th>ইভেন্ট</th><td>';
 	foreach ( $g['events'] as $k => $v ) { hctrk_chk( "google[events][$k]", $v, $k ); }

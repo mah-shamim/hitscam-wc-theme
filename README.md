@@ -219,3 +219,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 ## v3.6.1
 - থিম স্ক্রিনশট (Appearance → Themes) = hitscam-logo।
 - HitsCam Tracking 1.1.0: Facebook Purchase এখন (ডিফল্ট) শুধু অর্ডার "Completed" হলে Conversions API দিয়ে যায়; থ্যাংক-ইউ পেজে শুধু OrderPlaced (কাস্টম)। সেটিং: Tracking → Meta → "Purchase কখন গণ্য হবে"।
+
+## v3.6.2
+- HitsCam Tracking 1.2.0: GA4/GTM Purchase-ও শুধু Completed হলে (GA4 Measurement Protocol, সার্ভার-সাইড); থ্যাংক-ইউ পেজে order_placed। সেটিং: Tracking → Google → "Purchase কখন গণ্য হবে" + GA4 API Secret।

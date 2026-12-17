@@ -8,7 +8,7 @@ function hctrk_defaults() {
 			'events'  => array( 'pageview' => 1, 'viewcontent' => 1, 'viewcategory' => 1, 'search' => 1, 'addtocart' => 1, 'initiatecheckout' => 1, 'addpaymentinfo' => 1, 'purchase' => 1, 'orderplaced' => 1 ),
 		),
 		'google'  => array(
-			'enabled' => 0, 'ga4_id' => '', 'ads_id' => '', 'ads_label' => '', 'anonymize' => 1, 'item_id' => 'id',
+			'enabled' => 0, 'ga4_id' => '', 'ads_id' => '', 'ads_label' => '', 'anonymize' => 1, 'item_id' => 'id', 'purchase_when' => 'status', 'api_secret' => '',
 			'events'  => array( 'view_item' => 1, 'view_item_list' => 1, 'search' => 1, 'add_to_cart' => 1, 'begin_checkout' => 1, 'add_payment_info' => 1, 'purchase' => 1 ),
 		),
 		'gtm'     => array( 'enabled' => 0, 'container_id' => '', 'dl_name' => 'dataLayer', 'suppress_gtag' => 1, 'item_id' => 'id' ),
@@ -68,6 +68,7 @@ function hctrk_sanitize( $in ) {
 	$out['google'] = array(
 		'enabled' => $b( $g, 'enabled' ), 'ga4_id' => strtoupper( $t( $g, 'ga4_id' ) ), 'ads_id' => strtoupper( $t( $g, 'ads_id' ) ), 'ads_label' => $t( $g, 'ads_label' ),
 		'anonymize' => $b( $g, 'anonymize' ), 'item_id' => 'sku' === ( $g['item_id'] ?? '' ) ? 'sku' : 'id', 'events' => array(),
+		'purchase_when' => 'thankyou' === ( $g['purchase_when'] ?? '' ) ? 'thankyou' : 'status', 'api_secret' => $t( $g, 'api_secret' ),
 	);
 	foreach ( $d['google']['events'] as $k => $_ ) { $out['google']['events'][ $k ] = $b( $g['events'] ?? array(), $k ); }
 	$out['gtm'] = array( 'enabled' => $b( $x, 'enabled' ), 'container_id' => strtoupper( $t( $x, 'container_id' ) ), 'dl_name' => preg_replace( '/[^A-Za-z0-9_]/', '', $x['dl_name'] ?? 'dataLayer' ) ?: 'dataLayer', 'suppress_gtag' => $b( $x, 'suppress_gtag' ), 'item_id' => 'sku' === ( $x['item_id'] ?? '' ) ? 'sku' : 'id' );

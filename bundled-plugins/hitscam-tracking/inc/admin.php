@@ -8,6 +8,7 @@ function hctrk_tabs() {
 	return array(
 		'meta'   => 'Meta Settings',
 		'google' => 'Google Tags Settings',
+		'ads'    => 'অন্যান্য Ads (TikTok / Pinterest / Webhook)',
 		'gtm'    => 'GTM Tag Settings',
 		'hooks'  => 'Filter & Hook List',
 		'logs'   => 'Logs',
@@ -23,7 +24,7 @@ add_action( 'admin_post_hctrk_save', function () {
 	check_admin_referer( 'hctrk_save' );
 	if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'অনুমতি নেই' ); }
 	$group = sanitize_key( $_POST['group'] ?? '' );
-	if ( in_array( $group, array( 'meta', 'google', 'gtm', 'general' ), true ) ) {
+	if ( in_array( $group, array( 'meta', 'google', 'gtm', 'general', 'ads' ), true ) ) {
 		$cur           = array_replace_recursive( hctrk_defaults(), (array) get_option( 'hctrk', array() ) );
 		$cur[ $group ] = wp_unslash( $_POST[ $group ] ?? array() );
 		update_option( 'hctrk', hctrk_sanitize( $cur ) );
@@ -107,6 +108,28 @@ function hctrk_tab_meta( $o ) {
 		submit_button( 'CAPI টেস্ট ইভেন্ট পাঠান', 'secondary' );
 		echo '<p class="description">ফলাফল Logs ট্যাবে দেখুন (লগিং চালু থাকতে হবে)।</p></form>';
 	}
+}
+
+
+function hctrk_tab_ads( $o ) {
+	$a = $o['ads'];
+	hctrk_form_open( 'ads', 'ads' );
+	echo '<h2>অন্যান্য সোশ্যাল / অ্যাড প্ল্যাটফর্ম — সার্ভার-সাইড Purchase</h2><p class="description" style="max-width:820px">এখানকার সবকিছুতে Purchase শুধু অর্ডার <b>' . esc_html( wc_get_order_status_name( hctrk_opt( 'meta', 'purchase_status' ) ) ) . '</b> হলে যায় (স্ট্যাটাস Meta ট্যাবে বদলানো যায়)। ক্যান্সেল বা রিসিভ-না-করা অর্ডার কখনো যায় না। প্রতিটি অর্ডারে একবারই যায়। ক্লিক-আইডি (ttclid, epik ইত্যাদি) অর্ডারের সময়ই সেভ হয়।</p><table class="form-table">';
+	echo '<tr><th colspan="2"><h3>TikTok (Events API)</h3></th></tr><tr><th>চালু</th><td>'; hctrk_chk( 'ads[tiktok][enabled]', $a['tiktok']['enabled'], 'TikTok-এ CompletePayment পাঠান' ); echo '</td></tr>';
+	hctrk_txt( 'ads[tiktok][pixel_id]', $a['tiktok']['pixel_id'], 'Pixel Code', 'C1ABCDEF…' );
+	hctrk_txt( 'ads[tiktok][token]', $a['tiktok']['token'], 'Access Token', '', 'password', 'TikTok Events Manager → Web Events → Settings → Generate Access Token।' );
+	hctrk_txt( 'ads[tiktok][test_code]', $a['tiktok']['test_code'], 'Test Event Code', 'TEST123', 'text', 'টেস্টের সময় দিন; লাইভে খালি।' );
+	echo '<tr><th colspan="2"><h3>Pinterest (Conversions API)</h3></th></tr><tr><th>চালু</th><td>'; hctrk_chk( 'ads[pinterest][enabled]', $a['pinterest']['enabled'], 'Pinterest-এ checkout ইভেন্ট পাঠান' ); echo '</td></tr>';
+	hctrk_txt( 'ads[pinterest][account_id]', $a['pinterest']['account_id'], 'Ad Account ID', '549755885175' );
+	hctrk_txt( 'ads[pinterest][token]', $a['pinterest']['token'], 'Access Token', '', 'password', 'Pinterest Business → Conversions → API access token (conversions:write)।' );
+	echo '<tr><th>টেস্ট মোড</th><td>'; hctrk_chk( 'ads[pinterest][test]', $a['pinterest']['test'], 'টেস্ট এন্ডপয়েন্টে পাঠান (লাইভে বন্ধ রাখুন)' ); echo '</td></tr>';
+	echo '<tr><th colspan="2"><h3>ওয়েবহুক (যেকোনো প্ল্যাটফর্ম: Snapchat, X, LinkedIn, Server-side GTM, Zapier/Make…)</h3></th></tr><tr><th>চালু</th><td>'; hctrk_chk( 'ads[webhook][enabled]', $a['webhook']['enabled'], 'অর্ডার কমপ্লিট হলে এই URL-এ JSON POST করুন' ); echo '</td></tr>';
+	hctrk_txt( 'ads[webhook][url]', $a['webhook']['url'], 'Webhook URL', 'https://example.com/hook', 'url', 'Server-side GTM, Zapier, Make, n8n বা নিজের এন্ডপয়েন্ট। পেলোডে অর্ডার, আইটেম, হ্যাশ করা ইমেইল/ফোন এবং ক্লিক-আইডি থাকে।' );
+	hctrk_txt( 'ads[webhook][secret]', $a['webhook']['secret'], 'Secret (সিগনেচার)', '', 'password', 'দিলে <code>X-HitsCam-Signature</code> হেডারে body-র HMAC-SHA256 যায়।' );
+	hctrk_txt( 'ads[webhook][event]', $a['webhook']['event'], 'ইভেন্টের নাম', 'order_completed' );
+	echo '</table>';
+	submit_button( 'সেভ করুন' );
+	echo '<p class="description" style="max-width:820px">ডেভেলপারদের জন্য: <code>do_action( \'hitscam_tracking_order_completed\', $order, $ctx )</code> — অর্ডার নির্ধারিত স্ট্যাটাসে গেলে একবার চলে; নিজের যেকোনো প্ল্যাটফর্ম এখানে জুড়তে পারবেন।</p></form>';
 }
 
 function hctrk_tab_google( $o ) {

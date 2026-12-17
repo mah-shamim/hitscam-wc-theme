@@ -11,6 +11,11 @@ function hctrk_defaults() {
 			'enabled' => 0, 'ga4_id' => '', 'ads_id' => '', 'ads_label' => '', 'anonymize' => 1, 'item_id' => 'id', 'purchase_when' => 'status', 'api_secret' => '',
 			'events'  => array( 'view_item' => 1, 'view_item_list' => 1, 'search' => 1, 'add_to_cart' => 1, 'begin_checkout' => 1, 'add_payment_info' => 1, 'purchase' => 1 ),
 		),
+		'ads'     => array(
+			'tiktok'    => array( 'enabled' => 0, 'pixel_id' => '', 'token' => '', 'test_code' => '' ),
+			'pinterest' => array( 'enabled' => 0, 'account_id' => '', 'token' => '', 'test' => 0 ),
+			'webhook'   => array( 'enabled' => 0, 'url' => '', 'secret' => '', 'event' => 'order_completed' ),
+		),
 		'gtm'     => array( 'enabled' => 0, 'container_id' => '', 'dl_name' => 'dataLayer', 'suppress_gtag' => 1, 'item_id' => 'id' ),
 		'general' => array( 'exclude_roles' => array( 'administrator' ), 'require_consent' => 0, 'consent_cookie' => 'hc_consent', 'consent_mode' => 0, 'purchase_once' => 1, 'logging' => 1, 'log_ok' => 0 ),
 	);
@@ -72,6 +77,12 @@ function hctrk_sanitize( $in ) {
 	);
 	foreach ( $d['google']['events'] as $k => $_ ) { $out['google']['events'][ $k ] = $b( $g['events'] ?? array(), $k ); }
 	$out['gtm'] = array( 'enabled' => $b( $x, 'enabled' ), 'container_id' => strtoupper( $t( $x, 'container_id' ) ), 'dl_name' => preg_replace( '/[^A-Za-z0-9_]/', '', $x['dl_name'] ?? 'dataLayer' ) ?: 'dataLayer', 'suppress_gtag' => $b( $x, 'suppress_gtag' ), 'item_id' => 'sku' === ( $x['item_id'] ?? '' ) ? 'sku' : 'id' );
+	$ad = $in['ads'] ?? array();
+	$out['ads'] = array(
+		'tiktok'    => array( 'enabled' => $b( $ad['tiktok'] ?? array(), 'enabled' ), 'pixel_id' => $t( $ad['tiktok'] ?? array(), 'pixel_id' ), 'token' => $t( $ad['tiktok'] ?? array(), 'token' ), 'test_code' => $t( $ad['tiktok'] ?? array(), 'test_code' ) ),
+		'pinterest' => array( 'enabled' => $b( $ad['pinterest'] ?? array(), 'enabled' ), 'account_id' => preg_replace( '/\D/', '', $ad['pinterest']['account_id'] ?? '' ), 'token' => $t( $ad['pinterest'] ?? array(), 'token' ), 'test' => $b( $ad['pinterest'] ?? array(), 'test' ) ),
+		'webhook'   => array( 'enabled' => $b( $ad['webhook'] ?? array(), 'enabled' ), 'url' => esc_url_raw( $ad['webhook']['url'] ?? '' ), 'secret' => $t( $ad['webhook'] ?? array(), 'secret' ), 'event' => preg_replace( '/[^A-Za-z0-9_\-]/', '', $ad['webhook']['event'] ?? 'order_completed' ) ?: 'order_completed' ),
+	);
 	$out['general'] = array(
 		'exclude_roles' => array_map( 'sanitize_key', (array) ( $n['exclude_roles'] ?? array() ) ), 'require_consent' => $b( $n, 'require_consent' ),
 		'consent_cookie' => preg_replace( '/[^A-Za-z0-9_\-]/', '', $n['consent_cookie'] ?? 'hc_consent' ) ?: 'hc_consent', 'consent_mode' => $b( $n, 'consent_mode' ),

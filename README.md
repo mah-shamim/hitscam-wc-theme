@@ -222,3 +222,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## v3.6.2
 - HitsCam Tracking 1.2.0: GA4/GTM Purchase-ও শুধু Completed হলে (GA4 Measurement Protocol, সার্ভার-সাইড); থ্যাংক-ইউ পেজে order_placed। সেটিং: Tracking → Google → "Purchase কখন গণ্য হবে" + GA4 API Secret।
+
+## v3.6.3
+- HitsCam Tracking 1.3.0: যেকোনো প্ল্যাটফর্মে সার্ভার-সাইড Purchase শুধু Completed হলে — TikTok Events API, Pinterest Conversions API, জেনেরিক ওয়েবহুক (Snapchat/X/LinkedIn/server-side GTM/Zapier…) ও হুক `hitscam_tracking_order_completed`। ক্লিক-আইডি (ttclid, epik, ScCid…) কুকিতে রেখে অর্ডারে সেভ।

@@ -17,13 +17,28 @@ function hctrk_ga_session_id() {
 	return '';
 }
 
+/** বিজ্ঞাপনের ক্লিক-আইডি: ল্যান্ডিং URL থেকে কুকিতে রাখি (৯০ দিন), চেকআউটে পড়ি */
+add_action( 'init', function () {
+	if ( is_admin() || headers_sent() ) { return; }
+	$keys = array( 'ttclid', 'epik', 'ScCid', 'twclid', 'li_fat_id' ); $got = array();
+	foreach ( $keys as $k ) { if ( ! empty( $_GET[ $k ] ) ) { $got[ $k ] = sanitize_text_field( wp_unslash( $_GET[ $k ] ) ); } } // phpcs:ignore WordPress.Security.NonceVerification
+	if ( $got ) { setcookie( 'hctrk_clk', wp_json_encode( array_merge( hctrk_click_ids(), $got ) ), time() + 90 * DAY_IN_SECONDS, COOKIEPATH ?: '/', COOKIE_DOMAIN, is_ssl(), false ); }
+} );
+function hctrk_click_ids() {
+	$c = json_decode( sanitize_text_field( wp_unslash( $_COOKIE['hctrk_clk'] ?? '' ) ), true );
+	$o = array();
+	foreach ( (array) $c as $k => $v ) { if ( is_string( $v ) && preg_match( '/^[A-Za-z0-9_\-\.]{4,200}$/', $v ) ) { $o[ sanitize_key( $k ) === 'sccid' ? 'ScCid' : $k ] = $v; } }
+	foreach ( array( '_ttp' => 'ttp', '_epik' => 'epik', '_scid' => 'scid' ) as $ck => $k ) { if ( empty( $o[ $k ] ) && ! empty( $_COOKIE[ $ck ] ) ) { $o[ $k ] = sanitize_text_field( wp_unslash( $_COOKIE[ $ck ] ) ); } }
+	return $o;
+}
+
 /** অর্ডার দেওয়ার মুহূর্তে ব্রাউজারের ম্যাচিং ডেটা সেভ */
 add_action( 'woocommerce_checkout_order_processed', function ( $order_id ) {
 	$o = wc_get_order( $order_id ); if ( ! $o ) { return; }
 	$ud = hctrk_capi_user_data( 0 );
 	$o->update_meta_data( '_hctrk_ud', array(
 		'fbp' => $ud['fbp'] ?? '', 'fbc' => $ud['fbc'] ?? '', 'ip' => $ud['client_ip_address'] ?? '', 'ua' => $ud['client_user_agent'] ?? '',
-		'ga_cid' => hctrk_ga_client_id(), 'ga_sid' => hctrk_ga_session_id(),
+		'clk' => hctrk_click_ids(), 'ga_cid' => hctrk_ga_client_id(), 'ga_sid' => hctrk_ga_session_id(),
 		'skip' => hctrk_skip() ? 1 : 0, 'consent' => hctrk_has_consent() ? 1 : 0, 'url' => ( is_ssl() ? 'https://' : 'http://' ) . ( $_SERVER['HTTP_HOST'] ?? '' ) . ( $_SERVER['REQUEST_URI'] ?? '' ),
 	) );
 	$o->save_meta_data();

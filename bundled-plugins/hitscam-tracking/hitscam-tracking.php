@@ -2,7 +2,7 @@
 /**
  * Plugin Name: HitsCam Tracking (Meta Pixel + CAPI / GA4 / GTM)
  * Description: WooCommerce ইভেন্ট ট্র্যাকিং — Meta Pixel + Conversions API (ডিডুপ্লিকেশন সহ), Google Tag (GA4/Ads), GTM dataLayer; কনসেন্ট, রোল-এক্সক্লুশন, হুক লিস্ট ও লগ ট্যাব।
- * Version: 1.3.0
+ * Version: 1.4.0
  * Author: HitsCam
  * License: GPL-2.0-or-later
  * Text Domain: hitscam-tracking
@@ -12,7 +12,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'HCTRK_VERSION', '1.3.0' );
+define( 'HCTRK_VERSION', '1.4.0' );
 define( 'HCTRK_DIR', __DIR__ );
 define( 'HCTRK_URL', plugin_dir_url( __FILE__ ) );
 

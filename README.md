@@ -225,3 +225,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## v3.6.3
 - HitsCam Tracking 1.3.0: যেকোনো প্ল্যাটফর্মে সার্ভার-সাইড Purchase শুধু Completed হলে — TikTok Events API, Pinterest Conversions API, জেনেরিক ওয়েবহুক (Snapchat/X/LinkedIn/server-side GTM/Zapier…) ও হুক `hitscam_tracking_order_completed`। ক্লিক-আইডি (ttclid, epik, ScCid…) কুকিতে রেখে অর্ডারে সেভ।
+
+## v3.6.4
+- HitsCam Tracking 1.4.0: সোর্স-ভিত্তিক রাউটিং — Purchase/order_completed শুধু যে বিজ্ঞাপন-প্ল্যাটফর্ম থেকে অর্ডার এসেছে (সর্বশেষ ক্লিক-আইডি/utm) সেখানেই যায়; অন্য প্ল্যাটফর্মে নয়। সেটিং: Tracking → অন্যান্য Ads → রাউটিং।

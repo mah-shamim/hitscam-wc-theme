@@ -12,6 +12,7 @@ function hctrk_defaults() {
 			'events'  => array( 'view_item' => 1, 'view_item_list' => 1, 'search' => 1, 'add_to_cart' => 1, 'begin_checkout' => 1, 'add_payment_info' => 1, 'purchase' => 1 ),
 		),
 		'ads'     => array(
+			'routing' => 'source', 'unattributed' => 'none',
 			'tiktok'    => array( 'enabled' => 0, 'pixel_id' => '', 'token' => '', 'test_code' => '' ),
 			'pinterest' => array( 'enabled' => 0, 'account_id' => '', 'token' => '', 'test' => 0 ),
 			'webhook'   => array( 'enabled' => 0, 'url' => '', 'secret' => '', 'event' => 'order_completed' ),
@@ -79,6 +80,7 @@ function hctrk_sanitize( $in ) {
 	$out['gtm'] = array( 'enabled' => $b( $x, 'enabled' ), 'container_id' => strtoupper( $t( $x, 'container_id' ) ), 'dl_name' => preg_replace( '/[^A-Za-z0-9_]/', '', $x['dl_name'] ?? 'dataLayer' ) ?: 'dataLayer', 'suppress_gtag' => $b( $x, 'suppress_gtag' ), 'item_id' => 'sku' === ( $x['item_id'] ?? '' ) ? 'sku' : 'id' );
 	$ad = $in['ads'] ?? array();
 	$out['ads'] = array(
+		'routing' => 'all' === ( $ad['routing'] ?? '' ) ? 'all' : 'source', 'unattributed' => 'all' === ( $ad['unattributed'] ?? '' ) ? 'all' : 'none',
 		'tiktok'    => array( 'enabled' => $b( $ad['tiktok'] ?? array(), 'enabled' ), 'pixel_id' => $t( $ad['tiktok'] ?? array(), 'pixel_id' ), 'token' => $t( $ad['tiktok'] ?? array(), 'token' ), 'test_code' => $t( $ad['tiktok'] ?? array(), 'test_code' ) ),
 		'pinterest' => array( 'enabled' => $b( $ad['pinterest'] ?? array(), 'enabled' ), 'account_id' => preg_replace( '/\D/', '', $ad['pinterest']['account_id'] ?? '' ), 'token' => $t( $ad['pinterest'] ?? array(), 'token' ), 'test' => $b( $ad['pinterest'] ?? array(), 'test' ) ),
 		'webhook'   => array( 'enabled' => $b( $ad['webhook'] ?? array(), 'enabled' ), 'url' => esc_url_raw( $ad['webhook']['url'] ?? '' ), 'secret' => $t( $ad['webhook'] ?? array(), 'secret' ), 'event' => preg_replace( '/[^A-Za-z0-9_\-]/', '', $ad['webhook']['event'] ?? 'order_completed' ) ?: 'order_completed' ),

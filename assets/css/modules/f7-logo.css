@@ -1,0 +1,4 @@
+/* f7 — ডিফল্ট লোগো (hitscam-logo) */
+.brand-logo{height:54px;width:auto;max-width:100%;border-radius:8px;background:#fff;display:block}
+.site-footer .brand-logo{height:76px;padding:4px 8px}
+@media(max-width:575.98px){.brand-logo{height:44px}}

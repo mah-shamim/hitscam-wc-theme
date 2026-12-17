@@ -130,6 +130,7 @@ add_action( 'wp_ajax_hc_ol_save', function () {
 		$old = $o->get_total(); $oadv = (float) $o->get_meta( '_hc_advance' );
 		$adv = isset( $_POST['adv'] ) && '' !== $_POST['adv'] ? (float) wc_format_decimal( wp_unslash( $_POST['adv'] ) ) : $oadv; // phpcs:ignore
 		if ( $adv < 0 || $adv > (float) $raw ) { wp_send_json_error( 'অগ্রিম টোটালের চেয়ে বেশি বা ঋণাত্মক হতে পারে না' ); }
+		$o->update_meta_data( '_hc_adj', (float) $raw - ( (float) $old - (float) $o->get_meta( '_hc_adj' ) ) ); // আইটেম বদলালেও এই ম্যানুয়াল পার্থক্য থাকে
 		$o->set_total( $raw );
 		$o->update_meta_data( '_hc_advance', $adv );
 		$o->update_meta_data( '_hc_due', max( 0, (float) $raw - $adv ) );

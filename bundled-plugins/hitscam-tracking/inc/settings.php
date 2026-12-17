@@ -4,8 +4,8 @@ defined( 'ABSPATH' ) || exit;
 function hctrk_defaults() {
 	return array(
 		'meta'    => array(
-			'enabled' => 0, 'pixel_id' => '', 'capi' => 0, 'token' => '', 'test_code' => '', 'adv_match' => 1, 'content_id' => 'id',
-			'events'  => array( 'pageview' => 1, 'viewcontent' => 1, 'viewcategory' => 1, 'search' => 1, 'addtocart' => 1, 'initiatecheckout' => 1, 'addpaymentinfo' => 1, 'purchase' => 1 ),
+			'enabled' => 0, 'pixel_id' => '', 'capi' => 0, 'token' => '', 'test_code' => '', 'adv_match' => 1, 'content_id' => 'id', 'purchase_when' => 'status', 'purchase_status' => 'completed',
+			'events'  => array( 'pageview' => 1, 'viewcontent' => 1, 'viewcategory' => 1, 'search' => 1, 'addtocart' => 1, 'initiatecheckout' => 1, 'addpaymentinfo' => 1, 'purchase' => 1, 'orderplaced' => 1 ),
 		),
 		'google'  => array(
 			'enabled' => 0, 'ga4_id' => '', 'ads_id' => '', 'ads_label' => '', 'anonymize' => 1, 'item_id' => 'id',
@@ -62,6 +62,7 @@ function hctrk_sanitize( $in ) {
 	$out['meta'] = array(
 		'enabled' => $b( $m, 'enabled' ), 'pixel_id' => preg_replace( '/[^0-9,]/', '', $m['pixel_id'] ?? '' ), 'capi' => $b( $m, 'capi' ), 'token' => $t( $m, 'token' ),
 		'test_code' => $t( $m, 'test_code' ), 'adv_match' => $b( $m, 'adv_match' ), 'content_id' => 'sku' === ( $m['content_id'] ?? '' ) ? 'sku' : 'id', 'events' => array(),
+		'purchase_when' => 'thankyou' === ( $m['purchase_when'] ?? '' ) ? 'thankyou' : 'status', 'purchase_status' => sanitize_key( $m['purchase_status'] ?? 'completed' ) ?: 'completed',
 	);
 	foreach ( $d['meta']['events'] as $k => $_ ) { $out['meta']['events'][ $k ] = $b( $m['events'] ?? array(), $k ); }
 	$out['google'] = array(

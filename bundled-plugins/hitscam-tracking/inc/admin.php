@@ -91,8 +91,12 @@ function hctrk_tab_meta( $o ) {
 	hctrk_txt( 'meta[test_code]', $m['test_code'], 'Test Event Code', 'TEST12345', 'text', 'টেস্টিংয়ের সময় দিন; লাইভে খালি রাখুন।' );
 	echo '<tr><th>Advanced Matching</th><td>'; hctrk_chk( 'meta[adv_match]', $m['adv_match'], 'লগইন/অর্ডার ডেটা (ইমেইল, ফোন, নাম) হ্যাশ করে ম্যাচিংয়ে ব্যবহার' ); echo '</td></tr>';
 	echo '<tr><th>Content ID</th><td><select name="meta[content_id]"><option value="id" ' . selected( $m['content_id'], 'id', false ) . '>Product ID</option><option value="sku" ' . selected( $m['content_id'], 'sku', false ) . '>SKU (খালি হলে ID)</option></select><p class="description">ক্যাটালগ ফিডের id-র সাথে মিলতে হবে।</p></td></tr>';
+	$sts = wc_get_order_statuses(); $cur = 'wc-' . $m['purchase_status'];
+	echo '<tr><th>Purchase কখন গণ্য হবে</th><td><select name="meta[purchase_when]"><option value="status" ' . selected( $m['purchase_when'], 'status', false ) . '>অর্ডার নির্দিষ্ট স্ট্যাটাসে গেলে (সার্ভার-সাইড, প্রস্তাবিত)</option><option value="thankyou" ' . selected( $m['purchase_when'], 'thankyou', false ) . '>অর্ডার দেওয়ার সাথে সাথে — থ্যাংক-ইউ পেজে (আগের নিয়ম)</option></select> ';
+	echo '<select name="meta[purchase_status]">'; foreach ( $sts as $k => $l ) { echo '<option value="' . esc_attr( substr( $k, 3 ) ) . '" ' . selected( $cur, $k, false ) . '>' . esc_html( $l ) . '</option>'; } echo '</select>';
+	echo '<p class="description">"স্ট্যাটাসে গেলে" বেছে নিলে Facebook-এ Purchase শুধু অর্ডার ওই স্ট্যাটাসে (যেমন Completed) পৌঁছালে Conversions API দিয়ে যায়। কনফার্মের সময় বাতিল বা রিসিভ না করা অর্ডার আর Purchase হিসেবে গোনা হবে না; থ্যাংক-ইউ পেজে তখন শুধু "OrderPlaced" কাস্টম ইভেন্ট যায়। <b>এর জন্য ওপরে Conversions API চালু ও Access Token দেওয়া থাকতে হবে।</b> (Google/GTM-এর Purchase আগের মতো থ্যাংক-ইউ পেজেই থাকে।)</p></td></tr>';
 	echo '<tr><th>ইভেন্ট</th><td>';
-	$lbl = array( 'pageview' => 'PageView', 'viewcontent' => 'ViewContent', 'viewcategory' => 'ViewCategory (কাস্টম)', 'search' => 'Search', 'addtocart' => 'AddToCart', 'initiatecheckout' => 'InitiateCheckout', 'addpaymentinfo' => 'AddPaymentInfo', 'purchase' => 'Purchase' );
+	$lbl = array( 'pageview' => 'PageView', 'viewcontent' => 'ViewContent', 'viewcategory' => 'ViewCategory (কাস্টম)', 'search' => 'Search', 'addtocart' => 'AddToCart', 'initiatecheckout' => 'InitiateCheckout', 'addpaymentinfo' => 'AddPaymentInfo', 'purchase' => 'Purchase', 'orderplaced' => 'OrderPlaced (কাস্টম — অর্ডার দিলেই, Purchase নয়)' );
 	foreach ( $lbl as $k => $l ) { hctrk_chk( "meta[events][$k]", $m['events'][ $k ] ?? 0, $l ); }
 	echo '</td></tr></table>';
 	submit_button( 'সেভ করুন' );

@@ -215,3 +215,7 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 ## v3.6.0
 - ডিফল্ট লোগো ও ডিফল্ট পণ্য ছবি = hitscam-logo (হেডার/ফুটার/PWA আইকন/WooCommerce প্লেসহোল্ডার); কাস্টমাইজারে লোগো দিলে সেটাই চলে।
 - অর্ডার এডিটে আইটেম বদলানো সব স্ট্যাটাসে (সেটিংস → সাধারণ); অগ্রিম ঠিক থাকে, বাকি নিজে হিসাব হয়; অর্ডার-লিস্টে হাতে বদলানো টোটালের পার্থক্য (_hc_adj) পুনর্হিসাবেও থাকে।
+
+## v3.6.1
+- থিম স্ক্রিনশট (Appearance → Themes) = hitscam-logo।
+- HitsCam Tracking 1.1.0: Facebook Purchase এখন (ডিফল্ট) শুধু অর্ডার "Completed" হলে Conversions API দিয়ে যায়; থ্যাংক-ইউ পেজে শুধু OrderPlaced (কাস্টম)। সেটিং: Tracking → Meta → "Purchase কখন গণ্য হবে"।

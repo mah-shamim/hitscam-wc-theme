@@ -93,6 +93,9 @@ add_action( 'admin_init', function () {
 		$keep = array();
 		$h = preg_replace_callback( '#<(textarea|script|style)\b[^>]*>.*?</\1>#is', function ( $m ) use ( &$keep ) { $keep[] = $m[0]; return '<!--hckeep' . ( count( $keep ) - 1 ) . '-->'; }, $h );
 		$h = hitscam_lang_html( $h, $d );
+		$h = preg_replace_callback( '/<input\b[^>]*\btype=["\'](?:submit|button|reset)["\'][^>]*>/i', function ( $m ) use ( $d ) {
+			return preg_replace_callback( '/\bvalue="([^"]*)"/u', fn( $v ) => 'value="' . esc_attr( $d[ html_entity_decode( trim( $v[1] ), ENT_QUOTES ) ] ?? html_entity_decode( $v[1], ENT_QUOTES ) ) . '"', $m[0] );
+		}, $h );
 		return preg_replace_callback( '/<!--hckeep(\d+)-->/', fn( $m ) => $keep[ (int) $m[1] ], $h );
 	} );
 }, 0 );
@@ -105,7 +108,7 @@ add_action( 'admin_head', function () {
 	// JS দিয়ে পরে যোগ হওয়া অংশ (মডাল, বাটন) অনুবাদ — ইনপুট/textarea/script বাদ
 	echo '<script>(function(){var D=' . wp_json_encode( (object) $d ) . ',B=/[\u0980-\u09FF]/,A=["title","placeholder","aria-label","alt"],busy=false;
 function t(s){var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);return m&&m[2]&&D[m[2]]!=null?m[1]+D[m[2]]+m[3]:s}
-function w(n){if(n.nodeType===3){if(B.test(n.nodeValue)){var p=n.parentNode&&n.parentNode.nodeName;if(/^(SCRIPT|STYLE|TEXTAREA)$/.test(p))return;var v=t(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}}else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName)){A.forEach(function(a){var v=n.getAttribute(a);if(v&&B.test(v)){var r=t(v);if(r!==v)n.setAttribute(a,r)}});for(var c=n.firstChild;c;c=c.nextSibling)w(c)}}
+function w(n){if(n.nodeType===3){if(B.test(n.nodeValue)){var p=n.parentNode&&n.parentNode.nodeName;if(/^(SCRIPT|STYLE|TEXTAREA)$/.test(p))return;var v=t(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}}else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName)){if(n.nodeName==="INPUT"&&/^(submit|button|reset)$/.test(n.type)&&B.test(n.value)){var iv=t(n.value);if(iv!==n.value)n.value=iv}A.forEach(function(a){var v=n.getAttribute(a);if(v&&B.test(v)){var r=t(v);if(r!==v)n.setAttribute(a,r)}});for(var c=n.firstChild;c;c=c.nextSibling)w(c)}}
 function run(r){if(busy)return;busy=true;try{w(r)}finally{busy=false}}
 document.addEventListener("DOMContentLoaded",function(){run(document.body);new MutationObserver(function(ms){if(busy)return;ms.forEach(function(m){m.addedNodes.forEach(run)})}).observe(document.body,{childList:true,subtree:true})});})();</script>' . "\n"; // phpcs:ignore
 } );

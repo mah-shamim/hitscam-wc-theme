@@ -240,3 +240,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 ## 3.6.7
 - **অনুবাদ:** অ্যাডমিন স্ক্রিনও এখন অনুবাদ হয় (HitsCam পেজ ও অর্ডার লিস্ট; ভাষা = ভাষা সেটিংসের ডিফল্ট/কুকি)। textarea/script অক্ষত থাকে। ~২০০ নতুন স্ট্রিং যোগ।
 - **HitsCam SEO 1.0.2:** PageSpeed "Permission denied" এররে স্পষ্ট সমাধান-বার্তা (PageSpeed Insights API Enable + API key, referrer restriction ছাড়া)।
+
+## 3.6.8
+- অ্যাডমিনে সাবমিট/বাটনের লেখা (সেভ করুন, বিশ্লেষণ…) এখন অনুবাদ হয়।

@@ -8,8 +8,11 @@ function hctrk_tabs() {
 	return array(
 		'meta'   => 'Meta Settings',
 		'google' => 'Google Tags Settings',
-		'ads'    => 'অন্যান্য Ads (TikTok / Pinterest / Webhook)',
+		'tiktok'    => 'TikTok',
+		'pinterest' => 'Pinterest',
+		'webhook'   => 'Webhook (Snapchat / X / অন্যান্য)',
 		'gtm'    => 'GTM Tag Settings',
+		'settings' => 'Settings',
 		'hooks'  => 'Filter & Hook List',
 		'logs'   => 'Logs',
 		'help'   => 'HELP',
@@ -25,8 +28,13 @@ add_action( 'admin_post_hctrk_save', function () {
 	if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'অনুমতি নেই' ); }
 	$group = sanitize_key( $_POST['group'] ?? '' );
 	if ( in_array( $group, array( 'meta', 'google', 'gtm', 'general', 'ads' ), true ) ) {
-		$cur           = array_replace_recursive( hctrk_defaults(), (array) get_option( 'hctrk', array() ) );
-		$cur[ $group ] = wp_unslash( $_POST[ $group ] ?? array() );
+		$cur = array_replace_recursive( hctrk_defaults(), hctrk_raw() );
+		$sub = sanitize_key( $_POST['sub'] ?? '' );
+		if ( 'ads' === $group && in_array( $sub, array( 'tiktok', 'pinterest', 'webhook' ), true ) ) {
+			$cur['ads'][ $sub ] = wp_unslash( $_POST['ads'][ $sub ] ?? array() ); // শুধু এই প্ল্যাটফর্ম বদলায়
+		} else {
+			$cur[ $group ] = wp_unslash( $_POST[ $group ] ?? array() );
+		}
 		update_option( 'hctrk', hctrk_sanitize( $cur ) );
 	}
 	wp_safe_redirect( add_query_arg( array( 'page' => 'hitscam-tracking', 'tab' => sanitize_key( $_POST['tab'] ?? 'meta' ), 'saved' => 1 ), admin_url( 'admin.php' ) ) );
@@ -57,8 +65,8 @@ function hctrk_chk( $name, $val, $label ) {
 function hctrk_txt( $name, $val, $label, $ph = '', $type = 'text', $desc = '' ) {
 	printf( '<tr><th scope="row"><label>%s</label></th><td><input type="%s" class="regular-text" name="%s" value="%s" placeholder="%s" autocomplete="off">%s</td></tr>', esc_html( $label ), esc_attr( $type ), esc_attr( $name ), esc_attr( $val ), esc_attr( $ph ), $desc ? '<p class="description">' . wp_kses_post( $desc ) . '</p>' : '' );
 }
-function hctrk_form_open( $group, $tab ) {
-	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="hctrk_save"><input type="hidden" name="group" value="' . esc_attr( $group ) . '"><input type="hidden" name="tab" value="' . esc_attr( $tab ) . '">';
+function hctrk_form_open( $group, $tab, $sub = '' ) {
+	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="hctrk_save"><input type="hidden" name="group" value="' . esc_attr( $group ) . '"><input type="hidden" name="sub" value="' . esc_attr( $sub ) . '"><input type="hidden" name="tab" value="' . esc_attr( $tab ) . '">';
 	wp_nonce_field( 'hctrk_save' );
 }
 
@@ -92,9 +100,8 @@ function hctrk_tab_meta( $o ) {
 	hctrk_txt( 'meta[test_code]', $m['test_code'], 'Test Event Code', 'TEST12345', 'text', 'টেস্টিংয়ের সময় দিন; লাইভে খালি রাখুন।' );
 	echo '<tr><th>Advanced Matching</th><td>'; hctrk_chk( 'meta[adv_match]', $m['adv_match'], 'লগইন/অর্ডার ডেটা (ইমেইল, ফোন, নাম) হ্যাশ করে ম্যাচিংয়ে ব্যবহার' ); echo '</td></tr>';
 	echo '<tr><th>Content ID</th><td><select name="meta[content_id]"><option value="id" ' . selected( $m['content_id'], 'id', false ) . '>Product ID</option><option value="sku" ' . selected( $m['content_id'], 'sku', false ) . '>SKU (খালি হলে ID)</option></select><p class="description">ক্যাটালগ ফিডের id-র সাথে মিলতে হবে।</p></td></tr>';
-	$sts = wc_get_order_statuses(); $cur = 'wc-' . $m['purchase_status'];
 	echo '<tr><th>Purchase কখন গণ্য হবে</th><td><select name="meta[purchase_when]"><option value="status" ' . selected( $m['purchase_when'], 'status', false ) . '>অর্ডার নির্দিষ্ট স্ট্যাটাসে গেলে (সার্ভার-সাইড, প্রস্তাবিত)</option><option value="thankyou" ' . selected( $m['purchase_when'], 'thankyou', false ) . '>অর্ডার দেওয়ার সাথে সাথে — থ্যাংক-ইউ পেজে (আগের নিয়ম)</option></select> ';
-	echo '<select name="meta[purchase_status]">'; foreach ( $sts as $k => $l ) { echo '<option value="' . esc_attr( substr( $k, 3 ) ) . '" ' . selected( $cur, $k, false ) . '>' . esc_html( $l ) . '</option>'; } echo '</select>';
+	echo ' <a href="' . esc_url( add_query_arg( array( 'page' => 'hitscam-tracking', 'tab' => 'settings' ), admin_url( 'admin.php' ) ) ) . '">স্ট্যাটাস বাছুন → Settings ট্যাব</a>';
 	echo '<p class="description">"স্ট্যাটাসে গেলে" বেছে নিলে Facebook-এ Purchase শুধু অর্ডার ওই স্ট্যাটাসে (যেমন Completed) পৌঁছালে Conversions API দিয়ে যায়। কনফার্মের সময় বাতিল বা রিসিভ না করা অর্ডার আর Purchase হিসেবে গোনা হবে না; থ্যাংক-ইউ পেজে তখন শুধু "OrderPlaced" কাস্টম ইভেন্ট যায়। <b>এর জন্য ওপরে Conversions API চালু ও Access Token দেওয়া থাকতে হবে।</b> (Google/GTM-এর Purchase আগের মতো থ্যাংক-ইউ পেজেই থাকে।)</p></td></tr>';
 	echo '<tr><th>ইভেন্ট</th><td>';
 	$lbl = array( 'pageview' => 'PageView', 'viewcontent' => 'ViewContent', 'viewcategory' => 'ViewCategory (কাস্টম)', 'search' => 'Search', 'addtocart' => 'AddToCart', 'initiatecheckout' => 'InitiateCheckout', 'addpaymentinfo' => 'AddPaymentInfo', 'purchase' => 'Purchase', 'orderplaced' => 'OrderPlaced (কাস্টম — অর্ডার দিলেই, Purchase নয়)' );
@@ -111,28 +118,70 @@ function hctrk_tab_meta( $o ) {
 }
 
 
-function hctrk_tab_ads( $o ) {
-	$a = $o['ads'];
-	hctrk_form_open( 'ads', 'ads' );
-	echo '<h2>অন্যান্য সোশ্যাল / অ্যাড প্ল্যাটফর্ম — সার্ভার-সাইড Purchase</h2><p class="description" style="max-width:820px">এখানকার সবকিছুতে Purchase শুধু অর্ডার <b>' . esc_html( wc_get_order_status_name( hctrk_opt( 'meta', 'purchase_status' ) ) ) . '</b> হলে যায় (স্ট্যাটাস Meta ট্যাবে বদলানো যায়)। ক্যান্সেল বা রিসিভ-না-করা অর্ডার কখনো যায় না। প্রতিটি অর্ডারে একবারই যায়। ক্লিক-আইডি (ttclid, epik ইত্যাদি) অর্ডারের সময়ই সেভ হয়।</p><table class="form-table">';
-	echo '<tr><th>রাউটিং</th><td><select name="ads[routing]"><option value="source" ' . selected( $a['routing'], 'source', false ) . '>শুধু যে প্ল্যাটফর্ম থেকে অর্ডার এসেছে সেখানেই (প্রস্তাবিত)</option><option value="all" ' . selected( $a['routing'], 'all', false ) . '>চালু সব প্ল্যাটফর্মে (Meta, Google, TikTok, Pinterest…)</option></select>';
-	echo '<p class="description">"শুধু সোর্স" হলে: Facebook/Instagram বিজ্ঞাপনের অর্ডার (fbclid) শুধু Meta-তে, Google (gclid) শুধু GA4/Google-এ, TikTok (ttclid) শুধু TikTok-এ, Pinterest (epik) শুধু Pinterest-এ যায় — অন্য কোথাও নয়। সোর্স চেনা হয় ভিজিটরের <b>সর্বশেষ বিজ্ঞাপন-ক্লিকের</b> আইডি (fbclid, gclid, ttclid, epik, ScCid, twclid) বা utm_source থেকে। ওয়েবহুক সোর্স নামসহ (<code>source</code>) পায়।</p></td></tr>';
-	echo '<tr><th>সোর্স না পাওয়া অর্ডার</th><td><select name="ads[unattributed]"><option value="none" ' . selected( $a['unattributed'], 'none', false ) . '>কোথাও পাঠাবেন না (সরাসরি/অর্গানিক অর্ডার)</option><option value="all" ' . selected( $a['unattributed'], 'all', false ) . '>সব চালু প্ল্যাটফর্মে পাঠান</option></select></td></tr>';
-	echo '<tr><th colspan="2"><h3>TikTok (Events API)</h3></th></tr><tr><th>চালু</th><td>'; hctrk_chk( 'ads[tiktok][enabled]', $a['tiktok']['enabled'], 'TikTok-এ CompletePayment পাঠান' ); echo '</td></tr>';
-	hctrk_txt( 'ads[tiktok][pixel_id]', $a['tiktok']['pixel_id'], 'Pixel Code', 'C1ABCDEF…' );
-	hctrk_txt( 'ads[tiktok][token]', $a['tiktok']['token'], 'Access Token', '', 'password', 'TikTok Events Manager → Web Events → Settings → Generate Access Token।' );
-	hctrk_txt( 'ads[tiktok][test_code]', $a['tiktok']['test_code'], 'Test Event Code', 'TEST123', 'text', 'টেস্টের সময় দিন; লাইভে খালি।' );
-	echo '<tr><th colspan="2"><h3>Pinterest (Conversions API)</h3></th></tr><tr><th>চালু</th><td>'; hctrk_chk( 'ads[pinterest][enabled]', $a['pinterest']['enabled'], 'Pinterest-এ checkout ইভেন্ট পাঠান' ); echo '</td></tr>';
-	hctrk_txt( 'ads[pinterest][account_id]', $a['pinterest']['account_id'], 'Ad Account ID', '549755885175' );
-	hctrk_txt( 'ads[pinterest][token]', $a['pinterest']['token'], 'Access Token', '', 'password', 'Pinterest Business → Conversions → API access token (conversions:write)।' );
-	echo '<tr><th>টেস্ট মোড</th><td>'; hctrk_chk( 'ads[pinterest][test]', $a['pinterest']['test'], 'টেস্ট এন্ডপয়েন্টে পাঠান (লাইভে বন্ধ রাখুন)' ); echo '</td></tr>';
-	echo '<tr><th colspan="2"><h3>ওয়েবহুক (যেকোনো প্ল্যাটফর্ম: Snapchat, X, LinkedIn, Server-side GTM, Zapier/Make…)</h3></th></tr><tr><th>চালু</th><td>'; hctrk_chk( 'ads[webhook][enabled]', $a['webhook']['enabled'], 'অর্ডার কমপ্লিট হলে এই URL-এ JSON POST করুন' ); echo '</td></tr>';
-	hctrk_txt( 'ads[webhook][url]', $a['webhook']['url'], 'Webhook URL', 'https://example.com/hook', 'url', 'Server-side GTM, Zapier, Make, n8n বা নিজের এন্ডপয়েন্ট। পেলোডে অর্ডার, আইটেম, হ্যাশ করা ইমেইল/ফোন এবং ক্লিক-আইডি থাকে।' );
-	hctrk_txt( 'ads[webhook][secret]', $a['webhook']['secret'], 'Secret (সিগনেচার)', '', 'password', 'দিলে <code>X-HitsCam-Signature</code> হেডারে body-র HMAC-SHA256 যায়।' );
-	hctrk_txt( 'ads[webhook][event]', $a['webhook']['event'], 'ইভেন্টের নাম', 'order_completed' );
+function hctrk_ads_head( $title, $key ) {
+	echo '<h2>' . esc_html( $title ) . ' — সার্ভার-সাইড Purchase</h2><p class="description" style="max-width:820px">Purchase শুধু অর্ডার <b>' . esc_html( wc_get_order_status_name( hctrk_opt( 'general', 'purchase_status' ) ) ) . '</b> হলে যায় (স্ট্যাটাস ও রাউটিং <b>Settings</b> ট্যাবে)। ক্যান্সেল বা রিসিভ-না-করা অর্ডার কখনো যায় না; প্রতিটি অর্ডারে একবারই যায়। ক্লিক-আইডি অর্ডারের সময়ই সেভ হয়।</p><table class="form-table">';
+}
+function hctrk_ads_foot() {
 	echo '</table>';
 	submit_button( 'সেভ করুন' );
-	echo '<p class="description" style="max-width:820px">ডেভেলপারদের জন্য: <code>do_action( \'hitscam_tracking_order_completed\', $order, $ctx )</code> — অর্ডার নির্ধারিত স্ট্যাটাসে গেলে একবার চলে; নিজের যেকোনো প্ল্যাটফর্ম এখানে জুড়তে পারবেন।</p></form>';
+	echo '</form>';
+}
+
+function hctrk_tab_tiktok( $o ) {
+	$a = $o['ads']['tiktok'];
+	hctrk_form_open( 'ads', 'tiktok', 'tiktok' );
+	hctrk_ads_head( 'TikTok (Events API)', 'tiktok' );
+	echo '<tr><th>চালু</th><td>'; hctrk_chk( 'ads[tiktok][enabled]', $a['enabled'], 'TikTok-এ CompletePayment পাঠান' ); echo '</td></tr>';
+	hctrk_txt( 'ads[tiktok][pixel_id]', $a['pixel_id'], 'Pixel Code', 'C1ABCDEF…' );
+	hctrk_txt( 'ads[tiktok][token]', $a['token'], 'Access Token', '', 'password', 'TikTok Events Manager → Web Events → Settings → Generate Access Token।' );
+	hctrk_txt( 'ads[tiktok][test_code]', $a['test_code'], 'Test Event Code', 'TEST123', 'text', 'টেস্টের সময় দিন; লাইভে খালি।' );
+	hctrk_ads_foot();
+}
+
+function hctrk_tab_pinterest( $o ) {
+	$a = $o['ads']['pinterest'];
+	hctrk_form_open( 'ads', 'pinterest', 'pinterest' );
+	hctrk_ads_head( 'Pinterest (Conversions API)', 'pinterest' );
+	echo '<tr><th>চালু</th><td>'; hctrk_chk( 'ads[pinterest][enabled]', $a['enabled'], 'Pinterest-এ checkout ইভেন্ট পাঠান' ); echo '</td></tr>';
+	hctrk_txt( 'ads[pinterest][account_id]', $a['account_id'], 'Ad Account ID', '549755885175' );
+	hctrk_txt( 'ads[pinterest][token]', $a['token'], 'Access Token', '', 'password', 'Pinterest Business → Conversions → API access token (conversions:write)।' );
+	echo '<tr><th>টেস্ট মোড</th><td>'; hctrk_chk( 'ads[pinterest][test]', $a['test'], 'টেস্ট এন্ডপয়েন্টে পাঠান (লাইভে বন্ধ রাখুন)' ); echo '</td></tr>';
+	hctrk_ads_foot();
+}
+
+function hctrk_tab_webhook( $o ) {
+	$a = $o['ads']['webhook'];
+	hctrk_form_open( 'ads', 'webhook', 'webhook' );
+	hctrk_ads_head( 'ওয়েবহুক (Snapchat, X, LinkedIn, Server-side GTM, Zapier/Make…)', 'webhook' );
+	echo '<tr><th>চালু</th><td>'; hctrk_chk( 'ads[webhook][enabled]', $a['enabled'], 'অর্ডার কমপ্লিট হলে এই URL-এ JSON POST করুন' ); echo '</td></tr>';
+	hctrk_txt( 'ads[webhook][url]', $a['url'], 'Webhook URL', 'https://example.com/hook', 'url', 'পেলোডে অর্ডার, আইটেম, হ্যাশ করা ইমেইল/ফোন, ক্লিক-আইডি ও <code>source</code> থাকে।' );
+	hctrk_txt( 'ads[webhook][secret]', $a['secret'], 'Secret (সিগনেচার)', '', 'password', 'দিলে <code>X-HitsCam-Signature</code> হেডারে body-র HMAC-SHA256 যায়।' );
+	hctrk_txt( 'ads[webhook][event]', $a['event'], 'ইভেন্টের নাম', 'order_completed' );
+	hctrk_ads_foot();
+	echo '<p class="description" style="max-width:820px">ডেভেলপারদের জন্য: <code>do_action( \'hitscam_tracking_order_completed\', $order, $ctx )</code> — অর্ডার নির্ধারিত স্ট্যাটাসে গেলে একবার চলে।</p>';
+}
+
+function hctrk_tab_settings( $o ) {
+	$n = $o['general'];
+	hctrk_form_open( 'general', 'settings' );
+	echo '<h2>Purchase নিয়ম (সব প্ল্যাটফর্মের জন্য)</h2><table class="form-table">';
+	echo '<tr><th>Purchase যাবে যে স্ট্যাটাসে</th><td><select name="general[purchase_status]">';
+	foreach ( wc_get_order_statuses() as $k => $l ) { echo '<option value="' . esc_attr( substr( $k, 3 ) ) . '" ' . selected( 'wc-' . $n['purchase_status'], $k, false ) . '>' . esc_html( $l ) . '</option>'; }
+	echo '</select><p class="description">অর্ডার এই স্ট্যাটাসে পৌঁছালে Meta, GA4, TikTok, Pinterest ও ওয়েবহুকে Purchase যাবে (যেসব প্ল্যাটফর্মে "স্ট্যাটাসে গেলে" মোড চালু)। প্রস্তাবিত: Completed।</p></td></tr>';
+	echo '<tr><th>রাউটিং</th><td><select name="general[routing]"><option value="source" ' . selected( $n['routing'], 'source', false ) . '>শুধু যে প্ল্যাটফর্ম থেকে অর্ডার এসেছে সেখানেই (প্রস্তাবিত)</option><option value="all" ' . selected( $n['routing'], 'all', false ) . '>চালু সব প্ল্যাটফর্মে</option></select>';
+	echo '<p class="description">"শুধু সোর্স" হলে: fbclid → শুধু Meta, gclid → শুধু GA4/Google, ttclid → TikTok, epik → Pinterest। সোর্স চেনা হয় সর্বশেষ বিজ্ঞাপন-ক্লিকের আইডি বা utm_source থেকে। ওয়েবহুক সোর্স নামসহ পায়।</p></td></tr>';
+	echo '<tr><th>সোর্স না পাওয়া অর্ডার</th><td><select name="general[unattributed]"><option value="none" ' . selected( $n['unattributed'], 'none', false ) . '>কোথাও পাঠাবেন না (সরাসরি/অর্গানিক)</option><option value="all" ' . selected( $n['unattributed'], 'all', false ) . '>সব চালু প্ল্যাটফর্মে পাঠান</option></select></td></tr>';
+	echo '<tr><th>Purchase একবার</th><td>'; hctrk_chk( 'general[purchase_once]', $n['purchase_once'], 'প্রতিটি অর্ডারে Purchase একবারই (রিলোডে ডুপ্লিকেট নয়)' ); echo '</td></tr></table>';
+	echo '<h2>সাধারণ সেটিংস</h2><table class="form-table"><tr><th>বাদ দেওয়া রোল</th><td>';
+	foreach ( wp_roles()->get_names() as $slug => $name ) { hctrk_chk( 'general[exclude_roles][]" value="' . esc_attr( $slug ) . '" data-x="', in_array( $slug, $n['exclude_roles'], true ), translate_user_role( $name ) ); }
+	echo '</td></tr><tr><th>কনসেন্ট</th><td>';
+	hctrk_chk( 'general[require_consent]', $n['require_consent'], 'কনসেন্ট কুকি না থাকলে কোনো স্ক্রিপ্ট/CAPI চালাবেন না' );
+	echo '</td></tr>';
+	hctrk_txt( 'general[consent_cookie]', $n['consent_cookie'], 'কনসেন্ট কুকির নাম', 'hc_consent', 'text', 'মান 1/true/all/granted/marketing/accepted হলে সম্মতি ধরা হয়। অন্য কুকি-ব্যানার প্লাগিনের নাম দিন অথবা <code>hitscam_tracking_has_consent</code> ফিল্টার ব্যবহার করুন।' );
+	echo '<tr><th>Google Consent Mode</th><td>'; hctrk_chk( 'general[consent_mode]', $n['consent_mode'], 'gtag consent granted সিগন্যাল পাঠান' ); echo '</td></tr>';
+	echo '<tr><th>লগিং</th><td>'; hctrk_chk( 'general[logging]', $n['logging'], 'এরর লগ রাখুন' ); hctrk_chk( 'general[log_ok]', $n['log_ok'], 'সফল ইভেন্টও লগ করুন (ডিবাগ)' ); echo '</td></tr></table>';
+	submit_button( 'সেভ করুন' );
+	echo '</form>';
 }
 
 function hctrk_tab_google( $o ) {
@@ -143,7 +192,7 @@ function hctrk_tab_google( $o ) {
 	hctrk_txt( 'google[ga4_id]', $g['ga4_id'], 'GA4 Measurement ID', 'G-XXXXXXXXXX' );
 	hctrk_txt( 'google[ads_id]', $g['ads_id'], 'Google Ads ID', 'AW-123456789' );
 	hctrk_txt( 'google[ads_label]', $g['ads_label'], 'Ads Purchase Conversion Label', 'AbC-D_efG-h12', 'text', 'দিলে Purchase-এ conversion ইভেন্ট যাবে।' );
-	echo '<tr><th>Purchase কখন গণ্য হবে</th><td><select name="google[purchase_when]"><option value="status" ' . selected( $g['purchase_when'], 'status', false ) . '>অর্ডার Completed (Meta ট্যাবে বাছাই করা স্ট্যাটাস) হলে — সার্ভার-সাইড GA4 (প্রস্তাবিত)</option><option value="thankyou" ' . selected( $g['purchase_when'], 'thankyou', false ) . '>অর্ডার দেওয়ার সাথে সাথে — থ্যাংক-ইউ পেজে (আগের নিয়ম)</option></select>';
+	echo '<tr><th>Purchase কখন গণ্য হবে</th><td><select name="google[purchase_when]"><option value="status" ' . selected( $g['purchase_when'], 'status', false ) . '>অর্ডার Completed (Settings ট্যাবে বাছাই করা স্ট্যাটাস) হলে — সার্ভার-সাইড GA4 (প্রস্তাবিত)</option><option value="thankyou" ' . selected( $g['purchase_when'], 'thankyou', false ) . '>অর্ডার দেওয়ার সাথে সাথে — থ্যাংক-ইউ পেজে (আগের নিয়ম)</option></select>';
 	echo '<p class="description">"স্ট্যাটাসে গেলে" হলে GA4/GTM-এ Purchase থ্যাংক-ইউ পেজে যাবে না; অর্ডার Completed হলে GA4 Measurement Protocol দিয়ে যাবে। নিচের <b>API Secret</b> ও ওপরের <b>GA4 Measurement ID</b> দরকার (GA4 → Admin → Data streams → আপনার স্ট্রিম → Measurement Protocol API secrets)। Google Ads কনভার্সন সরাসরি পাঠানো যায় না — GA4 কে Ads-এর সাথে লিংক করে GA4-এর purchase ইভেন্ট ইমপোর্ট করুন, তাহলে সেখানেও শুধু Completed গোনা হবে। GTM-এ থ্যাংক-ইউ পেজে <code>order_placed</code> ইভেন্ট dataLayer-এ যাবে।</p></td></tr>';
 	hctrk_txt( 'google[api_secret]', $g['api_secret'], 'GA4 API Secret', '', 'password', 'শুধু সার্ভার-সাইড Purchase-এর জন্য।' );
 	echo '<tr><th>আইপি</th><td>'; hctrk_chk( 'google[anonymize]', $g['anonymize'], 'IP anonymize' ); echo '</td></tr>';
@@ -163,19 +212,6 @@ function hctrk_tab_gtm( $o ) {
 	hctrk_txt( 'gtm[dl_name]', $x['dl_name'], 'dataLayer নাম', 'dataLayer' );
 	echo '<tr><th>ডাবল-কাউন্ট</th><td>'; hctrk_chk( 'gtm[suppress_gtag]', $x['suppress_gtag'], 'GTM চালু থাকলে সরাসরি gtag.js বন্ধ রাখুন (GA4 ট্যাগ GTM-এ কনফিগার করুন)' ); echo '</td></tr>';
 	echo '</table><p>GTM-এ Custom Event ট্রিগার বানান: <code>view_item, view_item_list, search, add_to_cart, begin_checkout, add_payment_info, purchase</code>। প্রতিটি পুশে <code>event_id</code> থাকে (Meta CAPI ডিডুপের জন্য)।</p>';
-	submit_button( 'সেভ করুন' );
-	echo '</form><hr>';
-	hctrk_form_open( 'general', 'gtm' );
-	$n = $o['general'];
-	echo '<h2>সাধারণ সেটিংস (সব প্ল্যাটফর্ম)</h2><table class="form-table"><tr><th>বাদ দেওয়া রোল</th><td>';
-	foreach ( wp_roles()->get_names() as $slug => $name ) { hctrk_chk( 'general[exclude_roles][]" value="' . esc_attr( $slug ) . '" data-x="', in_array( $slug, $n['exclude_roles'], true ), translate_user_role( $name ) ); }
-	echo '</td></tr><tr><th>কনসেন্ট</th><td>';
-	hctrk_chk( 'general[require_consent]', $n['require_consent'], 'কনসেন্ট কুকি না থাকলে কোনো স্ক্রিপ্ট/CAPI চালাবেন না' );
-	echo '</td></tr>';
-	hctrk_txt( 'general[consent_cookie]', $n['consent_cookie'], 'কনসেন্ট কুকির নাম', 'hc_consent', 'text', 'মান 1/true/all/granted/marketing/accepted হলে সম্মতি ধরা হয়। অন্য কুকি-ব্যানার প্লাগিনের নাম দিন অথবা <code>hitscam_tracking_has_consent</code> ফিল্টার ব্যবহার করুন।' );
-	echo '<tr><th>Google Consent Mode</th><td>'; hctrk_chk( 'general[consent_mode]', $n['consent_mode'], 'gtag consent granted সিগন্যাল পাঠান' ); echo '</td></tr>';
-	echo '<tr><th>Purchase</th><td>'; hctrk_chk( 'general[purchase_once]', $n['purchase_once'], 'প্রতিটি অর্ডারে Purchase একবারই (রিলোডে ডুপ্লিকেট নয়)' ); echo '</td></tr>';
-	echo '<tr><th>লগিং</th><td>'; hctrk_chk( 'general[logging]', $n['logging'], 'এরর লগ রাখুন' ); hctrk_chk( 'general[log_ok]', $n['log_ok'], 'সফল ইভেন্টও লগ করুন (ডিবাগ)' ); echo '</td></tr></table>';
 	submit_button( 'সেভ করুন' );
 	echo '</form>';
 }

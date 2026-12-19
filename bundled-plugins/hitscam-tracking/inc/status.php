@@ -54,7 +54,7 @@ function hctrk_detect_source() {
 }
 /** রাউটিং: এই অর্ডারের Purchase এই প্ল্যাটফর্মে যাবে কি? (ডিফল্ট: শুধু যে প্ল্যাটফর্ম থেকে অর্ডার এসেছে সেখানে) */
 function hctrk_route_allows( $order, $platform ) {
-	$a = hctrk_opt( 'ads' );
+	$a = hctrk_opt( 'general' );
 	if ( 'all' === ( $a['routing'] ?? 'source' ) ) { return true; }
 	$st  = (array) $order->get_meta( '_hctrk_ud' ); $src = $st['src'] ?? '';
 	if ( '' === $src ) { return 'all' === ( $a['unattributed'] ?? 'none' ); }
@@ -130,7 +130,7 @@ function hctrk_ga_purchase_for_order( $order ) {
 }
 
 add_action( 'woocommerce_order_status_changed', function ( $order_id, $from, $to, $order ) {
-	if ( $to !== hctrk_opt( 'meta', 'purchase_status' ) ) { return; }
+	if ( $to !== hctrk_opt( 'general', 'purchase_status' ) ) { return; }
 	if ( 'status' === hctrk_opt( 'meta', 'purchase_when' ) ) { hctrk_meta_purchase_for_order( $order ); }
 	if ( 'status' === hctrk_opt( 'google', 'purchase_when' ) ) { hctrk_ga_purchase_for_order( $order ); }
 }, 20, 4 );

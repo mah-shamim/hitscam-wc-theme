@@ -1,6 +1,7 @@
 /* f5 — চেকআউট: ইমেইল ঘরের পাশে "Gmail" বাটন; ক্লিকে Google উইন্ডো → ইমেইল নিজে বসে (Instant order iframe-এও চলে) */
 (function ($) {
   'use strict';
+  const T = s => { const d = (window.HC_LANG && window.HC_LANG.dict) || {}; return d[s] != null ? d[s] : s; };
   function add() {
     if (!window.HC_GM || $('#hcGmBtn').length) return;
     const $in = $('#billing_email'); if (!$in.length) return;

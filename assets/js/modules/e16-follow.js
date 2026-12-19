@@ -1,6 +1,7 @@
 /* e16 — ফলো/সাবস্ক্রাইব: পপআপ উইন্ডো + মডাল (অটো-ক্লোজ টাইমার, উইন্ডো বন্ধ হলে মডাল নিজে বন্ধ) */
 (function ($) {
   'use strict';
+  const T = s => { const d = (window.HC_LANG && window.HC_LANG.dict) || {}; return d[s] != null ? d[s] : s; };
   const D = () => window.HC_FOLLOW || null;
   const key = 'hcFollowDone';
   const done = () => { let d = {}; try { d = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {} ((D() || {}).done || []).forEach(k => { d[k] = 1; }); return d; };
@@ -49,7 +50,7 @@
     $('#fmTitle').html('<i class="bi bi-people-fill text-brand"></i> আমাদের সাথে থাকুন');
     $('#fmMsg').text('ফলো / সাবস্ক্রাইব করুন — নতুন অফার ও আপডেট সবার আগে পাবেন।');
     $('#fmBarWrap,#fmTime,#fmVerify,#fmReopen').hide();
-    $('#fmPosts').html('<div class="d-flex gap-2 flex-wrap mb-2">' + d.nets.map(btn).join('') + '</div>' + d.nets.map(n => n.posts.map(p => '<a href="' + esc(p.url) + '" data-hc-follow-post="' + esc(p.url) + '" data-net="' + esc(n.key) + '" class="d-block small mb-1"><i class="bi ' + esc(n.icon) + '" style="color:' + esc(n.color) + '"></i> ' + esc(p.title || n.label + ' পোস্ট') + '</a>').join('')).join(''));
+    $('#fmPosts').html('<div class="d-flex gap-2 flex-wrap mb-2">' + d.nets.map(btn).join('') + '</div>' + d.nets.map(n => n.posts.map(p => '<a href="' + esc(p.url) + '" data-hc-follow-post="' + esc(p.url) + '" data-net="' + esc(n.key) + '" class="d-block small mb-1"><i class="bi ' + esc(n.icon) + '" style="color:' + esc(n.color) + '"></i> ' + esc(p.title || n.label + ' ' + T('পোস্ট')) + '</a>').join('')).join(''));
     $('#hcFo').addClass('on'); $(document.body).addClass('hcfo-open');
   }
   function startTimer() {
@@ -57,7 +58,7 @@
     if (sec <= 0) { $('#fmBarWrap,#fmTime').hide(); return; }
     let left = sec; $('#fmBarWrap,#fmTime').show(); $('#fmBar').css({ transition: 'none', width: '100%' });
     setTimeout(() => $('#fmBar').css('transition', 'width 1s linear'), 30);
-    const show = () => { $('#fmTime').text(left + ' সেকেন্ড পরে নিজে বন্ধ হবে'); $('#fmBar').css('width', (left / sec * 100) + '%'); };
+    const show = () => { $('#fmTime').text(left + ' ' + T('সেকেন্ড পরে নিজে বন্ধ হবে')); $('#fmBar').css('width', (left / sec * 100) + '%'); };
     show();
     tick = setInterval(function () { left--; if (left <= 0) { closeAll(); } else { show(); } }, 1000);
   }
@@ -103,7 +104,7 @@
     build();
     $('#fmTitle').html('<i class="bi ' + esc(n.icon) + '" style="color:' + esc(n.color) + '"></i> ' + esc(n.label) + ' — ' + esc(n.btn));
     $('#fmReopen').data({ u: url, k: k });
-    $('#fmPosts').html(n.posts.length ? '<div class="small text-muted mb-1">এই পণ্যের পোস্ট:</div>' + n.posts.map(p => '<a href="' + esc(p.url) + '" data-hc-follow-post="' + esc(p.url) + '" data-net="' + esc(k) + '" class="d-block small mb-1"><i class="bi ' + esc(n.icon) + '"></i> ' + esc(p.title || n.label + ' পোস্ট') + '</a>').join('') : '');
+    $('#fmPosts').html(n.posts.length ? '<div class="small text-muted mb-1">এই পণ্যের পোস্ট:</div>' + n.posts.map(p => '<a href="' + esc(p.url) + '" data-hc-follow-post="' + esc(p.url) + '" data-net="' + esc(k) + '" class="d-block small mb-1"><i class="bi ' + esc(n.icon) + '"></i> ' + esc(p.title || n.label + ' ' + T('পোস্ট')) + '</a>').join('') : '');
     $('#hcFo').addClass('on'); $(document.body).addClass('hcfo-open');
     launch(url, k); // ক্লিক ইভেন্টের ভেতরেই — পপআপ ব্লকার এড়াতে
   }

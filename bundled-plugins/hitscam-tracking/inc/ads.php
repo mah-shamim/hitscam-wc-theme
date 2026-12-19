@@ -67,5 +67,5 @@ function hctrk_ads_for_order( $order ) {
 }
 
 add_action( 'woocommerce_order_status_changed', function ( $order_id, $from, $to, $order ) {
-	if ( $to === hctrk_opt( 'meta', 'purchase_status' ) ) { hctrk_ads_for_order( $order ); }
+	if ( $to === hctrk_opt( 'general', 'purchase_status' ) ) { hctrk_ads_for_order( $order ); }
 }, 25, 4 );

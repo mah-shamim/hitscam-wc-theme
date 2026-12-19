@@ -83,6 +83,32 @@ add_action( 'template_redirect', function () {
 	$d = hitscam_dict( $l ); if ( ! $d ) { return; }
 	ob_start( fn( $h ) => hitscam_lang_html( $h, $d ) );
 }, 0 );
+/** অ্যাডমিন: HitsCam পেজগুলোও একই অভিধানে অনুবাদ (textarea/script/style অক্ষত — যাতে সেভ করা ডেটা না বদলায়) */
+add_action( 'admin_init', function () {
+	$pg = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore
+	if ( 0 !== strpos( $pg, 'hitscam' ) || 'hitscam-lang' === $pg || wp_doing_ajax() ) { return; }
+	$l = hitscam_lang(); if ( HITSCAM_LANG_SRC === $l ) { return; }
+	$d = hitscam_dict( $l ); if ( ! $d ) { return; }
+	ob_start( function ( $h ) use ( $d ) {
+		$keep = array();
+		$h = preg_replace_callback( '#<(textarea|script|style)\b[^>]*>.*?</\1>#is', function ( $m ) use ( &$keep ) { $keep[] = $m[0]; return '<!--hckeep' . ( count( $keep ) - 1 ) . '-->'; }, $h );
+		$h = hitscam_lang_html( $h, $d );
+		return preg_replace_callback( '/<!--hckeep(\d+)-->/', fn( $m ) => $keep[ (int) $m[1] ], $h );
+	} );
+}, 0 );
+add_action( 'admin_head', function () {
+	$pg = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore
+	$sc = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	$ord = $sc && ( false !== strpos( (string) $sc->id, 'shop_order' ) || false !== strpos( (string) $sc->id, 'wc-orders' ) );
+	if ( ( 0 !== strpos( $pg, 'hitscam' ) && ! $ord ) || 'hitscam-lang' === $pg || HITSCAM_LANG_SRC === hitscam_lang() ) { return; }
+	$d = hitscam_dict( hitscam_lang() ); if ( ! $d ) { return; }
+	// JS দিয়ে পরে যোগ হওয়া অংশ (মডাল, বাটন) অনুবাদ — ইনপুট/textarea/script বাদ
+	echo '<script>(function(){var D=' . wp_json_encode( (object) $d ) . ',B=/[\u0980-\u09FF]/,A=["title","placeholder","aria-label","alt"],busy=false;
+function t(s){var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);return m&&m[2]&&D[m[2]]!=null?m[1]+D[m[2]]+m[3]:s}
+function w(n){if(n.nodeType===3){if(B.test(n.nodeValue)){var p=n.parentNode&&n.parentNode.nodeName;if(/^(SCRIPT|STYLE|TEXTAREA)$/.test(p))return;var v=t(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}}else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName)){A.forEach(function(a){var v=n.getAttribute(a);if(v&&B.test(v)){var r=t(v);if(r!==v)n.setAttribute(a,r)}});for(var c=n.firstChild;c;c=c.nextSibling)w(c)}}
+function run(r){if(busy)return;busy=true;try{w(r)}finally{busy=false}}
+document.addEventListener("DOMContentLoaded",function(){run(document.body);new MutationObserver(function(ms){if(busy)return;ms.forEach(function(m){m.addedNodes.forEach(run)})}).observe(document.body,{childList:true,subtree:true})});})();</script>' . "\n"; // phpcs:ignore
+} );
 add_filter( 'language_attributes', function ( $o ) {
 	return HITSCAM_LANG_SRC === hitscam_lang() ? $o : preg_replace( '/lang="[^"]*"/', 'lang="' . esc_attr( hitscam_lang() ) . '"', $o );
 } );

@@ -46,7 +46,15 @@ function hcseo_psi( $url, $strategy ) {
 	$r = wp_remote_get( add_query_arg( $q, 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed' ), array( 'timeout' => 60 ) );
 	if ( is_wp_error( $r ) ) { return $r; }
 	$j = json_decode( wp_remote_retrieve_body( $r ), true );
-	if ( isset( $j['error'] ) ) { return new WP_Error( 'hcseo_psi', $j['error']['message'] ?? 'PSI error' ); }
+	if ( isset( $j['error'] ) ) {
+		$code = (int) ( $j['error']['code'] ?? 0 ); $msg = (string) ( $j['error']['message'] ?? 'PSI error' );
+		$tt = function ( $x ) { if ( ! function_exists( 'hitscam_dict' ) ) { return $x; } $d = hitscam_dict( hitscam_lang() ); return $d[ $x ] ?? $x; };
+		if ( 403 === $code || 429 === $code || false !== stripos( $msg, 'permission' ) || false !== stripos( $msg, 'quota' ) ) {
+			$msg = $tt( hcseo_opt( 'psi_key' ) ? 'API Key দেওয়া আছে কিন্তু Google সেটা গ্রহণ করেনি। ' : 'API Key ছাড়া Google এখন অনুরোধ নিচ্ছে না (কোটা শেষ/অনুমতি নেই)। ' )
+				. $tt( 'সমাধান: Google Cloud Console → APIs & Services → Library → "PageSpeed Insights API" Enable করুন → Credentials → API key বানান (Application restrictions: None অথবা IP; HTTP referrer দিলে সার্ভার থেকে কাজ করবে না) → HitsCam SEO → অ্যাডভান্সড ট্যাবের "PageSpeed Insights API Key" ঘরে বসান। [Google: ' ) . $msg . ']';
+		}
+		return new WP_Error( 'hcseo_psi', $msg );
+	}
 	$a   = $j['lighthouseResult']['audits'] ?? array();
 	$res = array( 'score' => (int) round( ( $j['lighthouseResult']['categories']['performance']['score'] ?? 0 ) * 100 ), 'fcp' => $a['first-contentful-paint']['displayValue'] ?? '-', 'lcp' => $a['largest-contentful-paint']['displayValue'] ?? '-', 'tbt' => $a['total-blocking-time']['displayValue'] ?? '-', 'cls' => $a['cumulative-layout-shift']['displayValue'] ?? '-', 'si' => $a['speed-index']['displayValue'] ?? '-' );
 	set_transient( $ck, $res, HOUR_IN_SECONDS );

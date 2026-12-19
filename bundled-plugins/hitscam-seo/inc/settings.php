@@ -75,7 +75,7 @@ function hcseo_schema() {
 		'advanced' => array(
 			'redirect_404'  => array( 'checkbox', '404 মনিটর চালু', 1, '' ),
 			'redirect_auto' => array( 'checkbox', 'স্লাগ বদলালে অটো রিডাইরেক্ট', 1, '' ),
-			'psi_key'       => array( 'text', 'PageSpeed Insights API Key', '', 'ঐচ্ছিক (কোটা বাড়ে)' ),
+			'psi_key'       => array( 'text', 'PageSpeed Insights API Key', '', 'PageSpeed ট্যাবের জন্য দরকার (Google Cloud-এ "PageSpeed Insights API" Enable করে বানানো key; HTTP referrer restriction দেবেন না)' ),
 			'ai_endpoint'   => array( 'text', 'AI এন্ডপয়েন্ট (OpenAI-সামঞ্জস্য)', 'https://api.openai.com/v1/chat/completions', '' ),
 			'ai_key'        => array( 'text', 'AI API Key', '', 'টাইটেল/ডেসক্রিপশন জেনারেট করতে' ),
 			'ai_model'      => array( 'text', 'AI মডেল', 'gpt-4o-mini', '' ),

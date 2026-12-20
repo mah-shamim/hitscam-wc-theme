@@ -200,7 +200,8 @@ function hitscam_pdp_short_fallback( WC_Product $p ) {
 			if ( ! $a->get_visible() ) { continue; }
 			$name = $a->get_name(); $val = $p->get_attribute( $name );
 			if ( '' === $val ) { continue; }
-			$li[] = '<li><i class="bi bi-check2-circle text-brand"></i> <b>' . esc_html( wc_attribute_label( $name, $p ) ) . '</b>: ' . esc_html( $val ) . '</li>';
+			$ico = function_exists( 'hitscam_attr_icon' ) ? hitscam_attr_icon( wc_attribute_label( $name, $p ), $name ) : 'bi-check2-circle';
+			$li[] = '<li><i class="bi ' . esc_attr( $ico ) . ' text-brand"></i> <b>' . esc_html( wc_attribute_label( $name, $p ) ) . '</b>: ' . esc_html( $val ) . '</li>';
 			if ( count( $li ) >= 5 ) { break; }
 		}
 	}

@@ -264,3 +264,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## 3.7.4
 - ডেমো অ্যাট্রিবিউট VERTO ক্যাটালগ বিশ্লেষণে পরিমার্জিত: নতুন "Use Case / Sector", Camera Type টার্ম বাড়ানো, লেবেল সংশোধন (Camera Head Size, Zoom)।
+
+## 3.8.0
+- অ্যাট্রিবিউটের নাম অনুযায়ী আইকন: ২৮টি ডিফল্ট ম্যাপ; Products → Attributes পেজ থেকে বদলানো যায়। শপ কার্ড, পণ্য পেজের স্পেক তালিকা ও Additional information ট্যাবে দেখায়।

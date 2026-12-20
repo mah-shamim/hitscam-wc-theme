@@ -7,7 +7,8 @@ if ( ! hitscam_is_wc() ) {
 }
 
 /** অ্যাট্রিবিউট নাম → আইকন */
-function hitscam_attr_icon( $name ) {
+function hitscam_attr_icon( $name, $tax = '' ) {
+	if ( $tax && function_exists( 'hitscam_attr_icon_for' ) && ( $ic = hitscam_attr_icon_for( $tax ) ) ) { return $ic; }
 	$n   = strtolower( $name );
 	$map = array( 'video|resolution|ভিডিও|কোয়ালিটি|display|screen' => 'bi-camera-video', 'wifi|connect|কানেক্ট|network|sim|4g|bluetooth' => 'bi-wifi', 'storage|memory|স্টোরেজ|কার্ড|capacity|ram|rom' => 'bi-sd-card', 'power|battery|পাওয়ার|ব্যাটারি|volt|solar|সোলার' => 'bi-lightning-charge', 'warranty|ওয়ারেন্টি|guarantee' => 'bi-shield-check', 'app|অ্যাপ|android|ios' => 'bi-phone', 'color|colour|রং' => 'bi-palette', 'size|সাইজ|dimension' => 'bi-aspect-ratio', 'night|নাইট|vision' => 'bi-moon-stars', 'audio|মাইক|sound' => 'bi-mic' );
 	foreach ( $map as $re => $ic ) {
@@ -28,7 +29,7 @@ function hitscam_card_info( WC_Product $p, $max = 4 ) {
 		$vals = $a->is_taxonomy() ? wc_get_product_terms( $p->get_id(), $a->get_name(), array( 'fields' => 'names' ) ) : $a->get_options();
 		$txt  = trim( implode( ' / ', array_map( 'wp_strip_all_tags', (array) $vals ) ) );
 		if ( '' !== $txt ) {
-			$out[] = array( hitscam_attr_icon( wc_attribute_label( $a->get_name() ) ), $txt );
+			$out[] = array( hitscam_attr_icon( wc_attribute_label( $a->get_name() ), $a->get_name() ), $txt );
 		}
 		if ( count( $out ) >= $max ) {
 			break;

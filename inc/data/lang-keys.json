@@ -2003,5 +2003,7 @@
 "API Key দেওয়া আছে কিন্তু Google সেটা গ্রহণ করেনি। ",
 "API Key ছাড়া Google এখন অনুরোধ নিচ্ছে না (কোটা শেষ/অনুমতি নেই)। ",
 "সমাধান: Google Cloud Console → APIs & Services → Library → \"PageSpeed Insights API\" Enable করুন → Credentials → API key বানান (Application restrictions: None অথবা IP; HTTP referrer দিলে সার্ভার থেকে কাজ করবে না) → HitsCam SEO → অ্যাডভান্সড ট্যাবের \"PageSpeed Insights API Key\" ঘরে বসান। [Google: ",
-"PageSpeed ট্যাবের জন্য দরকার (Google Cloud-এ \"PageSpeed Insights API\" Enable করে বানানো key; HTTP referrer restriction দেবেন না)"
+"PageSpeed ট্যাবের জন্য দরকার (Google Cloud-এ \"PageSpeed Insights API\" Enable করে বানানো key; HTTP referrer restriction দেবেন না)",
+"কপি ✓",
+"IMO: নাম্বার কপি হবে, তারপর IMO-তে সার্চ করুন"
 ]

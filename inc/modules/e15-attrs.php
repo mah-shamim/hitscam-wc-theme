@@ -34,6 +34,8 @@ function hitscam_attr_demo() {
 		'voice-alarm'  => array( 'Voice Alarm', hitscam_attr_terms( array( 'Voice alarm' ) ) ),
 		'smart-track'  => array( 'Smart Tracking', hitscam_attr_terms( array( 'Yes', 'No' ) ) ),
 		'cam-movement' => array( 'Camera Movement', hitscam_attr_terms( array( 'Pan', 'Tilt', 'Zoom' ) ) ),
+		'daylight-rng' => array( 'Daylight Range', hitscam_attr_terms( array( '10 m', '20 m', '30 m', '50 m', '100 m' ) ) ),
+		'night-rng'    => array( 'Night Vision Range', hitscam_attr_terms( array( '5 m', '10 m', '15 m', '20 m', '30 m', '50 m', '100 m' ) ) ),
 		'solar-power'  => array( 'Solar Power', hitscam_attr_terms( array( 'Solar powered' ) ) ),
 	);
 }

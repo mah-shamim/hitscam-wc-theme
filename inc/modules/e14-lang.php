@@ -36,6 +36,11 @@ function hitscam_lang() {
 	$cur = isset( hitscam_langs()[ $c ] ) ? $c : hitscam_lang_default();
 	return $cur;
 }
+/** একটি স্ট্রিং বর্তমান ভাষায় (ডাটাবেসে লেখা নোট ইত্যাদির জন্য) */
+function hitscam_t( $s ) {
+	$d = hitscam_dict( hitscam_lang() );
+	return $d[ $s ] ?? $s;
+}
 function hitscam_tr_store() { return (array) get_option( 'hitscam_tr', array() ); }
 function hitscam_tr_builtin( $lang ) {
 	static $c = array();

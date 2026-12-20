@@ -140,7 +140,7 @@ add_action( 'wp_ajax_hc_ol_save', function () {
 		$o->update_meta_data( '_hc_advance', $adv );
 		$o->update_meta_data( '_hc_due', max( 0, (float) $raw - $adv ) );
 		$o->save();
-		$o->add_order_note( sprintf( 'অ্যামাউন্ট বদলানো হয়েছে: টোটাল %s → %s, অগ্রিম %s → %s, বাকি %s (%s)', $old, $raw, $oadv, $adv, max( 0, (float) $raw - $adv ), wp_get_current_user()->display_name ) );
+		$o->add_order_note( sprintf( hitscam_t( 'অ্যামাউন্ট বদলানো হয়েছে: টোটাল %s → %s, অগ্রিম %s → %s, বাকি %s (%s)' ), $old, $raw, $oadv, $adv, max( 0, (float) $raw - $adv ), wp_get_current_user()->display_name ) );
 		hitscam_ol_log( $o, 'total', $old . ' → ' . $raw . ( $adv != $oadv ? ', অগ্রিম ' . $adv : '' ) ); // phpcs:ignore
 	} elseif ( 'ship' === $f ) {
 		$g = fn( $k ) => sanitize_text_field( wp_unslash( $_POST[ $k ] ?? '' ) );
@@ -156,7 +156,7 @@ add_action( 'wp_ajax_hc_ol_save', function () {
 		if ( $its ) { $it = $its[0]; } else { $it = new WC_Order_Item_Shipping(); $it->set_method_id( 'flat_rate' ); $o->add_item( $it ); }
 		$it->set_method_title( $title ?: 'Shipping' ); $it->set_total( $cost );
 		$o->save(); $o->calculate_totals( false ); $o->save();
-		$o->add_order_note( sprintf( 'শিপিং বদলানো হয়েছে: %s — %s (%s)', $title, $cost, wp_get_current_user()->display_name ) );
+		$o->add_order_note( sprintf( hitscam_t( 'শিপিং বদলানো হয়েছে: %s — %s (%s)' ), $title, $cost, wp_get_current_user()->display_name ) );
 		hitscam_ol_log( $o, 'shipping', $title . ' ' . $cost );
 	} elseif ( 'items' === $f ) {
 		$arr = json_decode( wp_unslash( $_POST['items'] ?? '[]' ), true );
@@ -179,7 +179,7 @@ add_action( 'wp_ajax_hc_ol_save', function () {
 			}
 		}
 		$o->save(); $o->calculate_totals( false ); $o->save();
-		$o->add_order_note( sprintf( 'আইটেম বদলানো হয়েছে (%s): টোটাল %s → %s (%s)', implode( ', ', $ch ), $old, $o->get_total(), wp_get_current_user()->display_name ) );
+		$o->add_order_note( sprintf( hitscam_t( 'আইটেম বদলানো হয়েছে (%s): টোটাল %s → %s (%s)' ), implode( ', ', $ch ), $old, $o->get_total(), wp_get_current_user()->display_name ) );
 		hitscam_ol_log( $o, 'items', $old . ' → ' . $o->get_total() );
 	} else {
 		wp_send_json_error( 'অজানা অ্যাকশন' );

@@ -261,3 +261,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## 3.7.3
 - নতুন ডেমো অ্যাট্রিবিউট: Daylight Range, Night Vision Range।
+
+## 3.7.4
+- ডেমো অ্যাট্রিবিউট VERTO ক্যাটালগ বিশ্লেষণে পরিমার্জিত: নতুন "Use Case / Sector", Camera Type টার্ম বাড়ানো, লেবেল সংশোধন (Camera Head Size, Zoom)।

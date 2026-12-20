@@ -71,7 +71,7 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, $ord
 
 function hitscam_ol_item( WC_Order $o ) {
 	$log = array_reverse( array_slice( hitscam_ol_getlog( $o ), -3 ) );
-	$lab = array( 'status' => 'স্ট্যাটাস', 'note' => 'নোট', 'total' => 'অ্যামাউন্ট', 'ship' => 'Ship to/ঠিকানা' );
+	$lab = array( 'status' => 'স্ট্যাটাস', 'note' => 'নোট', 'total' => 'অ্যামাউন্ট', 'ship' => 'Ship to/ঠিকানা', 'items' => 'আইটেম', 'shipping' => 'শিপিং' );
 	return apply_filters( 'hitscam_ol_item', array(
 		'id' => $o->get_id(), 'status' => $o->get_status(), 'total' => (string) $o->get_total(),
 		'total_html' => $o->get_formatted_order_total(),
@@ -80,6 +80,11 @@ function hitscam_ol_item( WC_Order $o ) {
 			'a1' => $o->get_shipping_address_1(), 'a2' => $o->get_shipping_address_2(), 'ci' => $o->get_shipping_city(),
 		),
 		'ship_html' => $o->get_formatted_shipping_address( '–' ),
+		'items' => array_values( array_map( function ( $it ) {
+			$p = $it->get_product();
+			return array( 'id' => $it->get_id(), 'pid' => $it->get_variation_id() ?: $it->get_product_id(), 'name' => $it->get_name(), 'sku' => $p ? $p->get_sku() : '', 'qty' => (float) $it->get_quantity(), 'total' => (string) $it->get_total() );
+		}, array_filter( $o->get_items(), fn( $i ) => $i instanceof WC_Order_Item_Product ) ) ),
+		'sm' => ( function () use ( $o ) { $a = array_values( $o->get_items( 'shipping' ) ); return $a ? array( 't' => $a[0]->get_method_title(), 'c' => (string) $a[0]->get_total() ) : array( 't' => '', 'c' => '0' ); } )(),
 		'log' => array_map( fn( $x ) => array(
 			'u' => $x['u'], 'w' => $lab[ $x['w'] ] ?? $x['w'], 'd' => $x['d'] ?? '', 't' => human_time_diff( (int) $x['t'], time() ) . ' আগে',
 		), $log ),
@@ -144,6 +149,38 @@ add_action( 'wp_ajax_hc_ol_save', function () {
 		if ( method_exists( $o, 'set_shipping_phone' ) ) { $o->set_shipping_phone( $g( 'ph' ) ); }
 		$o->save();
 		hitscam_ol_log( $o, 'ship', trim( $g( 'a1' ) . ' ' . $g( 'ci' ) ) );
+	} elseif ( 'shipping' === $f ) {
+		$title = sanitize_text_field( wp_unslash( $_POST['mt'] ?? '' ) ); $cost = wc_format_decimal( wp_unslash( $_POST['mc'] ?? '0' ) );
+		if ( ! is_numeric( $cost ) || (float) $cost < 0 ) { wp_send_json_error( 'সঠিক চার্জ দিন' ); }
+		$its = array_values( $o->get_items( 'shipping' ) );
+		if ( $its ) { $it = $its[0]; } else { $it = new WC_Order_Item_Shipping(); $it->set_method_id( 'flat_rate' ); $o->add_item( $it ); }
+		$it->set_method_title( $title ?: 'Shipping' ); $it->set_total( $cost );
+		$o->save(); $o->calculate_totals( false ); $o->save();
+		$o->add_order_note( sprintf( 'শিপিং বদলানো হয়েছে: %s — %s (%s)', $title, $cost, wp_get_current_user()->display_name ) );
+		hitscam_ol_log( $o, 'shipping', $title . ' ' . $cost );
+	} elseif ( 'items' === $f ) {
+		$arr = json_decode( wp_unslash( $_POST['items'] ?? '[]' ), true );
+		if ( ! is_array( $arr ) || ! $arr ) { wp_send_json_error( 'কোনো পরিবর্তন নেই' ); }
+		$old = $o->get_total(); $ch = array(); $adj = function_exists( 'wc_maybe_adjust_line_item_product_stock' );
+		foreach ( $arr as $r ) {
+			$iid = absint( $r['id'] ?? 0 ); $qty = max( 0, (float) ( $r['qty'] ?? 0 ) ); $tot = isset( $r['total'] ) && '' !== $r['total'] ? (float) wc_format_decimal( $r['total'] ) : null;
+			if ( $iid ) {
+				$it = $o->get_item( $iid ); if ( ! $it instanceof WC_Order_Item_Product ) { continue; }
+				if ( $qty <= 0 ) { if ( $adj ) { wc_maybe_adjust_line_item_product_stock( $it, 0 ); } $ch[] = '− ' . $it->get_name(); $o->remove_item( $iid ); continue; }
+				$it->set_quantity( $qty ); if ( null !== $tot ) { $it->set_subtotal( $tot ); $it->set_total( $tot ); }
+				$it->save(); if ( $adj ) { wc_maybe_adjust_line_item_product_stock( $it ); }
+				$ch[] = $it->get_name() . ' × ' . $qty;
+			} else {
+				$p = wc_get_product( absint( $r['pid'] ?? 0 ) ); if ( ! $p || $qty <= 0 ) { continue; }
+				$nid = $o->add_product( $p, $qty ); $it = $nid ? $o->get_item( $nid ) : null; if ( ! $it ) { continue; }
+				if ( null !== $tot ) { $it->set_subtotal( $tot ); $it->set_total( $tot ); $it->save(); }
+				if ( $adj ) { wc_maybe_adjust_line_item_product_stock( $it ); }
+				$ch[] = '+ ' . $p->get_name() . ' × ' . $qty;
+			}
+		}
+		$o->save(); $o->calculate_totals( false ); $o->save();
+		$o->add_order_note( sprintf( 'আইটেম বদলানো হয়েছে (%s): টোটাল %s → %s (%s)', implode( ', ', $ch ), $old, $o->get_total(), wp_get_current_user()->display_name ) );
+		hitscam_ol_log( $o, 'items', $old . ' → ' . $o->get_total() );
 	} else {
 		wp_send_json_error( 'অজানা অ্যাকশন' );
 	}
@@ -245,7 +282,7 @@ add_action( 'wp_ajax_hc_ol_log', function () {
 	if ( ! hitscam_ol_can() ) { wp_send_json_error( 'পারমিশন নেই', 403 ); }
 	$o = wc_get_order( absint( $_POST['id'] ?? 0 ) );
 	if ( ! $o instanceof WC_Order ) { wp_send_json_error( 'অর্ডার পাওয়া যায়নি' ); }
-	$lab = array( 'status' => 'স্ট্যাটাস', 'note' => 'নোট', 'total' => 'অ্যামাউন্ট', 'ship' => 'Ship to/ঠিকানা' );
+	$lab = array( 'status' => 'স্ট্যাটাস', 'note' => 'নোট', 'total' => 'অ্যামাউন্ট', 'ship' => 'Ship to/ঠিকানা', 'items' => 'আইটেম', 'shipping' => 'শিপিং' );
 	$log = array();
 	foreach ( array_reverse( hitscam_ol_getlog( $o ) ) as $x ) {
 		$log[] = array( 'u' => $x['u'], 'w' => $lab[ $x['w'] ] ?? $x['w'], 'd' => $x['d'] ?? '', 't' => wp_date( 'd M Y, h:i A', (int) $x['t'] ) );
@@ -255,4 +292,19 @@ add_action( 'wp_ajax_hc_ol_log', function () {
 		$notes[] = array( 'c' => wp_strip_all_tags( $n->content ), 'by' => (string) $n->added_by, 'cu' => (int) $n->customer_note, 't' => $n->date_created ? wp_date( 'd M Y, h:i A', $n->date_created->getTimestamp() ) : '' );
 	}
 	wp_send_json_success( array( 'no' => $o->get_order_number(), 'log' => $log, 'notes' => $notes ) );
+} );
+
+// পণ্য সার্চ (আইটেম এডিট মডালে যোগ করার জন্য)
+add_action( 'wp_ajax_hc_ol_psearch', function () {
+	check_ajax_referer( 'hc_ol', '_n' );
+	if ( ! hitscam_ol_can() ) { wp_send_json_error( 'perm', 403 ); }
+	$q = sanitize_text_field( wp_unslash( $_POST['q'] ?? '' ) ); $out = array();
+	if ( strlen( $q ) >= 2 ) {
+		foreach ( wc_get_products( array( 's' => $q, 'limit' => 10, 'status' => 'publish', 'return' => 'objects' ) ) as $p ) {
+			if ( $p->is_type( 'variable' ) ) {
+				foreach ( $p->get_children() as $vid ) { $v = wc_get_product( $vid ); if ( $v ) { $out[] = array( 'id' => $vid, 'name' => $v->get_name(), 'sku' => $v->get_sku(), 'price' => (float) $v->get_price() ); } }
+			} else { $out[] = array( 'id' => $p->get_id(), 'name' => $p->get_name(), 'sku' => $p->get_sku(), 'price' => (float) $p->get_price() ); }
+		}
+	}
+	wp_send_json_success( array_slice( $out, 0, 12 ) );
 } );

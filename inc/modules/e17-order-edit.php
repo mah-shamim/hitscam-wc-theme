@@ -50,3 +50,14 @@ add_action( 'woocommerce_admin_order_totals_after_total', function ( $order_id )
 	echo '<tr><td class="label">অগ্রিম (পেইড):</td><td width="1%"></td><td class="total">' . wc_price( $adv, array( 'currency' => $o->get_currency() ) ) . '</td></tr>'; // phpcs:ignore
 	echo '<tr><td class="label"><strong>বাকি (ডেলিভারিতে):</strong></td><td width="1%"></td><td class="total"><strong>' . wc_price( $due, array( 'currency' => $o->get_currency() ) ) . '</strong></td></tr>'; // phpcs:ignore
 } );
+
+/** অর্ডার এডিট পেজ থেকে "Custom Fields" বক্স লুকাই (ফিল্টার hitscam_hide_order_customfields দিয়ে ফেরানো যায়) */
+add_action( 'add_meta_boxes', function () {
+	if ( ! apply_filters( 'hitscam_hide_order_customfields', true ) ) { return; }
+	$scr = array( 'shop_order', 'woocommerce_page_wc-orders' );
+	if ( function_exists( 'wc_get_page_screen_id' ) ) { $scr[] = wc_get_page_screen_id( 'shop-order' ); }
+	foreach ( array_unique( $scr ) as $sc ) { remove_meta_box( 'postcustom', $sc, 'normal' ); }
+}, 99 );
+add_action( 'admin_head', function () {
+	if ( apply_filters( 'hitscam_hide_order_customfields', true ) ) { echo '<style>body.woocommerce_page_wc-orders #postcustom,body.post-type-shop_order #postcustom,body.woocommerce_page_wc-orders #woocommerce-order-custom-fields{display:none!important}</style>'; }
+} );

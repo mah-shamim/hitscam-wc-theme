@@ -69,7 +69,9 @@
 	}
 	/* সব কন্ট্রোলে ক্লিক রো-র "এডিট পেজে যাও" হ্যান্ডলারে যাবে না */
 	function guard(el) { ['click', 'mousedown', 'mouseup', 'pointerdown', 'touchstart'].forEach(function (ev) { el.addEventListener(ev, function (e) { e.stopPropagation(); }); }); return el; }
+	function TT(s) { var d = (window.HC_LANG && window.HC_LANG.dict) || {}; return d[s] != null ? d[s] : s; }
 	function modal(title, html) {
+		title = String(title).replace(/^অর্ডার #(\d+)/, function (_, n) { return TT('অর্ডার') + ' #' + n; }).split(' — ').map(function (x, i) { return i ? TT(x) : x; }).join(' — ');
 		var m = document.createElement('div'); m.className = 'hc-modal';
 		m.innerHTML = '<div class="hc-modal-box hc-mf"><button type="button" class="hc-modal-x" aria-label="বন্ধ">×</button><div class="hc-modal-h">' + esc(title) + '</div>' + html + '<div class="hc-ol-msg"></div></div>';
 		function close() { m.remove(); document.removeEventListener('keydown', k); }
@@ -191,12 +193,89 @@
 			w.appendChild(im); a.parentNode.insertBefore(w, a.nextSibling);
 		});
 	}
+
+	/* ---- আইটেম এডিট মডাল: পণ্য যোগ/বাদ, পরিমাণ ও অ্যামাউন্ট ---- */
+	function openItemsModal(r, d) {
+		var rows2 = (d.items || []).map(function (x) { var q = +x.qty || 1; return { id: x.id, pid: x.pid, name: x.name, sku: x.sku, qty: q, total: +x.total || 0, unit: (+x.total || 0) / q, del: false }; });
+		var m = modal('অর্ডার #' + oid(r) + ' — আইটেম', '<div class="hc-it"></div><label>পণ্য যোগ করুন<input class="q" placeholder="নাম বা SKU লিখুন…" autocomplete="off"></label><div class="hc-sr"></div><div class="hc-mf-row"><button type="button" class="button button-primary s">সেভ</button><button type="button" class="button c">বাতিল</button></div>');
+		m.querySelector('.hc-mf').style.maxWidth = '640px';
+		var box = m.querySelector('.hc-it');
+		function f2(n) { return String(Math.round(n * 100) / 100); }
+		function draw() {
+			box.innerHTML = '<table class="widefat striped hc-ittb"><thead><tr><th>পণ্য</th><th style="width:70px">পরিমাণ</th><th style="width:100px">টোটাল ৳</th><th style="width:30px"></th></tr></thead><tbody>' + rows2.map(function (x, i) {
+				return '<tr' + (x.del ? ' style="opacity:.4;text-decoration:line-through"' : '') + '><td>' + esc(x.name) + (x.sku ? '<br><small>' + esc(x.sku) + '</small>' : '') + '</td><td><input type="number" min="1" step="1" data-i="' + i + '" class="iq" value="' + esc(x.qty) + '"></td><td><input type="number" min="0" step="0.01" data-i="' + i + '" class="it" value="' + esc(f2(x.total)) + '"></td><td><button type="button" class="button-link hc-rm" data-i="' + i + '" title="বাদ দিন / ফিরিয়ে আনুন">' + (x.del ? '↺' : '✕') + '</button></td></tr>';
+			}).join('') + '</tbody></table>';
+		}
+		draw();
+		box.addEventListener('input', function (e) {
+			var i = e.target.getAttribute('data-i'); if (i === null) { return; } var x = rows2[+i];
+			if (e.target.classList.contains('iq')) { x.qty = Math.max(1, +e.target.value || 1); x.total = x.unit * x.qty; var t = box.querySelector('.it[data-i="' + i + '"]'); if (t) { t.value = f2(x.total); } }
+			else if (e.target.classList.contains('it')) { x.total = +e.target.value || 0; x.unit = x.total / (x.qty || 1); }
+		});
+		box.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('.hc-rm') : null; if (!b) { return; } var x = rows2[+b.getAttribute('data-i')]; x.del = !x.del; draw(); });
+		var q = m.querySelector('.q'), sr = m.querySelector('.hc-sr'), tm;
+		q.addEventListener('input', function () {
+			clearTimeout(tm); var v = q.value.trim(); if (v.length < 2) { sr.innerHTML = ''; return; }
+			tm = setTimeout(function () { post('hc_ol_psearch', { q: v }).then(function (j) {
+				sr.innerHTML = j.success && j.data.length ? j.data.map(function (p, i) { return '<div class="hc-srr" data-i="' + i + '" style="padding:5px 8px;border:1px solid #dcdcde;margin-top:3px;cursor:pointer">' + esc(p.name) + ' <small>' + esc(p.sku) + ' · ৳' + esc(p.price) + '</small></div>'; }).join('') : '<small>পাওয়া যায়নি</small>';
+				sr._d = j.data || [];
+			}); }, 300);
+		});
+		sr.addEventListener('click', function (e) {
+			var el = e.target.closest ? e.target.closest('.hc-srr') : null; if (!el) { return; }
+			var p = sr._d[+el.getAttribute('data-i')]; rows2.push({ id: 0, pid: p.id, name: p.name, sku: p.sku, qty: 1, total: +p.price || 0, unit: +p.price || 0, del: false });
+			sr.innerHTML = ''; q.value = ''; draw();
+		});
+		m.querySelector('.c').addEventListener('click', m.close);
+		m.querySelector('.s').addEventListener('click', function () {
+			var live = rows2.filter(function (x) { return !x.del; }).length + 0; if (!live) { mmsg(m, 'অন্তত একটি আইটেম রাখুন', false); return; }
+			var arr = rows2.filter(function (x) { return !(x.del && !x.id); }).map(function (x) { return x.id ? { id: x.id, qty: x.del ? 0 : x.qty, total: f2(x.total) } : { pid: x.pid, qty: x.qty, total: f2(x.total) }; });
+			var btn = this; btn.disabled = true;
+			post('hc_ol_save', { id: oid(r), field: 'items', items: JSON.stringify(arr) }).then(function (j) {
+				btn.disabled = false; if (!j.success) { mmsg(m, j.data || 'ব্যর্থ', false); return; }
+				enhance(r, j.data); m.close(); afterSave(r);
+			}).catch(function () { btn.disabled = false; mmsg(m, 'নেটওয়ার্ক ত্রুটি', false); });
+		});
+	}
+	function openShippingModal(r, d) {
+		var sm = d.sm || { t: '', c: '0' };
+		var m = modal('অর্ডার #' + oid(r) + ' — শিপিং মেথড ও চার্জ', '<label>শিপিং মেথড (নাম)<input class="mt" value="' + esc(sm.t) + '" placeholder="যেমন Free shipping, ঢাকা সিটি, কুরিয়ার"></label><label>শিপিং চার্জ ৳<input type="number" min="0" step="0.01" class="mc" value="' + esc(sm.c || '0') + '"></label><div class="hc-mf-row"><button type="button" class="button button-primary s">সেভ</button><button type="button" class="button c">বাতিল</button></div>');
+		m.querySelector('.c').addEventListener('click', m.close);
+		m.querySelector('.s').addEventListener('click', function () {
+			var btn = this; btn.disabled = true;
+			post('hc_ol_save', { id: oid(r), field: 'shipping', mt: m.querySelector('.mt').value, mc: m.querySelector('.mc').value }).then(function (j) {
+				btn.disabled = false; if (!j.success) { mmsg(m, j.data || 'ব্যর্থ', false); return; }
+				enhance(r, j.data); m.close(); afterSave(r);
+			}).catch(function () { btn.disabled = false; mmsg(m, 'নেটওয়ার্ক ত্রুটি', false); });
+		});
+	}
+	function pvExtras(pv, id, r) {
+		var D = function () { return DATA[id]; };
+		/* স্লিপ বাটন */
+		var pay = [].filter.call(pv.querySelectorAll('strong'), function (x) { return /payment via/i.test(x.textContent); })[0];
+		if (pay && r.querySelector('.hc-slip')) { var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'button button-small hc-slip'; sb.setAttribute('data-id', id); sb.style.marginTop = '4px'; sb.textContent = '🖼 স্লিপ দেখুন'; pay.parentNode.appendChild(document.createElement('br')); pay.parentNode.appendChild(sb); }
+		/* শিপিং মেথড এডিট */
+		var sm = [].filter.call(pv.querySelectorAll('strong'), function (x) { return /shipping method/i.test(x.textContent); })[0];
+		if (sm) { sm.appendChild(pvBtn('✎', 'শিপিং মেথড/চার্জ এডিট', function () { if (D()) { openShippingModal(r, D()); } })); }
+		/* আইটেম এডিট */
+		var th = pv.querySelector('thead th'); if (th) { th.appendChild(pvBtn('✎ আইটেম', 'পণ্য যোগ/বাদ ও অ্যামাউন্ট', function () { if (D()) { openItemsModal(r, D()); } })); }
+		/* নোট */
+		var ad = pv.querySelector('.wc-order-preview-addresses');
+		if (ad && !pv.querySelector('.hc-pv-notes')) {
+			var nb = document.createElement('div'); nb.className = 'hc-pv-notes'; nb.style.cssText = 'padding:0 0 10px;font-size:13px'; nb.innerHTML = '<h2 style="margin:12px 0 4px">অর্ডার নোট</h2><div class="nl"><small>…</small></div>';
+			ad.parentNode.insertBefore(nb, ad.nextSibling);
+			post('hc_ol_log', { id: id }).then(function (j) {
+				var el = nb.querySelector('.nl'); if (!j.success || !j.data.notes.length) { el.innerHTML = '<small>কোনো নোট নেই</small>'; return; }
+				el.innerHTML = '<ul style="margin:0;padding-left:16px;list-style:disc">' + j.data.notes.slice(0, 6).map(function (n) { return '<li>' + (n.cu ? '👤 ' : '') + esc(n.c) + ' <small style="color:#646970">— ' + esc(n.by || 'system') + ' · ' + esc(n.t) + '</small></li>'; }).join('') + '</ul>';
+			});
+		}
+	}
 	function injectPreview(pv) {
 		addContacts(pv);
 		if (pv.querySelector('.hc-pv-bar')) { return; }
 		var id = pvId; if (!id) { var h = pv.querySelector('h1'); var mm = h && h.textContent.match(/(\d+)/); id = mm ? +mm[1] : 0; }
 		var r = id ? rowById(id) : null; if (!r) { return; }
-		syncMark(pv, id);
+		syncMark(pv, id); pvExtras(pv, id, r);
 		var D = function () { return DATA[id]; };
 		var bar = document.createElement('div'); bar.className = 'hc-pv-bar';
 		bar.appendChild(pvBtn('✎ স্ট্যাটাস/নোট', 'স্ট্যাটাস বদলান / নোট লিখুন', function () { if (D()) { openStatusModal(r, D()); } }));

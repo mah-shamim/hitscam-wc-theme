@@ -8,13 +8,43 @@ defined( 'ABSPATH' ) || exit;
 
 /** ডেমো অ্যাট্রিবিউট: slug => array( নাম, array( টার্ম-স্লাগ => টার্ম-নাম ) ) */
 function hitscam_attr_demo() {
+	$mp = array( '1 MP', '1.3 MP', array( '1-over-3mp', '1/3 MP' ), '2 MP', '3 MP', '4 MP', '6 MP', '8 MP' );
 	return array(
 		'color'        => array( 'রং', array( 'black' => 'কালো', 'white' => 'সাদা', 'silver' => 'সিলভার' ) ),
-		'resolution'   => array( 'রেজোলিউশন', array( '2mp' => '2MP', '3mp' => '3MP', '4mp' => '4MP', '5mp' => '5MP', '8mp' => '8MP (4K)' ) ),
-		'connectivity' => array( 'কানেক্টিভিটি', array( 'wifi' => 'ওয়াইফাই', '4g-sim' => '4G সিম', 'ethernet-poe' => 'LAN / PoE' ) ),
-		'storage'      => array( 'স্টোরেজ', array( 'micro-sd' => 'মাইক্রো SD কার্ড', 'cloud' => 'ক্লাউড', 'nvr' => 'NVR / DVR' ) ),
-		'cam-type'     => array( 'ক্যামেরা টাইপ', array( 'dome' => 'ডোম', 'bullet' => 'বুলেট', 'ptz' => 'PTZ (ঘোরানো)', 'mini' => 'মিনি / স্পাই' ) ),
+		'resolution'   => array( 'Camera Resolution', hitscam_attr_terms( $mp ) + array( '5mp' => '5MP', '8mp' => '8MP (4K)' ) ),
+		'connectivity' => array( 'Connection', array( 'wifi' => 'Wi-Fi', '4g-sim' => '4G', 'ethernet-poe' => 'LAN / PoE', '4g-or-wifi' => '4G or Wi-Fi' ) ),
+		'storage'      => array( 'SD Card / Storage', hitscam_attr_terms( array( '128 GB', '512 GB', '1 TB', 'TF card' ) ) + array( 'micro-sd' => 'মাইক্রো SD কার্ড', 'cloud' => 'ক্লাউড', 'nvr' => 'NVR / DVR' ) ),
+		'cam-type'     => array( 'Camera Type', hitscam_attr_terms( array( 'Indoor', 'Outdoor', 'Solar PTZ', 'Solar Streetlight', 'Bulb Camera' ) ) + array( 'dome' => 'ডোম', 'bullet' => 'বুলেট', 'ptz' => 'PTZ (ঘোরানো)', 'mini' => 'মিনি / স্পাই' ) ),
+		'aov'          => array( 'AOV', hitscam_attr_terms( array( 'Always-on Video' ) ) ),
+		'audio'        => array( 'Audio', hitscam_attr_terms( array( 'Two-way audio' ) ) ),
+		'battery-cap'  => array( 'Battery Capacity', hitscam_attr_terms( array( '4,000 mAh', '8,000 mAh', '16,000 mAh' ) ) ),
+		'cam-lens'     => array( 'Camera Lens', hitscam_attr_terms( array( 'Single-lens', 'Dual-lens', 'Triple-lens', 'Four-lens' ) ) ),
+		'detection'    => array( 'Detection', hitscam_attr_terms( array( 'Human detection', 'Motion alerts' ) ) ),
+		'digital-zoom' => array( 'Digital Zoom', hitscam_attr_terms( array( '10x optical zoom' ) ) ),
+		'display-size' => array( 'Display Size', hitscam_attr_terms( array( '1.5-inch', '2-inch', '2.5-inch', '2.8-inch', '3-inch', '3.5-inch' ) ) ),
+		'led-power'    => array( 'LED Power', hitscam_attr_terms( array( '180 W', '250 W', '380 W' ) ) ),
+		'light'        => array( 'Light', hitscam_attr_terms( array( 'Color night vision', 'Dual light' ) ) ),
+		'op-mode'      => array( 'Operating Mode', hitscam_attr_terms( array( 'PTZ', 'AOV', 'Solar' ) ) ),
+		'protection'   => array( 'Protection Rating', hitscam_attr_terms( array( 'IP66' ) ) ),
+		'solar-panel'  => array( 'Solar Panel Power', hitscam_attr_terms( array( '5 W', '8 W', '15 W', '16 W' ) ) ),
+		'video-codec'  => array( 'Video Codec', hitscam_attr_terms( array( 'H.264', 'H.265' ) ) ),
+		'view'         => array( 'View', hitscam_attr_terms( array( 'Two views', 'Three views' ) ) ),
+		'version'      => array( 'Version', hitscam_attr_terms( array( 'F', 'H', 'L', 'Standard', 'Silver Gray' ) ) ),
+		'ptz-head'     => array( 'PTZ Head', hitscam_attr_terms( array( '3 PTZ heads' ) ) ),
+		'voice-alarm'  => array( 'Voice Alarm', hitscam_attr_terms( array( 'Voice alarm' ) ) ),
+		'smart-track'  => array( 'Smart Tracking', hitscam_attr_terms( array( 'Yes', 'No' ) ) ),
+		'cam-movement' => array( 'Camera Movement', hitscam_attr_terms( array( 'Pan', 'Tilt', 'Zoom' ) ) ),
+		'solar-power'  => array( 'Solar Power', hitscam_attr_terms( array( 'Solar powered' ) ) ),
 	);
+}
+/** নামের তালিকা → slug => নাম (বা array( slug, নাম )) */
+function hitscam_attr_terms( $names ) {
+	$o = array();
+	foreach ( $names as $n ) {
+		if ( is_array( $n ) ) { $o[ $n[0] ] = $n[1]; continue; }
+		$o[ sanitize_title( str_replace( array( ' ', ',' ), '', $n ) ) ] = $n;
+	}
+	return $o;
 }
 
 /** অ্যাট্রিবিউট + টার্ম তৈরি (আগে থেকে থাকলে বাদ); তৈরি টার্ম সংখ্যা ফেরত */
@@ -43,7 +73,7 @@ function hitscam_attr_assign( $limit = 5 ) {
 	$done = 0; $demo = hitscam_attr_demo(); $i = 0;
 	foreach ( wc_get_products( array( 'limit' => $limit, 'status' => 'publish', 'return' => 'objects' ) ) as $p ) {
 		$attrs = $p->get_attributes(); $pos = count( $attrs );
-		foreach ( $demo as $slug => $d ) {
+		foreach ( array_slice( $demo, 0, 8, true ) as $slug => $d ) {
 			$tax = wc_attribute_taxonomy_name( $slug );
 			if ( isset( $attrs[ $tax ] ) || ! taxonomy_exists( $tax ) ) { continue; }
 			$keys = array_keys( $d[1] ); $ts = $keys[ ( $i + $pos ) % count( $keys ) ];
@@ -78,6 +108,6 @@ add_action( 'admin_notices', function () {
 	echo '<li><b>পণ্য পেজে তথ্য:</b> "Additional information"-এ ও কার্ডের ছোট ইনফোতে দেখায়।</li></ul>';
 	echo '<p>ব্যবহার: এখানে অ্যাট্রিবিউট (যেমন রং) তৈরি → <b>Configure terms</b>-এ মান (কালো/সাদা) যোগ → পণ্য এডিটে <b>Attributes</b> ট্যাবে বেছে নিন।</p>';
 	echo '<form method="post" style="display:flex;gap:8px;flex-wrap:wrap">'; wp_nonce_field( 'hc_attr_demo' );
-	echo '<button class="button button-primary" name="hc_attr_demo" value="seed">ডেমো অ্যাট্রিবিউট যোগ করুন (রং, রেজোলিউশন, কানেক্টিভিটি, স্টোরেজ, ক্যামেরা টাইপ)</button>';
+	echo '<button class="button button-primary" name="hc_attr_demo" value="seed">ডেমো অ্যাট্রিবিউট যোগ করুন (রং, রেজোলিউশন, কানেকশন, স্টোরেজ, ক্যামেরা টাইপ, লেন্স, ব্যাটারি, সোলার ইত্যাদি ২৫টি)</button>';
 	echo '<button class="button" name="hc_attr_demo" value="both" onclick="return confirm(\'প্রথম ৫টি পণ্যে নমুনা অ্যাট্রিবিউট বসবে। চালিয়ে যাবেন?\')">ডেমো যোগ + প্রথম ৫টি পণ্যে বসান</button></form></div>';
 } );

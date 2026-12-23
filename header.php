@@ -49,5 +49,6 @@ $track   = ! empty( $ids['track-order'] ) ? get_permalink( $ids['track-order'] )
 	<?php if ( $cats && ! is_wp_error( $cats ) ) : ?><div class="submenu" id="navSub"><?php foreach ( $cats as $c ) :
 		$tid = get_term_meta( $c->term_id, 'thumbnail_id', true );
 		$img = $tid ? wp_get_attachment_image_url( $tid, 'thumbnail' ) : wc_placeholder_img_src( 'thumbnail' ); ?>
-		<a class="sub-item" href="<?php echo esc_url( get_term_link( $c ) ); ?>"><img src="<?php echo esc_url( $img ); ?>" alt="" loading="lazy" width="40" height="40"><span><?php echo esc_html( $c->name ); ?><small><?php echo esc_html( hitscam_bn_digits( $c->count ) ); ?>টি পণ্য</small></span></a>
+		<div class="sub-group"><a class="sub-item" href="<?php echo esc_url( get_term_link( $c ) ); ?>"><img src="<?php echo esc_url( $img ); ?>" alt="" loading="lazy" width="40" height="40"><span><?php echo esc_html( $c->name ); ?><small><?php echo esc_html( hitscam_bn_digits( $c->count ) ); ?>টি পণ্য</small></span></a>
+		<?php $kids = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'parent' => $c->term_id, 'number' => 6 ) ); if ( $kids && ! is_wp_error( $kids ) ) : ?><div class="sub-kids"><?php foreach ( $kids as $k ) : ?><a href="<?php echo esc_url( get_term_link( $k ) ); ?>"><?php echo esc_html( $k->name ); ?></a><?php endforeach; ?></div><?php endif; ?></div>
 	<?php endforeach; ?><a class="sub-item sub-all" href="<?php echo esc_url( $shop ); ?>"><i class="bi bi-grid-fill"></i><span>সব প্রোডাক্ট দেখুন</span></a></div><?php endif; ?></div></nav></header>

@@ -16,6 +16,7 @@ $wc = hitscam_is_wc();
 ?>
 <section class="container pt-3">
 	<div class="owl-carousel owl-theme hero-owl">
+	<?php if ( function_exists( 'hitscam_home_banner_slides' ) ) { echo hitscam_home_banner_slides(); } // phpcs:ignore ?>
 	<?php foreach ( $feat as $i => $p ) : ?>
 		<div class="hero-slide <?php echo esc_attr( $classes[ $i % 3 ] ); ?>"><div class="row align-items-center w-100"><div class="col-md-7">
 			<span class="badge bg-danger mb-2"><?php echo $p->is_on_sale() ? 'অফার' : 'নতুন'; ?></span>

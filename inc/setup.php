@@ -70,8 +70,20 @@ function hitscam_primary_nav( $shop_url = '' ) {
 		$items    = array_map( fn( $d ) => (object) array( 'title' => $d[0], 'url' => $d[1], 'menu_item_parent' => 0 ), array_filter( $defaults, fn( $d ) => $d[1] ) );
 	}
 	$here = untrailingslashit( set_url_scheme( home_url( add_query_arg( array() ) ) ) );
+	$kids = array();
+	foreach ( $items as $it ) { if ( (int) $it->menu_item_parent ) { $kids[ (int) $it->menu_item_parent ][] = $it; } }
+	$render_kids = function ( $pid ) use ( &$render_kids, $kids ) {
+		if ( empty( $kids[ $pid ] ) ) { return ''; }
+		$h = '<ul class="hc-dd">';
+		foreach ( $kids[ $pid ] as $k ) { $h .= '<li><a href="' . esc_url( $k->url ) . '">' . esc_html( $k->title ) . '</a>' . $render_kids( (int) $k->ID ) . '</li>'; }
+		return $h . '</ul>';
+	};
 	foreach ( $items as $it ) {
 		if ( (int) $it->menu_item_parent ) {
+			continue;
+		}
+		if ( ! empty( $it->ID ) && ! empty( $kids[ (int) $it->ID ] ) && ( ! $shop_url || untrailingslashit( $it->url ) !== untrailingslashit( $shop_url ) ) ) {
+			echo '<li class="nav-item hc-has-dd"><a class="nav-link text-nowrap" href="' . esc_url( $it->url ) . '">' . esc_html( $it->title ) . ' <i class="bi bi-chevron-down small"></i></a>' . $render_kids( (int) $it->ID ) . '</li>'; // phpcs:ignore
 			continue;
 		}
 		$active = untrailingslashit( $it->url ) === untrailingslashit( $here ) || ( $shop_url && untrailingslashit( $it->url ) === untrailingslashit( $shop_url ) && function_exists( 'is_woocommerce' ) && is_woocommerce() );

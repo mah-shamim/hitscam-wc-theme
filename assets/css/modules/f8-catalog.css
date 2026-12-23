@@ -1,0 +1,16 @@
+/* সাব-ক্যাটেগরি (মেগা সাবমেনু) */
+.sub-group{min-width:0}
+.sub-kids{display:flex;flex-wrap:wrap;gap:.25rem .5rem;padding:0 .6rem .4rem 3.9rem}
+.sub-kids a{font-size:.76rem;color:var(--muted);text-decoration:none}
+.sub-kids a:hover{color:var(--brand);text-decoration:underline}
+/* মেনু ড্রপডাউন (ক্যাটালগ সেক্টর) */
+.hc-has-dd{position:relative}
+.hc-dd{display:none;position:absolute;left:0;top:100%;min-width:220px;margin:0;padding:.4rem;list-style:none;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--brand);border-radius:0 0 12px 12px;box-shadow:0 12px 30px rgba(15,23,42,.14);z-index:30}
+.hc-has-dd:hover>.hc-dd,.hc-has-dd:focus-within>.hc-dd{display:block}
+.hc-dd li{position:relative}
+.hc-dd a{display:block;padding:.4rem .7rem;border-radius:8px;font-weight:600;white-space:nowrap}
+.hc-dd a:hover{background:var(--brand-soft);color:var(--brand)}
+.hc-dd .hc-dd{left:100%;top:0;border-top:1px solid var(--line);border-radius:12px}
+.hc-dd li:hover>.hc-dd{display:block}
+@media(max-width:991.98px){.hc-dd{position:static;display:block;box-shadow:none;border:0;padding:0 0 0 .8rem}.hc-dd .hc-dd{position:static}}
+.hc-banner h1{font-size:clamp(1.4rem,3.4vw,2.2rem)}

@@ -6,7 +6,8 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-function hitscam_couriers() { return array( 'Steadfast', 'Pathao', 'RedX', 'Paperfly', 'eCourier', 'Sundarban' ); }
+/** কুরিয়ার: অর্ডার-এডিটের মেটাবক্সের সাথে একই সোর্স (key => নাম) */
+function hitscam_couriers() { $o = array(); foreach ( hitscam_a2_couriers() as $k => $c ) { $o[ $k ] = $c[0]; } return $o; }
 function hitscam_agents() {
 	$o = array();
 	foreach ( get_users( array( 'capability' => 'edit_shop_orders', 'fields' => array( 'ID', 'display_name' ) ) ) as $u ) { $o[ $u->ID ] = $u->display_name; }
@@ -17,7 +18,7 @@ function hitscam_agents() {
 function hitscam_ol_range_ui() {
 	$rg = isset( $_GET['hc_range'] ) ? sanitize_key( $_GET['hc_range'] ) : ''; // phpcs:ignore
 	echo '<select name="hc_range">';
-	foreach ( hitscam_range_opts() as $k => $l ) { echo '<option value="' . esc_attr( $k ) . '"' . selected( $rg, $k, false ) . '>' . esc_html( $k ? $l : 'সব তারিখ' ) . '</option>'; }
+	foreach ( hitscam_range_opts() as $k => $l ) { echo '<option value="' . esc_attr( $k ) . '"' . selected( $rg, $k, false ) . '>' . esc_html( $k ? $l : 'যেকোনো সময়' ) . '</option>'; }
 	echo '</select>';
 	$u = wp_nonce_url( add_query_arg( array( 'action' => 'hc_ol_export', 'status' => sanitize_key( $_GET['status'] ?? '' ), 'hc_range' => $rg ), admin_url( 'admin-post.php' ) ), 'hc_ol_export' ); // phpcs:ignore
 	echo ' <a class="button" href="' . esc_url( $u ) . '">⬇ Export to Excel</a>';
@@ -50,7 +51,7 @@ add_action( 'admin_post_hc_ol_export', function () {
 	foreach ( wc_get_orders( $a ) as $o ) {
 		$it = array(); foreach ( $o->get_items() as $i ) { $it[] = $i->get_quantity() . '× ' . $i->get_name(); }
 		$ag = (int) $o->get_meta( '_hc_agent' ); $u = $ag ? get_userdata( $ag ) : null;
-		fputcsv( $f, array( '#' . $o->get_order_number(), $o->get_date_created() ? $o->get_date_created()->date_i18n( 'Y-m-d H:i' ) : '', wc_get_order_status_name( $o->get_status() ), trim( $o->get_shipping_first_name() . ' ' . $o->get_shipping_last_name() ) ?: trim( $o->get_billing_first_name() . ' ' . $o->get_billing_last_name() ), $o->get_billing_phone(), wp_strip_all_tags( str_replace( '<br/>', ', ', $o->get_formatted_shipping_address( '' ) ) ), implode( '; ', $it ), $o->get_total(), $o->get_payment_method_title(), $o->get_meta( '_hc_courier' ), $u ? $u->display_name : '', $o->get_customer_note() ) );
+		fputcsv( $f, array( '#' . $o->get_order_number(), $o->get_date_created() ? $o->get_date_created()->date_i18n( 'Y-m-d H:i' ) : '', wc_get_order_status_name( $o->get_status() ), trim( $o->get_shipping_first_name() . ' ' . $o->get_shipping_last_name() ) ?: trim( $o->get_billing_first_name() . ' ' . $o->get_billing_last_name() ), $o->get_billing_phone(), wp_strip_all_tags( str_replace( '<br/>', ', ', $o->get_formatted_shipping_address( '' ) ) ), implode( '; ', $it ), $o->get_total(), $o->get_payment_method_title(), ( hitscam_couriers()[ (string) $o->get_meta( '_hc_courier' ) ] ?? '' ), $u ? $u->display_name : '', $o->get_customer_note() ) );
 	}
 	exit;
 } );
@@ -69,7 +70,7 @@ function hitscam_ol_tool_render( $col, $o ) {
 	if ( ! $o ) { return; }
 	if ( 'hc_courier' === $col ) {
 		$v = (string) $o->get_meta( '_hc_courier' ); echo '<select class="hc-meta" data-id="' . (int) $o->get_id() . '" data-k="courier"><option value="">নির্বাচন</option>';
-		foreach ( hitscam_couriers() as $c ) { echo '<option' . selected( $v, $c, false ) . '>' . esc_html( $c ) . '</option>'; }
+		foreach ( hitscam_couriers() as $k => $c ) { echo '<option value="' . esc_attr( $k ) . '"' . selected( $v, $k, false ) . '>' . esc_html( $c ) . '</option>'; }
 	} else {
 		$v = (int) $o->get_meta( '_hc_agent' ); echo '<select class="hc-meta" data-id="' . (int) $o->get_id() . '" data-k="agent"><option value="0">Unassigned</option>';
 		foreach ( hitscam_agents() as $id => $n ) { echo '<option value="' . (int) $id . '"' . selected( $v, $id, false ) . '>' . esc_html( $n ) . '</option>'; }
@@ -84,10 +85,10 @@ add_action( 'wp_ajax_hc_ol_meta', function () {
 	if ( ! hitscam_ol_can() ) { wp_send_json_error( 'perm', 403 ); }
 	$o = wc_get_order( absint( $_POST['id'] ?? 0 ) ); if ( ! $o ) { wp_send_json_error( 'order' ); }
 	$k = sanitize_key( $_POST['k'] ?? '' ); $v = sanitize_text_field( wp_unslash( $_POST['v'] ?? '' ) );
-	if ( 'courier' === $k ) { $o->update_meta_data( '_hc_courier', in_array( $v, hitscam_couriers(), true ) ? $v : '' ); }
+	if ( 'courier' === $k ) { $o->update_meta_data( '_hc_courier', isset( hitscam_couriers()[ $v ] ) ? $v : '' ); }
 	elseif ( 'agent' === $k ) { $o->update_meta_data( '_hc_agent', array_key_exists( (int) $v, hitscam_agents() ) ? (int) $v : 0 ); }
 	else { wp_send_json_error( 'k' ); }
-	$o->save(); hitscam_ol_log( $o, 'note', ( 'courier' === $k ? 'কুরিয়ার: ' : 'Assigned: ' ) . $v );
+	$o->save(); hitscam_ol_log( $o, 'note', ( 'courier' === $k ? 'কুরিয়ার: ' . ( hitscam_couriers()[ $v ] ?? '—' ) : 'Assigned: ' . ( hitscam_agents()[ (int) $v ] ?? '—' ) ) );
 	wp_send_json_success();
 } );
 add_action( 'admin_footer', function () {

@@ -288,3 +288,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## 3.12.0
 - Steadfast Courier ইন্টিগ্রেশন (HitsCam → Steadfast কুরিয়ার): API Key/Secret, অর্ডার লিস্টে Send বাটন + বাল্ক "Send to Steadfast", কনসাইনমেন্ট ID ও ডেলিভারি স্ট্যাটাস (⟳ রিফ্রেশ), ব্যালেন্স চেক, COD ওভাররাইড, অগ্রিম থাকলে শুধু বাকি COD, ডেলিভারড হলে অর্ডার স্ট্যাটাস অটো-বদল (ঐচ্ছিক)।
+
+## 3.12.1
+- Steadfast অটো-আপডেট: প্রতি ৩০ মিনিটের ক্রন (চলমান পার্সেল, ৪৫ দিন) + ওয়েবহুক রেস্ট এন্ডপয়েন্ট (/wp-json/hitscam/v1/steadfast, Bearer টোকেন)।

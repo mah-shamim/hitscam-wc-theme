@@ -7,7 +7,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-function hitscam_sf_cfg() { return wp_parse_args( (array) get_option( 'hitscam_sf', array() ), array( 'on' => 0, 'key' => '', 'secret' => '', 'note' => 1, 'done' => '', 'cod' => 'due' ) ); }
+function hitscam_sf_cfg() { return wp_parse_args( (array) get_option( 'hitscam_sf', array() ), array( 'on' => 0, 'key' => '', 'secret' => '', 'note' => 1, 'done' => '', 'cod' => 'due', 'auto' => 1, 'token' => '' ) ); }
 function hitscam_sf_ready() { $c = hitscam_sf_cfg(); return $c['on'] && $c['key'] && $c['secret']; }
 
 /** API কল: [ok(bool), data|msg] */
@@ -72,6 +72,35 @@ function hitscam_sf_label( $s ) {
 	$m = array( 'pending' => 'Pending', 'in_review' => 'In review', 'hold' => 'On hold', 'delivered' => 'Delivered', 'delivered_approval_pending' => 'Delivered (approval pending)', 'partial_delivered' => 'Partial delivered', 'partial_delivered_approval_pending' => 'Partial (approval pending)', 'cancelled' => 'Cancelled', 'cancelled_approval_pending' => 'Cancelled (approval pending)', 'unknown' => 'Unknown', 'unknown_approval_pending' => 'Unknown (approval pending)' );
 	return $m[ $s ] ?? ucfirst( str_replace( '_', ' ', $s ) );
 }
+
+/* ---- অটো-আপডেট: ক্রন (প্রতি ৩০ মিনিট) + ওয়েবহুক ---- */
+add_filter( 'cron_schedules', function ( $s ) { $s['hc_30min'] = array( 'interval' => 1800, 'display' => 'Every 30 minutes' ); return $s; } );
+add_action( 'init', function () { if ( ! wp_next_scheduled( 'hitscam_sf_cron' ) ) { wp_schedule_event( time() + 300, 'hc_30min', 'hitscam_sf_cron' ); } } );
+add_action( 'hitscam_sf_cron', function () {
+	if ( ! hitscam_sf_ready() || ! hitscam_sf_cfg()['auto'] || ! function_exists( 'wc_get_orders' ) ) { return; }
+	$fin = array( 'delivered', 'cancelled', 'partial_delivered' );
+	$ids = wc_get_orders( array( 'limit' => 40, 'return' => 'ids', 'type' => 'shop_order', 'orderby' => 'date', 'order' => 'DESC', 'date_created' => '>' . ( time() - 45 * DAY_IN_SECONDS ),
+		'status' => array_keys( wc_get_order_statuses() ), 'meta_query' => array( array( 'key' => '_hc_courier', 'value' => 'steadfast' ), array( 'key' => '_hc_consignment', 'compare' => 'EXISTS' ), array( 'relation' => 'OR', array( 'key' => '_hc_sf_status', 'compare' => 'NOT EXISTS' ), array( 'key' => '_hc_sf_status', 'value' => $fin, 'compare' => 'NOT IN' ) ) ) ) );
+	foreach ( $ids as $id ) { $o = wc_get_order( $id ); if ( $o ) { hitscam_sf_check( $o ); } }
+} );
+function hitscam_sf_webhook_url() { return rest_url( 'hitscam/v1/steadfast' ); }
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'hitscam/v1', '/steadfast', array( 'methods' => 'POST', 'permission_callback' => '__return_true', 'callback' => function ( WP_REST_Request $r ) {
+		$c = hitscam_sf_cfg(); $tok = (string) $c['token'];
+		$h = (string) $r->get_header( 'authorization' );
+		if ( ! $c['on'] || '' === $tok || ! hash_equals( 'Bearer ' . $tok, trim( $h ) ) ) { return new WP_REST_Response( array( 'status' => 'error', 'message' => 'Unauthorized' ), 401 ); }
+		$j = (array) $r->get_json_params(); $cn = sanitize_text_field( (string) ( $j['consignment_id'] ?? '' ) );
+		if ( 'delivery_status' !== ( $j['notification_type'] ?? '' ) ) { return new WP_REST_Response( array( 'status' => 'success', 'message' => 'ignored' ), 200 ); }
+		$q = $cn ? wc_get_orders( array( 'limit' => 1, 'meta_key' => '_hc_consignment', 'meta_value' => $cn, 'status' => array_keys( wc_get_order_statuses() ) ) ) : array();
+		if ( ! $q ) { return new WP_REST_Response( array( 'status' => 'error', 'message' => 'Order not found' ), 404 ); }
+		$o = $q[0]; $st = sanitize_key( (string) ( $j['status'] ?? '' ) );
+		$o->update_meta_data( '_hc_sf_status', $st ); $o->save_meta_data();
+		$d = $c['done'];
+		if ( $d && in_array( $st, array( 'delivered', 'delivered_approval_pending' ), true ) && ! $o->has_status( $d ) ) { $o->update_status( $d, 'Steadfast: ডেলিভারড। ' ); }
+		if ( ! empty( $j['tracking_message'] ) ) { $o->add_order_note( 'Steadfast: ' . sanitize_text_field( $j['tracking_message'] ) ); }
+		return new WP_REST_Response( array( 'status' => 'success', 'message' => 'Webhook received successfully.' ), 200 );
+	} ) );
+} );
 
 /* ---- AJAX ---- */
 foreach ( array( 'send', 'check' ) as $hc_a ) {
@@ -157,7 +186,7 @@ add_action( 'woocommerce_process_shop_order_meta', function ( $id ) {
 add_action( 'admin_menu', function () {
 	add_submenu_page( 'hitscam-home', 'Steadfast কুরিয়ার', 'Steadfast কুরিয়ার', 'manage_woocommerce', 'hitscam-steadfast', function () {
 		if ( isset( $_POST['hc_sf_save'] ) && check_admin_referer( 'hc_sf' ) ) {
-			update_option( 'hitscam_sf', array( 'on' => empty( $_POST['on'] ) ? 0 : 1, 'key' => sanitize_text_field( wp_unslash( $_POST['key'] ?? '' ) ), 'secret' => sanitize_text_field( wp_unslash( $_POST['secret'] ?? '' ) ), 'note' => empty( $_POST['note'] ) ? 0 : 1, 'done' => sanitize_key( $_POST['done'] ?? '' ), 'cod' => 'total' === ( $_POST['cod'] ?? '' ) ? 'total' : 'due' ) );
+			update_option( 'hitscam_sf', array( 'on' => empty( $_POST['on'] ) ? 0 : 1, 'key' => sanitize_text_field( wp_unslash( $_POST['key'] ?? '' ) ), 'secret' => sanitize_text_field( wp_unslash( $_POST['secret'] ?? '' ) ), 'note' => empty( $_POST['note'] ) ? 0 : 1, 'done' => sanitize_key( $_POST['done'] ?? '' ), 'cod' => 'total' === ( $_POST['cod'] ?? '' ) ? 'total' : 'due', 'auto' => empty( $_POST['auto'] ) ? 0 : 1, 'token' => sanitize_text_field( wp_unslash( $_POST['token'] ?? '' ) ) ) );
 			echo '<div class="notice notice-success"><p>সংরক্ষিত।</p></div>';
 		}
 		$c = hitscam_sf_cfg();
@@ -173,7 +202,10 @@ add_action( 'admin_menu', function () {
 		echo '<tr><th>কাস্টমার নোট</th><td><label><input type="checkbox" name="note" value="1"' . checked( $c['note'], 1, false ) . '> ডেলিভারি নোট হিসেবে পাঠান</label></td></tr>';
 		echo '<tr><th>ডেলিভারড হলে</th><td><select name="done"><option value="">স্ট্যাটাস বদলাবেন না</option>';
 		foreach ( wc_get_order_statuses() as $k => $l ) { $s = 0 === strpos( $k, 'wc-' ) ? substr( $k, 3 ) : $k; echo '<option value="' . esc_attr( $s ) . '"' . selected( $c['done'], $s, false ) . '>' . esc_html( $l ) . '</option>'; }
-		echo '</select> <span class="description">⟳ চাপলে Steadfast-এ delivered দেখালে অর্ডারের স্ট্যাটাস এটাতে যাবে।</span></td></tr></table>';
+		echo '</select> <span class="description">⟳ চাপলে Steadfast-এ delivered দেখালে অর্ডারের স্ট্যাটাস এটাতে যাবে।</span></td></tr>';
+		echo '<tr><th>অটো-আপডেট (ক্রন)</th><td><label><input type="checkbox" name="auto" value="1"' . checked( $c['auto'], 1, false ) . '> প্রতি ৩০ মিনিটে চলমান পার্সেলের স্ট্যাটাস চেক</label></td></tr>';
+		echo '<tr><th>ওয়েবহুক</th><td><input class="large-text code" readonly onclick="this.select()" value="' . esc_attr( hitscam_sf_webhook_url() ) . '"><br><input class="regular-text" name="token" placeholder="Auth Token" value="' . esc_attr( $c['token'] ) . '" autocomplete="off"> <span class="description">Steadfast প্যানেলের Webhook সেটিংসে এই URL ও একই Token (Bearer) দিন — স্ট্যাটাস তাৎক্ষণিক আপডেট হবে।</span></td></tr>';
+		echo '</table>';
 		echo '<p><button class="button button-primary" name="hc_sf_save" value="1">সংরক্ষণ</button> <button class="button" name="hc_sf_bal" value="1">ব্যালেন্স চেক</button></p></form></div>';
 	} );
 }, 34 );

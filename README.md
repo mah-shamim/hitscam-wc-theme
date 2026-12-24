@@ -301,3 +301,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 ## 3.13.0
 - HitsCam Tracking 1.6.0: PixelYourSite (Free/PRO) সক্রিয় থাকলে Meta Pixel/CAPI টোকেন/টেস্ট কোড, GA4/Ads ID, GTM, TikTok Pixel, বাদ-দেওয়া রোল অটো-মাইগ্রেট (খালি জায়গায়) + PixelYourSite ডিঅ্যাক্টিভেট।
 - HitsCam SEO 1.1.0: SiteSEO সক্রিয় থাকলে পোস্ট/টার্ম মেটা + গ্লোবাল সেটিংস (হোম/পোস্ট/পেজ/প্রোডাক্ট টাইটেল-ডেসক্রিপশন, সোশ্যাল, Knowledge Graph) অটো-মাইগ্রেট + SiteSEO ডিঅ্যাক্টিভেট; ইমপোর্ট ট্যাবে SiteSEO সোর্স।
+
+## 3.13.1
+- HitsCam SEO 1.2.0: ভেরিফিকেশন কোড ফিল্ড (Google/Bing/Yandex/Pinterest/Baidu, হোমপেজ head-এ); SiteSEO থেকে ভেরিফিকেশন কোড, সাইটম্যাপ সেটিং, robots.txt ও রিডাইরেক্ট (exact-match) মাইগ্রেট।

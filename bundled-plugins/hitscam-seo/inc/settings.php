@@ -73,6 +73,11 @@ function hcseo_schema() {
 			'in_google_sa' => array( 'textarea', 'Google সার্ভিস অ্যাকাউন্ট JSON', '', 'Search Console-এ ঐ ইমেইলকে Owner করতে হবে। টোকেন Google OAuth-এ যাচাই হয়।' ),
 		),
 		'advanced' => array(
+			'verify_google'    => array( 'text', 'Google Search Console ভেরিফিকেশন কোড', '', 'শুধু content-এর কোড (পুরো ট্যাগ দিলেও চলবে)' ),
+			'verify_bing'      => array( 'text', 'Bing Webmaster ভেরিফিকেশন কোড', '', '' ),
+			'verify_yandex'    => array( 'text', 'Yandex ভেরিফিকেশন কোড', '', '' ),
+			'verify_pinterest' => array( 'text', 'Pinterest ভেরিফিকেশন কোড', '', '' ),
+			'verify_baidu'     => array( 'text', 'Baidu ভেরিফিকেশন কোড', '', '' ),
 			'redirect_404'  => array( 'checkbox', '404 মনিটর চালু', 1, '' ),
 			'redirect_auto' => array( 'checkbox', 'স্লাগ বদলালে অটো রিডাইরেক্ট', 1, '' ),
 			'psi_key'       => array( 'text', 'PageSpeed Insights API Key', '', 'PageSpeed ট্যাবের জন্য দরকার (Google Cloud-এ "PageSpeed Insights API" Enable করে বানানো key; HTTP referrer restriction দেবেন না)' ),

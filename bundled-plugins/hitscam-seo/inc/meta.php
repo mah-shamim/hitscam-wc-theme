@@ -74,6 +74,11 @@ add_action( 'wp_head', function () {
 	if ( is_feed() ) { return; }
 	$c = hcseo_ctx(); $o = hcseo_opts();
 	echo "\n<!-- HitsCam SEO -->\n";
+	if ( is_front_page() ) {
+		foreach ( array( 'google' => 'google-site-verification', 'bing' => 'msvalidate.01', 'yandex' => 'yandex-verification', 'pinterest' => 'p:domain_verify', 'baidu' => 'baidu-site-verification' ) as $vk => $vn ) {
+			$vv = hcseo_verify_code( $o[ 'verify_' . $vk ] ?? '' ); if ( $vv ) { echo '<meta name="' . esc_attr( $vn ) . '" content="' . esc_attr( $vv ) . '">' . "\n"; }
+		}
+	}
 	if ( $c['desc'] ) { echo '<meta name="description" content="' . esc_attr( $c['desc'] ) . '">' . "\n"; }
 	if ( $c['canonical'] && ! is_404() && ! is_search() ) { echo '<link rel="canonical" href="' . esc_url( $c['canonical'] ) . '">' . "\n"; }
 	if ( $o['og_enable'] ) {
@@ -107,3 +112,10 @@ add_action( 'wp_head', function () {
 
 // থিম/অন্য প্লাগিনের ডুপ্লিকেট description ঠেকাতে: নিজস্ব ফিল্টার
 add_filter( 'hitscam_seo_is_active', '__return_true' );
+
+/** পুরো <meta ... content=\"X\"> পেস্ট করলেও শুধু কোডটুকু নেয় */
+function hcseo_verify_code( $v ) {
+	$v = trim( (string) $v );
+	if ( preg_match( '/content\s*=\s*["\']([^"\']+)["\']/i', $v, $m ) ) { $v = $m[1]; }
+	return preg_replace( '/[^A-Za-z0-9_\-:.=]/', '', $v );
+}

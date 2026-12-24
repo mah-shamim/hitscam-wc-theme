@@ -209,3 +209,51 @@ add_action( 'admin_menu', function () {
 		echo '<p><button class="button button-primary" name="hc_sf_save" value="1">সংরক্ষণ</button> <button class="button" name="hc_sf_bal" value="1">ব্যালেন্স চেক</button></p></form></div>';
 	} );
 }, 34 );
+
+/* ---- পুরনো "SteadFast API" প্লাগইন থাকলে: সেটিংস + অর্ডার-ডেটা অটো-মাইগ্রেট, তারপর প্লাগইন ডিঅ্যাক্টিভেট (v3.12.2) ---- */
+function hitscam_sf_legacy_plugins() {
+	$o = array();
+	foreach ( (array) get_option( 'active_plugins', array() ) as $p ) { if ( preg_match( '#(^|/)(steadfast-api|send-to-steadfast)[^/]*\.php$#i', $p ) || false !== stripos( $p, 'steadfast-api/' ) || false !== stripos( $p, 'send-to-steadfast/' ) ) { $o[] = $p; } }
+	return $o;
+}
+function hitscam_sf_migrate() {
+	$res = array( 'settings' => 0, 'orders' => 0, 'left' => 0 );
+	$c = (array) get_option( 'hitscam_sf', array() );
+	$key = (string) get_option( 'api_settings_tab_api_key', '' ); $sec = (string) get_option( 'api_settings_tab_api_secret_key', '' );
+	if ( $key && $sec && empty( $c['key'] ) ) {
+		$c = array_merge( $c, array( 'on' => 'yes' === get_option( 'stdf_settings_tab_checkbox', 'yes' ) ? 1 : 0, 'key' => $key, 'secret' => $sec, 'note' => 'yes' === get_option( 'stdf_settings_tab_notes', 'yes' ) ? 1 : 0 ) );
+		update_option( 'hitscam_sf', $c ); $res['settings'] = 1;
+	}
+	global $wpdb;
+	$ids = $wpdb->get_col( "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key='steadfast_consignment_id' AND meta_value<>'' AND post_id NOT IN (SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key='_hc_sf_migrated') LIMIT 300" ); // phpcs:ignore
+	foreach ( (array) $ids as $id ) {
+		$o = wc_get_order( (int) $id );
+		if ( $o && ! $o->get_meta( '_hc_consignment' ) ) {
+			$o->update_meta_data( '_hc_courier', 'steadfast' ); $o->update_meta_data( '_hc_consignment', (string) get_post_meta( $id, 'steadfast_consignment_id', true ) );
+			$st = (string) get_post_meta( $id, 'stdf_delivery_status', true ); if ( $st ) { $o->update_meta_data( '_hc_sf_status', $st ); }
+			$am = get_post_meta( $id, 'steadfast_amount', true ); if ( '' !== $am && null !== $am ) { $o->update_meta_data( '_hc_sf_cod', (float) $am ); }
+			$o->save(); $res['orders']++;
+		}
+		update_post_meta( $id, '_hc_sf_migrated', 1 );
+	}
+	$res['left'] = (int) $wpdb->get_var( "SELECT COUNT(DISTINCT post_id) FROM {$wpdb->postmeta} WHERE meta_key='steadfast_consignment_id' AND meta_value<>'' AND post_id NOT IN (SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key='_hc_sf_migrated')" ); // phpcs:ignore
+	return $res;
+}
+add_action( 'admin_init', function () {
+	if ( wp_doing_ajax() || ! current_user_can( 'activate_plugins' ) || ! function_exists( 'wc_get_order' ) ) { return; }
+	$old = hitscam_sf_legacy_plugins();
+	if ( ! $old && get_option( 'hitscam_sf_mig' ) ) { return; }
+	if ( ! $old && ! get_option( 'api_settings_tab_api_key' ) ) { update_option( 'hitscam_sf_mig', 1 ); return; }
+	$r = hitscam_sf_migrate();
+	if ( $r['left'] > 0 ) { return; } // বাকি থাকলে পরের লোডে চলবে; সব শেষ হলে তবেই ডিঅ্যাক্টিভেট
+	update_option( 'hitscam_sf_mig', 1 );
+	if ( $old ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		deactivate_plugins( $old, true );
+		set_transient( 'hc_sf_mig_note_' . get_current_user_id(), $r + array( 'plugins' => $old ), 300 );
+	}
+}, 5 );
+add_action( 'admin_notices', function () {
+	$r = get_transient( 'hc_sf_mig_note_' . get_current_user_id() ); if ( ! $r ) { return; } delete_transient( 'hc_sf_mig_note_' . get_current_user_id() );
+	echo '<div class="notice notice-success is-dismissible"><p><b>Steadfast:</b> পুরনো প্লাগইন থেকে ডেটা আনা হয়েছে (সেটিংস: ' . ( $r['settings'] ? 'হ্যাঁ' : 'আগেই ছিল' ) . ', অর্ডার: ' . (int) $r['orders'] . 'টি) এবং প্লাগইনটি ডিঅ্যাক্টিভেট করা হয়েছে (মোছা হয়নি)।</p></div>';
+} );

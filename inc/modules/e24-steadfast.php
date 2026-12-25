@@ -45,7 +45,7 @@ function hitscam_sf_send( WC_Order $o ) {
 	elseif ( 'due' === $c['cod'] && function_exists( 'hitscam_ol_adv_due' ) ) { list( $adv, $due ) = hitscam_ol_adv_due( $o ); if ( $adv ) { $cod = (float) $due; } }
 	$items = array(); foreach ( $o->get_items() as $i ) { $items[] = $i->get_quantity() . ' x ' . $i->get_name(); }
 	$body = array(
-		'invoice' => 'HC-' . ( $o->get_date_created() ? $o->get_date_created()->date_i18n( 'ymd' ) : wp_date( 'ymd' ) ) . '-' . $o->get_id(), 'recipient_name' => $name, 'recipient_phone' => $ph, 'recipient_address' => $addr,
+		'invoice' => 'HC-' . ( $o->get_date_created() ? $o->get_date_created()->date_i18n( 'ymd' ) : wp_date( 'ymd' ) ) . '-' . $o->get_id(), 'recipient_name' => mb_substr( $name, 0, 100 ), 'recipient_phone' => $ph, 'recipient_address' => mb_substr( $addr, 0, 250 ),
 		'cod_amount' => max( 0, $cod ), 'note' => $c['note'] ? $o->get_customer_note() : '', 'item_description' => mb_substr( implode( ', ', $items ), 0, 250 ),
 	);
 	list( $ok, $r ) = hitscam_sf_call( 'POST', 'create_order', $body );

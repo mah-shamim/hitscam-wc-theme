@@ -14,7 +14,7 @@ function hcseo_import_sources() {
 
 function hcseo_convert_vars( $s ) {
 	$map = array( 'title' => 'post_title', 'post_title' => 'post_title', 'sitename' => 'sitetitle', 'site_title' => 'sitetitle', 'sitedesc' => 'sitedesc', 'tagline' => 'sitedesc', 'excerpt' => 'post_excerpt', 'post_excerpt' => 'post_excerpt',
-		'primary_category' => 'post_category', 'category' => 'post_category', 'term_title' => 'term_title', 'term' => 'term_title', 'name' => 'post_author', 'date' => 'post_date', 'currentyear' => 'current_year', 'sep' => 'sep', 'separator_sa' => 'sep', 'page' => 'page' );
+		'primary_category' => 'post_category', 'category' => 'post_category', 'term_title' => 'term_title', 'term' => 'term_title', 'name' => 'post_author', 'date' => 'post_date', 'currentyear' => 'current_year', 'sep' => 'sep', '_category_title' => 'term_title', '_category_description' => 'term_description', 'archive_date' => 'archive_title', 'post_author' => 'post_author', 'separator_sa' => 'sep', 'page' => 'page' );
 	return preg_replace_callback( '/%%([a-z_]+)%%|%([a-z_]+)%|\[#([a-z_]+)\]|#([a-z_]+)/i', function ( $m ) use ( $map ) {
 		$k = strtolower( $m[1] ?: ( $m[2] ?? '' ) ?: ( $m[3] ?? '' ) ?: ( $m[4] ?? '' ) );
 		return isset( $map[ $k ] ) ? '%%' . $map[ $k ] . '%%' : $m[0];

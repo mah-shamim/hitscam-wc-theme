@@ -304,3 +304,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## 3.13.1
 - HitsCam SEO 1.2.0: ভেরিফিকেশন কোড ফিল্ড (Google/Bing/Yandex/Pinterest/Baidu, হোমপেজ head-এ); SiteSEO থেকে ভেরিফিকেশন কোড, সাইটম্যাপ সেটিং, robots.txt ও রিডাইরেক্ট (exact-match) মাইগ্রেট।
+
+## 3.13.2
+- SEO 1.2.1 / Tracking 1.6.1: আসল ডাটাবেস ডাম্পের সাথে মিলিয়ে মাইগ্রেশন ঠিক — SiteSEO ভ্যারিয়েবল (%_category_title% ইত্যাদি), সেপারেটর, noindex (অথর/ডেট/সার্চ), সাইটলিংক, 404/সার্চ/ক্যাটেগরি টাইটেল; সাইটম্যাপে WooCommerce প্রোডাক্ট/প্রোডাক্ট-ক্যাটেগরি সবসময় যুক্ত; পোস্ট-ভিত্তিক রিডাইরেক্ট; PYS main_pixel।

@@ -24,6 +24,12 @@ function hcseo_siteseo_settings() {
 	if ( ! empty( $so['social_knowledge_type'] ) && in_array( $so['social_knowledge_type'], array( 'Organization', 'Person' ), true ) ) { $put( 'kg_type', $so['social_knowledge_type'] ); }
 	$same = array(); foreach ( array( 'facebook', 'twitter', 'pinterest', 'instagram', 'youtube', 'linkedin' ) as $n ) { $u = $so[ 'social_accounts_' . $n ] ?? ''; if ( $u && 0 === strpos( (string) $u, 'http' ) ) { $same[] = esc_url_raw( $u ); } elseif ( $u && 'twitter' === $n ) { $put( 'tw_site', '@' . ltrim( (string) $u, '@' ) ); } }
 	if ( $same ) { $put( 'kg_same_as', implode( "\n", $same ) ); }
+	$put( 'title_sep', (string) ( $ti['titles_sep'] ?? '' ) );
+	foreach ( array( 'author' => 'noindex_author', 'date' => 'noindex_date' ) as $a => $k ) { if ( isset( $ti[ 'titles_archives_' . $a . '_noindex' ] ) ) { $cur[ $k ] = empty( $ti[ 'titles_archives_' . $a . '_noindex' ] ) ? 0 : 1; $done[] = $k; } }
+	if ( isset( $ti['titles_archives_search_title_noindex'] ) ) { $cur['noindex_search'] = empty( $ti['titles_archives_search_title_noindex'] ) ? 0 : 1; $done[] = 'noindex_search'; }
+	if ( isset( $ti['titles_nositelinkssearchbox'] ) ) { $cur['sitelinks'] = empty( $ti['titles_nositelinkssearchbox'] ) ? 1 : 0; $done[] = 'sitelinks'; }
+	$put( 'notfound_title', $t( $ti['titles_archives_404_title'] ?? '' ) ); $put( 'search_title', $t( $ti['titles_archives_search_title'] ?? '' ) );
+	$put( 'term_title', $t( $ti['titles_tax_titles']['category']['title'] ?? '' ) ); $put( 'term_desc', $t( $ti['titles_tax_titles']['category']['description'] ?? '' ) );
 	if ( $done ) { update_option( 'hcseo', $cur ); }
 	return $done;
 }
@@ -44,7 +50,9 @@ function hcseo_siteseo_extras() {
 		$gen = $sm['xml_sitemap_general_enable'] ?? null; if ( null !== $gen ) { $cur['sm_enable'] = empty( $gen ) ? 0 : 1; $log['sitemap']++; }
 		if ( isset( $sm['xml_sitemap_img_enable'] ) ) { $cur['sm_images'] = empty( $sm['xml_sitemap_img_enable'] ) ? 0 : 1; }
 		foreach ( array( 'xml_sitemap_post_types_list' => 'sm_types', 'xml_sitemap_taxonomies_list' => 'sm_tax' ) as $src => $dst ) {
-			if ( ! empty( $sm[ $src ] ) && is_array( $sm[ $src ] ) ) { $l = array(); foreach ( $sm[ $src ] as $name => $v ) { if ( ! empty( $v['include'] ) ) { $l[] = sanitize_key( $name ); } } if ( $l ) { $cur[ $dst ] = implode( ',', $l ); $log['sitemap']++; } }
+			if ( ! empty( $sm[ $src ] ) && is_array( $sm[ $src ] ) ) { $l = array(); foreach ( $sm[ $src ] as $name => $v ) { if ( ! empty( $v['include'] ) ) { $l[] = sanitize_key( $name ); } }
+				if ( post_type_exists( 'product' ) || class_exists( 'WooCommerce' ) ) { $l[] = 'sm_types' === $dst ? 'product' : 'product_cat'; } // শপে পণ্য সাইটম্যাপে থাকতেই হবে
+				$l = array_values( array_unique( $l ) ); if ( $l ) { $cur[ $dst ] = implode( ',', $l ); $log['sitemap']++; } }
 		}
 	}
 	update_option( 'hcseo', $cur );
@@ -69,6 +77,14 @@ function hcseo_siteseo_extras() {
 		$param = (string) $g( 'param' ); if ( $param && 'exact_match' !== $param ) { continue; } // কোয়েরি-প্যারাম/কনটেইনস নিয়ম বাদ
 		$code = (int) $g( 'type' ); $code = in_array( $code, array( 301, 302, 307, 410 ), true ) ? $code : ( 451 === $code ? 410 : 301 );
 		if ( hcseo_add_redirect( (string) get_the_title( $id ), (string) $g( 'value' ), $code ) ) { $log['redirects']++; }
+	}
+	// পোস্ট/পেজ-ভিত্তিক রিডাইরেক্ট (মেটাবক্স): enabled + value থাকলে পারমালিংক → টার্গেট
+	$rows = $wpdb->get_col( "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ('_siteseo_redirections_value','_seopress_redirections_value') AND meta_value <> ''" ); // phpcs:ignore
+	foreach ( (array) $rows as $pid ) {
+		$g = fn( $k ) => (string) ( get_post_meta( $pid, '_siteseo_redirections_' . $k, true ) ?: get_post_meta( $pid, '_seopress_redirections_' . $k, true ) );
+		if ( ! in_array( $g( 'enabled' ), array( 'yes', '1' ), true ) || 'publish' !== get_post_status( $pid ) ) { continue; }
+		$code = (int) $g( 'type' ); $code = in_array( $code, array( 301, 302, 307, 410 ), true ) ? $code : 301;
+		if ( hcseo_add_redirect( (string) wp_parse_url( get_permalink( $pid ), PHP_URL_PATH ), $g( 'value' ), $code ) ) { $log['redirects']++; }
 	}
 	return $log;
 }

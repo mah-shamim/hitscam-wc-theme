@@ -2,7 +2,7 @@
 /**
  * Plugin Name: HitsCam SEO
  * Description: অল-ইন-ওয়ান SEO — টাইটেল/মেটা ভেরিয়েবল, ইউনিভার্সাল মেটাবক্স + কনটেন্ট অ্যানালাইসিস, সোশ্যাল (OG/X), স্কিমা + নলেজ গ্রাফ, ব্রেডক্রাম্ব, সাইটম্যাপ (প্রোডাক্ট/নিউজ/ভিডিও/RSS), IndexNow + Google Indexing, 404 মনিটর + রিডাইরেক্ট, robots/.htaccess এডিটর, ইমপোর্ট, PageSpeed, WooCommerce মেটা।
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: HitsCam
  * License: GPL-2.0-or-later
  * Text Domain: hitscam-seo
@@ -11,7 +11,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'HCSEO_VERSION', '1.2.0' );
+define( 'HCSEO_VERSION', '1.2.1' );
 define( 'HCSEO_DIR', __DIR__ );
 define( 'HCSEO_URL', plugin_dir_url( __FILE__ ) );
 

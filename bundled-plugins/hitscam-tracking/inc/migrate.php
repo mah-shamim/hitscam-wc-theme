@@ -32,7 +32,7 @@ function hctrk_pys_migrate() {
 	$core = (array) get_option( 'pys_core', array() );
 
 	// Meta Pixel + CAPI
-	$px = implode( ',', array_filter( array_map( fn( $x ) => preg_replace( '/\D/', '', $x ), hctrk_pys_all( $fb, 'pixel_id' ) ) ) );
+	$px = implode( ',', array_filter( array_map( fn( $x ) => preg_replace( '/\D/', '', $x ), array_merge( hctrk_pys_all( $fb, 'pixel_id' ), hctrk_pys_all( $fb, 'main_pixel' ), hctrk_pys_all( $fb, 'additional_pixels' ) ) ) ) );
 	$tok = hctrk_pys_pick( $fb, array( 'server_access_api_token', 'capi_token', 'access_token' ) ); $tc = hctrk_pys_pick( $fb, array( 'test_api_event_code', 'test_event_code' ) );
 	if ( $px && empty( $raw['meta']['pixel_id'] ) ) { $raw['meta']['pixel_id'] = $px; $raw['meta']['enabled'] = 1; $done['meta.pixel_id'] = $px; }
 	if ( $tok && empty( $raw['meta']['token'] ) ) { $raw['meta']['token'] = $tok; $raw['meta']['capi'] = 1; $done['meta.token'] = '••••'; }

@@ -20,8 +20,8 @@ function hctrk_pys_pick( $arr, array $keys ) {
 }
 function hctrk_pys_all( $arr, $k ) {
 	$o = array(); if ( ! is_array( $arr ) || ! isset( $arr[ $k ] ) ) { return $o; }
-	array_walk_recursive( $arr[ $k ], function ( $v ) use ( &$o ) { if ( is_scalar( $v ) && '' !== trim( (string) $v ) ) { $o[] = trim( (string) $v ); } } );
-	if ( ! is_array( $arr[ $k ] ) ) { $o[] = trim( (string) $arr[ $k ] ); }
+	if ( is_array( $arr[ $k ] ) ) { array_walk_recursive( $arr[ $k ], function ( $v ) use ( &$o ) { if ( is_scalar( $v ) && '' !== trim( (string) $v ) ) { $o[] = trim( (string) $v ); } } ); }
+	elseif ( is_scalar( $arr[ $k ] ) ) { $o[] = trim( (string) $arr[ $k ] ); }
 	return array_values( array_unique( array_filter( $o ) ) );
 }
 
@@ -60,11 +60,12 @@ function hctrk_pys_migrate() {
 add_action( 'admin_init', function () {
 	if ( wp_doing_ajax() || ! current_user_can( 'activate_plugins' ) ) { return; }
 	$old = hctrk_pys_plugins();
-	if ( ! $old || get_option( 'hctrk_pys_done' ) ) { return; }
+	if ( get_option( 'hctrk_pys_done' ) ) { return; }
+	// প্লাগইন আগেই বন্ধ থাকলেও তার সেভ-করা সেটিংস (pys_facebook ইত্যাদি) থাকলে আনি
+	if ( ! $old && false === get_option( 'pys_facebook', false ) && false === get_option( 'pys_ga', false ) && false === get_option( 'pys_gtm', false ) ) { return; }
 	$done = hctrk_pys_migrate();
 	update_option( 'hctrk_pys_done', 1 );
-	require_once ABSPATH . 'wp-admin/includes/plugin.php';
-	deactivate_plugins( $old, true );
+	if ( $old ) { require_once ABSPATH . 'wp-admin/includes/plugin.php'; deactivate_plugins( $old, true ); }
 	set_transient( 'hctrk_pys_note_' . get_current_user_id(), array( 'done' => $done, 'old' => $old ), 300 );
 }, 6 );
 add_action( 'admin_notices', function () {

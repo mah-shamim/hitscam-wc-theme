@@ -310,3 +310,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## 3.13.3
 - Steadfast: নাম ১০০ ও ঠিকানা ২৫০ অক্ষরে ছাঁটা (API সীমা)।
+
+## 3.14.0
+- আসল ডাটাবেস ডাম্প বিশ্লেষণ থেকে: (১) অর্ডারে থাকা অচেনা স্ট্যাটাস (shipped, returned, cancelled-re…) অটো-শনাক্ত ও রেজিস্টার; (২) cancel/return/refund/fail ধরনের কাস্টম স্ট্যাটাস বিক্রি/রিপোর্ট/সামারি চার্টে গণ্য হয় না; (৩) Tracking 1.6.2: GA ID স্ট্রিং থাকলে মাইগ্রেশন ক্র্যাশ ফিক্স; PixelYourSite/SiteSEO বন্ধ থাকলেও সেভ-করা সেটিংস মাইগ্রেট; SEO 1.2.2; (৪) Steadfast: পুরনো webhook টোকেন মাইগ্রেট।

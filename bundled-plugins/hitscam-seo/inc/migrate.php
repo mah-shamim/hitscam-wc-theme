@@ -91,11 +91,11 @@ function hcseo_siteseo_extras() {
 add_action( 'admin_init', function () {
 	if ( wp_doing_ajax() || ! current_user_can( 'activate_plugins' ) ) { return; }
 	$old = hcseo_siteseo_plugins();
-	if ( ! $old || get_option( 'hcseo_siteseo_done' ) ) { return; }
+	if ( get_option( 'hcseo_siteseo_done' ) ) { return; }
+	if ( ! $old && false === get_option( 'siteseo_titles_option_name', false ) && false === get_option( 'siteseo_social_option_name', false ) ) { return; } // প্লাগইন বন্ধ থাকলেও ডেটা থাকলে আনি
 	$set = hcseo_siteseo_settings(); $n = hcseo_import_run( 'siteseo', false ); $ex = hcseo_siteseo_extras(); update_option( 'hcseo_siteseo_x', 1 );
 	update_option( 'hcseo_siteseo_done', 1 );
-	require_once ABSPATH . 'wp-admin/includes/plugin.php';
-	deactivate_plugins( $old, true );
+	if ( $old ) { require_once ABSPATH . 'wp-admin/includes/plugin.php'; deactivate_plugins( $old, true ); }
 	set_transient( 'hcseo_siteseo_note_' . get_current_user_id(), array( 'set' => count( $set ), 'posts' => $n, 'ex' => $ex ), 300 );
 }, 6 );
 add_action( 'admin_notices', function () {

@@ -222,6 +222,8 @@ function hitscam_sf_migrate() {
 	$key = (string) get_option( 'api_settings_tab_api_key', '' ); $sec = (string) get_option( 'api_settings_tab_api_secret_key', '' );
 	if ( $key && $sec && empty( $c['key'] ) ) {
 		$c = array_merge( $c, array( 'on' => 'yes' === get_option( 'stdf_settings_tab_checkbox', 'yes' ) ? 1 : 0, 'key' => $key, 'secret' => $sec, 'note' => 'yes' === get_option( 'stdf_settings_tab_notes', 'yes' ) ? 1 : 0 ) );
+		$wt = (string) get_option( 'stdf_webhook_token', '' ); if ( '' === $wt ) { $wt = (string) ( ( (array) get_option( 'fb_courier_settings', array() ) )['integrated_couriers']['steadfast']['webhook_secret'] ?? '' ); }
+		if ( $wt && empty( $c['token'] ) ) { $c['token'] = $wt; }
 		update_option( 'hitscam_sf', $c ); $res['settings'] = 1;
 	}
 	global $wpdb;

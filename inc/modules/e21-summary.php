@@ -29,6 +29,7 @@ function hitscam_summary_data( $range ) {
 	$args = array( 'limit' => 5000, 'return' => 'objects', 'type' => 'shop_order', 'status' => array_keys( wc_get_order_statuses() ) );
 	$r = hitscam_range( $range ); if ( $r ) { $args['date_created'] = $r[0] . '...' . $r[1]; }
 	$out = array(); $skip = array( 'cancelled', 'failed', 'refunded', 'trash', 'checkout-draft' );
+	foreach ( array_keys( wc_get_order_statuses() ) as $sk ) { $sk = 0 === strpos( $sk, 'wc-' ) ? substr( $sk, 3 ) : $sk; if ( function_exists( 'hitscam_status_negative' ) && hitscam_status_negative( $sk ) ) { $skip[] = $sk; } }
 	foreach ( wc_get_orders( $args ) as $o ) {
 		$s = $o->get_status(); $t = (float) $o->get_total();
 		$out[ $s ][0] = ( $out[ $s ][0] ?? 0 ) + 1; $out[ $s ][1] = ( $out[ $s ][1] ?? 0 ) + $t;

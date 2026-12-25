@@ -54,10 +54,10 @@ add_filter( 'wc_order_statuses', function ( $st ) {
 /* কাস্টম স্ট্যাটাস = পেইড/বিক্রি হিসেবে গণ্য (রিপোর্ট ও অ্যানালিটিক্স) */
 /** বাতিল/ফেরত/ব্যর্থ ধরনের কাস্টম স্ট্যাটাস বিক্রি হিসেবে গণ্য নয় (cancelled-re, returned…) */
 function hitscam_status_negative( $slug ) { return (bool) preg_match( '/cancel|return|refund|fail|reject|lost/i', (string) $slug ); }
-function hitscam_sales_statuses() { return array_values( array_filter( array_keys( hitscam_custom_statuses() ), fn( $k ) => ! hitscam_status_negative( $k ) ) ); }
-add_filter( 'woocommerce_order_is_paid_statuses', function ( $s ) { return array_merge( $s, hitscam_sales_statuses() ); } );
-add_filter( 'woocommerce_reports_order_statuses', function ( $s ) { return is_array( $s ) ? array_merge( $s, hitscam_sales_statuses() ) : $s; } );
-add_filter( 'woocommerce_analytics_excluded_order_statuses', function ( $s ) { return array_values( array_unique( array_merge( array_diff( (array) $s, hitscam_sales_statuses() ), array_filter( array_keys( hitscam_custom_statuses() ), 'hitscam_status_negative' ) ) ) ); } );
+function hitscam_custom_sales_statuses() { return array_values( array_filter( array_keys( hitscam_custom_statuses() ), fn( $k ) => ! hitscam_status_negative( $k ) ) ); }
+add_filter( 'woocommerce_order_is_paid_statuses', function ( $s ) { return array_merge( $s, hitscam_custom_sales_statuses() ); } );
+add_filter( 'woocommerce_reports_order_statuses', function ( $s ) { return is_array( $s ) ? array_merge( $s, hitscam_custom_sales_statuses() ) : $s; } );
+add_filter( 'woocommerce_analytics_excluded_order_statuses', function ( $s ) { return array_values( array_unique( array_merge( array_diff( (array) $s, hitscam_custom_sales_statuses() ), array_filter( array_keys( hitscam_custom_statuses() ), 'hitscam_status_negative' ) ) ) ); } );
 /* অর্ডার লিস্টে স্ট্যাটাসের রং */
 add_action( 'admin_head', function () {
 	$css = '';

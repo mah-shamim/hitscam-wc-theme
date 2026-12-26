@@ -352,3 +352,10 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 - HitsCam API 1.3.0 — নতুন "Postman / টুলস" ট্যাব: এই সাইটের base_url বসানো Postman Collection ও Environment ডাউনলোড, রিমোট TrxID কনসোল ডাউনলোড (URL বসানো), OpenAPI লিংক
 - API key ফর্মে "TrxID প্রিসেট" বাটন (payments:read/write + orders:read) ও ?preset=trx লিংক
 - HitsCam → TrxID যাচাই পেজে API/Postman টুলসের লিংক
+
+## 3.21.0
+- e29 মেনু সাজানো: HitsCam সাবমেনু ৭টি গ্রুপে (শুরু / অর্ডার ও ডেলিভারি / পেমেন্ট, চেকআউট ও কুপন / দোকানের চেহারা / গ্রাহকের সাথে যোগাযোগ / SEO ও ট্র্যাকিং / সিস্টেম) — ভাঁজ করা যায়, বর্তমান গ্রুপ নিজে খোলে; নতুন/অজানা পেজ "অন্যান্য"-তে যায়
+- WooCommerce-এর নিচে ছড়িয়ে থাকা HitsCam পেজ (ড্যাশবোর্ড, অপারেশন, RMA, সেবা, API) এখন HitsCam মেনুর ভেতরে; HitsCam, SEO, Tracking মেনু পাশাপাশি
+- প্রতিটি পেজের ওপরে ব্রেডক্রাম্ব + "এই পেজে কী করবেন" + একই গ্রুপের ট্যাব
+- নতুন গাইডেড হোম: আজকের কাজ (TrxID/On-hold/প্রসেসিং/পরিত্যক্ত), শুরুর চেকলিস্ট (✅/⚠️ + "সেট করুন"), সার্চসহ কার্ড-গ্রিড
+- নতুন পেজ যোগ: filter `hitscam_menu_registry`

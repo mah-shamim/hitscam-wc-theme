@@ -12,6 +12,7 @@ add_action( 'admin_menu', function () {
 }, 5 );
 
 function hitscam_e0_home() {
+	if ( function_exists( 'hitscam_menu_home' ) ) { hitscam_menu_home(); return; }
 	echo '<div class="wrap"><h1>HitsCam — কনফিগারেশন</h1><p>থিমের সব এক্সটেনসিবল সেটিংস এখানে। বাঁ পাশের সাবমেনু থেকে বেছে নিন:</p><ul style="list-style:disc;margin-left:1.5em">';
 	global $submenu;
 	foreach ( (array) ( $submenu['hitscam-home'] ?? array() ) as $s ) {

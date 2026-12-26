@@ -33,8 +33,8 @@ add_action( 'add_meta_boxes', function () {
 
 /* ---------- অ্যাডমিন মেনু ---------- */
 add_action( 'admin_menu', function () {
-	add_submenu_page( 'woocommerce', 'HitsCam ড্যাশবোর্ড', 'HitsCam ড্যাশবোর্ড', 'manage_woocommerce', 'hitscam-dash', 'hitscam_ops_dash' );
-	add_submenu_page( 'woocommerce', 'HitsCam অপারেশন', 'HitsCam অপারেশন', 'manage_woocommerce', 'hitscam-ops', 'hitscam_ops_page' );
+	add_submenu_page( 'hitscam-home', 'HitsCam ড্যাশবোর্ড', 'HitsCam ড্যাশবোর্ড', 'manage_woocommerce', 'hitscam-dash', 'hitscam_ops_dash' );
+	add_submenu_page( 'hitscam-home', 'HitsCam অপারেশন', 'HitsCam অপারেশন', 'manage_woocommerce', 'hitscam-ops', 'hitscam_ops_page' );
 } );
 
 function hitscam_ops_sum( $after ) {

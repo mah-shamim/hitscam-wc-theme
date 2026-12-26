@@ -5,7 +5,8 @@
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'admin_menu', function () {
-	add_submenu_page( 'woocommerce', 'HitsCam API', 'HitsCam API', 'manage_woocommerce', 'hitscam-api', 'hcapi_admin_page' );
+	global $admin_page_hooks; // HitsCam থিমের মেনু থাকলে তার নিচে, নইলে WooCommerce-এর নিচে
+	add_submenu_page( isset( $admin_page_hooks['hitscam-home'] ) ? 'hitscam-home' : 'woocommerce', 'HitsCam API', 'HitsCam API', 'manage_woocommerce', 'hitscam-api', 'hcapi_admin_page' );
 } );
 
 function hcapi_admin_url( $tab = 'keys', $extra = array() ) {

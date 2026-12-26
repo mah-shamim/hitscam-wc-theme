@@ -201,7 +201,7 @@ add_action( 'woocommerce_admin_order_data_after_billing_address', function ( $o 
 } );
 
 /* ---------- সেটিংস পেজ ---------- */
-add_action( 'admin_menu', function () { add_submenu_page( 'woocommerce', 'HitsCam সেবা', 'HitsCam সেবা', 'manage_woocommerce', 'hitscam-svc', 'hitscam_svc_admin' ); } );
+add_action( 'admin_menu', function () { add_submenu_page( 'hitscam-home', 'HitsCam সেবা', 'HitsCam সেবা', 'manage_woocommerce', 'hitscam-svc', 'hitscam_svc_admin' ); } );
 function hitscam_svc_admin() {
 	if ( ! current_user_can( 'manage_woocommerce' ) ) { return; }
 	if ( isset( $_POST['hc_svc_n'] ) && wp_verify_nonce( sanitize_key( $_POST['hc_svc_n'] ), 'hc_svc_save' ) ) {

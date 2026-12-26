@@ -167,7 +167,7 @@ function hitscam_a2_ajax_rma_find() {
 
 /* ---------- অ্যাডমিন ---------- */
 add_action( 'admin_menu', function () {
-	add_submenu_page( 'woocommerce', 'RMA অনুরোধ', 'RMA অনুরোধ', 'manage_woocommerce', 'hitscam-rma', 'hitscam_a2_rma_admin' );
+	add_submenu_page( 'hitscam-home', 'RMA অনুরোধ', 'RMA অনুরোধ', 'manage_woocommerce', 'hitscam-rma', 'hitscam_a2_rma_admin' );
 } );
 add_action( 'admin_post_hc_rma_stage', function () {
 	if ( ! current_user_can( 'manage_woocommerce' ) ) { wp_die( 'অনুমতি নেই' ); }

@@ -52,6 +52,7 @@ function hcapi_format_order( WC_Order $o ) {
 		'customer_id' => $o->get_customer_id(), 'customer_note' => $o->get_customer_note(),
 		'billing' => $o->get_address( 'billing' ), 'shipping' => $o->get_address( 'shipping' ),
 		'line_items' => $items, 'shipping_lines' => $ship, 'coupons' => $o->get_coupon_codes(),
+		'payment' => function_exists( 'hcapi_pay_info' ) ? hcapi_pay_info( $o ) : null,
 		'date_created' => $d ? $d->date( 'c' ) : null,
 	);
 }

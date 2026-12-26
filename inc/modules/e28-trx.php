@@ -63,6 +63,14 @@ function hitscam_trx_parse_sms( $text, $sender = '' ) {
 	$method = ( preg_match( '/nagad/i', $t . ' ' . $sender ) || preg_match( '/TxnID|Txn\s*ID/i', $t ) ) ? 'nagad' : 'bkash';
 	return array( 'method' => $method, 'trx' => $trx, 'amount' => $amt, 'from' => $from );
 }
+/** ইনবক্সে রেখে অপেক্ষমাণ অর্ডারের সাথে মিলিয়ে দেয় (REST SMS ওয়েবহুক ও HitsCam API ব্যবহার করে) → নতুন id | false */
+function hitscam_trx_ingest( $p, $raw = '' ) {
+	$id = hitscam_trx_store( $p, $raw );
+	if ( $id && function_exists( 'wc_get_orders' ) ) {
+		foreach ( wc_get_orders( array( 'limit' => 5, 'status' => array( 'on-hold', 'pending', 'processing' ), 'meta_query' => array( array( 'key' => '_hc_trxid', 'value' => $p['trx'] ) ) ) ) as $o ) { hitscam_trx_apply( $o, 5 ); } // phpcs:ignore
+	}
+	return $id;
+}
 function hitscam_trx_store( $p, $raw = '' ) {
 	global $wpdb; $t = hitscam_trx_table();
 	if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE trx=%s LIMIT 1", $p['trx'] ) ) ) { return false; }
@@ -215,10 +223,7 @@ add_action( 'rest_api_init', function () {
 		$from = (string) ( $r->get_param( 'from' ) ?: $r->get_param( 'sender' ) ?: $r->get_param( 'address' ) ?: '' );
 		$p = hitscam_trx_parse_sms( $msg, $from );
 		if ( ! $p ) { return new WP_REST_Response( array( 'ok' => false, 'stored' => false, 'reason' => 'unrecognized' ), 202 ); }
-		$id = hitscam_trx_store( $p, $msg );
-		if ( $id && function_exists( 'wc_get_orders' ) ) { // অপেক্ষমাণ অর্ডার থাকলে এখনই মিলিয়ে দিই
-			foreach ( wc_get_orders( array( 'limit' => 5, 'status' => array( 'on-hold', 'pending', 'processing' ), 'meta_query' => array( array( 'key' => '_hc_trxid', 'value' => $p['trx'] ) ) ) ) as $o ) { hitscam_trx_apply( $o, 5 ); } // phpcs:ignore
-		}
+		$id = hitscam_trx_ingest( $p, $msg );
 		return array( 'ok' => true, 'stored' => (bool) $id, 'trx' => $p['trx'], 'amount' => $p['amount'] );
 	} ) );
 	register_rest_route( 'hitscam/v1', '/trx/check', array( 'methods' => array( 'GET', 'POST' ), 'permission_callback' => 'hitscam_trx_req_auth', 'callback' => function ( WP_REST_Request $r ) {

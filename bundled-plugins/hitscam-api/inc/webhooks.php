@@ -15,6 +15,8 @@ function hcapi_webhook_events() {
 		'product.deleted'      => 'পণ্য ডিলিট/ট্র্যাশ',
 		'stock.changed'        => 'স্টক বদল',
 		'customer.created'     => 'নতুন কাস্টমার',
+		'payment.trx_submitted' => 'অর্ডারে TrxID দেওয়া হয়েছে',
+		'payment.decided'      => 'TrxID গ্রহণ/বাতিল হয়েছে',
 	);
 }
 

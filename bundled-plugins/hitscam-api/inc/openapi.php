@@ -32,6 +32,8 @@ function hcapi_openapi() {
 			'get' => array( 'summary' => 'একটি অর্ডার [orders:read]', 'security' => $sec, 'responses' => $ok ),
 			'put' => array( 'summary' => 'স্ট্যাটাস/নোট আপডেট [orders:write]', 'security' => $sec, 'requestBody' => $body( '{status, note, customer_note}' ), 'responses' => $ok ),
 		),
+		'/payments/lookup'  => array( 'get' => array( 'summary' => 'TrxID (+টাকা) দিয়ে সব অর্ডার খোঁজা — ডুপ্লিকেট, স্লিপ URL, টাকা মিল [payments:read]', 'security' => $sec, 'parameters' => array( $q( 'trx', 'string', 'বাধ্যতামূলক' ), $q( 'amount', 'number', 'আপনার দেখা টাকা' ) ), 'responses' => $ok ) ),
+		'/payments/sms'     => array( 'post' => array( 'summary' => 'SMS ইনবক্সে যোগ [payments:write]', 'security' => $sec, 'requestBody' => $body( '{message, from} অথবা {trx, amount, method:bkash|nagad, sender}' ), 'responses' => $ok ) ),
 		'/payments/check'   => array( 'get' => array( 'summary' => 'TrxID যাচাই [payments:read]', 'security' => $sec, 'parameters' => array( $q( 'trx', 'string', 'TrxID (বাধ্যতামূলক)' ), $q( 'method', 'string', 'bkash|nagad' ), $q( 'amount', 'number', 'প্রত্যাশিত টাকা' ) ), 'responses' => $ok ) ),
 		'/payments/pending' => array( 'get' => array( 'summary' => 'TrxID আছে কিন্তু সিদ্ধান্ত হয়নি এমন অর্ডার [payments:read]', 'security' => $sec, 'parameters' => array( $q( 'per_page', 'integer' ) ), 'responses' => $ok ) ),
 		'/payments/confirm' => array( 'post' => array( 'summary' => 'TrxID যাচাই করে অর্ডার গ্রহণ [payments:write]', 'security' => $sec, 'requestBody' => $body( '{trx | order_id, force?:bool (যাচাই ছাড়া গ্রহণ)}' ), 'responses' => $ok ) ),

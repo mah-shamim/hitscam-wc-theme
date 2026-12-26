@@ -1,0 +1,37 @@
+{
+  "name": "HitsCam — my shop",
+  "values": [
+    {
+      "key": "base_url",
+      "value": "https://YOUR-SHOP.com/wp-json/hitscam/v1",
+      "enabled": true
+    },
+    {
+      "key": "api_key",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "trx",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "amount",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "product_id",
+      "value": "",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment"
+}

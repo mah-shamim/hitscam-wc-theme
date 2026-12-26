@@ -346,4 +346,9 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 - HitsCam API 1.2.0 — অন্য সাইট/অ্যাপ থেকে TrxID প্রসেস: GET /payments/lookup (TrxID+টাকা → সব অর্ডার, ডুপ্লিকেট, স্লিপ URL, টাকা মিল), POST /payments/sms (SMS বা স্ট্রাকচার্ড এন্ট্রি ইনবক্সে), confirm/reject-এ দেখা টাকা (amount) সেভ
 - প্রতিটি অর্ডারের API JSON-এ নতুন `payment` অবজেক্ট (TrxID, প্রত্যাশিত টাকা, অবস্থা, যাচাই, সিদ্ধান্ত, স্লিপ URL)
 - নতুন ওয়েবহুক ইভেন্ট: payment.trx_submitted, payment.decided
-- docs/remote/hitscam-remote-console.php — রেডিমেড স্ট্যান্ডঅ্যালোন কনসোল (পাসওয়ার্ড-সুরক্ষিত, API key সার্ভার-সাইডে): TrxID+টাকা → অর্ডার, স্লিপ-পপআপ, গ্রহণ/বাতিল, অপেক্ষমাণ তালিকা
+- রেডিমেড স্ট্যান্ডঅ্যালোন কনসোল (এখন HitsCam API → Postman / টুলস ট্যাব থেকে ডাউনলোড) (পাসওয়ার্ড-সুরক্ষিত, API key সার্ভার-সাইডে): TrxID+টাকা → অর্ডার, স্লিপ-পপআপ, গ্রহণ/বাতিল, অপেক্ষমাণ তালিকা
+
+## 3.20.0
+- HitsCam API 1.3.0 — নতুন "Postman / টুলস" ট্যাব: এই সাইটের base_url বসানো Postman Collection ও Environment ডাউনলোড, রিমোট TrxID কনসোল ডাউনলোড (URL বসানো), OpenAPI লিংক
+- API key ফর্মে "TrxID প্রিসেট" বাটন (payments:read/write + orders:read) ও ?preset=trx লিংক
+- HitsCam → TrxID যাচাই পেজে API/Postman টুলসের লিংক

@@ -1,0 +1,902 @@
+{
+  "info": {
+    "name": "HitsCam API",
+    "description": "HitsCam থিমের API (v1.2.0)। ব্যবহার: Collection → Variables-এ base_url ও api_key বসান। key বানান: শপে HitsCam → HitsCam API → API Keys।",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{api_key}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://YOUR-SHOP.com/wp-json/hitscam/v1"
+    },
+    {
+      "key": "api_key",
+      "value": ""
+    },
+    {
+      "key": "order_id",
+      "value": ""
+    },
+    {
+      "key": "product_id",
+      "value": ""
+    },
+    {
+      "key": "trx",
+      "value": "DKU687DJB8"
+    },
+    {
+      "key": "amount",
+      "value": "500"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. শুরু",
+      "item": [
+        {
+          "name": "Ping (key ছাড়াই চলে)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/ping",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ping"
+              ]
+            },
+            "description": "API সচল কিনা"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 2xx\", function(){ pm.expect(pm.response.code).to.be.within(200,299); });",
+                  "pm.test(\"ok=true\",function(){pm.expect(pm.response.json().ok).to.eql(true)});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me — আমার key ও স্কোপ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "কোন স্কোপ আছে দেখুন (payments:read / payments:write লাগবে)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 2xx\", function(){ pm.expect(pm.response.code).to.be.within(200,299); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI স্পেক",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/openapi.json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "openapi.json"
+              ]
+            },
+            "description": "চাইলে Postman → Import → Link দিয়ে এটাও ইমপোর্ট করা যায়"
+          }
+        },
+        {
+          "name": "ওয়েবহুক ইভেন্ট তালিকা",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/events",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "events"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. পণ্য",
+      "item": [
+        {
+          "name": "পণ্য তালিকা",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products?per_page=20&page=1&search=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "20"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "একটি পণ্য",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products/{{product_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "products",
+                "{{product_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "পণ্য তৈরি",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"টেস্ট ক্যামেরা\",\n  \"regular_price\": \"4500\",\n  \"sku\": \"TEST-001\",\n  \"stock_quantity\": 10,\n  \"description\": \"বিবরণ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 2xx\", function(){ pm.expect(pm.response.code).to.be.within(200,299); });",
+                  "var j=pm.response.json(); if(j.id){pm.collectionVariables.set(\"product_id\", j.id);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "পণ্য আপডেট",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products/{{product_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "products",
+                "{{product_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"regular_price\": \"4200\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "স্টক আপডেট",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products/{{product_id}}/stock",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "products",
+                "{{product_id}}",
+                "stock"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 25,\n  \"operation\": \"set\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "পণ্য ডিলিট (?force=true স্থায়ী)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products/{{product_id}}?force=false",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "products",
+                "{{product_id}}"
+              ],
+              "query": [
+                {
+                  "key": "force",
+                  "value": "false"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "ক্যাটাগরি",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. অর্ডার",
+      "item": [
+        {
+          "name": "অর্ডার তালিকা",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders?status=on-hold,processing&per_page=20&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "on-hold,processing"
+                },
+                {
+                  "key": "per_page",
+                  "value": "20"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 2xx\", function(){ pm.expect(pm.response.code).to.be.within(200,299); });",
+                  "var j=pm.response.json(); if(j.length){pm.collectionVariables.set(\"order_id\", j[0].id);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "একটি অর্ডার (payment অংশসহ)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "অর্ডার তৈরি",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"line_items\": [\n    {\n      \"product_id\": 123,\n      \"quantity\": 2\n    }\n  ],\n  \"billing\": {\n    \"first_name\": \"রহিম\",\n    \"phone\": \"01712345678\",\n    \"address_1\": \"মিরপুর-১০\",\n    \"city\": \"ঢাকা\",\n    \"state\": \"BD-13\",\n    \"country\": \"BD\"\n  },\n  \"payment_method\": \"cod\",\n  \"status\": \"processing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "অর্ডার আপডেট (স্ট্যাটাস/নোট)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\",\n  \"note\": \"API থেকে আপডেট\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. কাস্টমার, কুপন, রিপোর্ট",
+      "item": [
+        {
+          "name": "কাস্টমার তালিকা",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/customers?search=&per_page=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "একজন কাস্টমার",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/customers/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers",
+                "1"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "কুপন",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coupons",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "coupons"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "সেলস রিপোর্ট",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/sales?from=2026-12-01&to=2026-12-31",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "sales"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-31"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. TrxID / পেমেন্ট",
+      "item": [
+        {
+          "name": "① TrxID + টাকা দিয়ে অর্ডার খোঁজা (lookup)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/payments/lookup?trx={{trx}}&amount={{amount}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "lookup"
+              ],
+              "query": [
+                {
+                  "key": "trx",
+                  "value": "{{trx}}"
+                },
+                {
+                  "key": "amount",
+                  "value": "{{amount}}"
+                }
+              ]
+            },
+            "description": "ঐ TrxID-র সব অর্ডার, duplicate, স্লিপ URL, টাকা মিল (match/short/over)। প্রথম অর্ডারের id নিজে order_id ভ্যারিয়েবলে বসে।"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 2xx\", function(){ pm.expect(pm.response.code).to.be.within(200,299); });",
+                  "var j=pm.response.json();",
+                  "pm.test(\"duplicate flag present\",function(){pm.expect(j).to.have.property(\"duplicate\")});",
+                  "if(j.orders && j.orders.length){pm.collectionVariables.set(\"order_id\", j.orders[0].order_id);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TrxID যাচাই (check — SMS ইনবক্স/bKash API)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/payments/check?trx={{trx}}&method=bkash&amount={{amount}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "check"
+              ],
+              "query": [
+                {
+                  "key": "trx",
+                  "value": "{{trx}}"
+                },
+                {
+                  "key": "method",
+                  "value": "bkash"
+                },
+                {
+                  "key": "amount",
+                  "value": "{{amount}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "অপেক্ষমাণ অর্ডার (TrxID আছে, সিদ্ধান্ত হয়নি)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/payments/pending?per_page=50",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "pending"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "② গ্রহণ — যাচাই হলে (confirm)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments/confirm",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "confirm"
+              ]
+            },
+            "description": "যাচাই না হলে 422 দেয়",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"amount\": \"{{amount}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "② গ্রহণ — নিজে দেখে (force)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments/confirm",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "confirm"
+              ]
+            },
+            "description": "আপনি নিজের বিকাশ/নগদে দেখে নিশ্চিত হলে",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"amount\": \"{{amount}}\",\n  \"force\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "③ বাতিল (reject)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments/reject",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "reject"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"amount\": \"{{amount}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "SMS ইনবক্সে যোগ — মেসেজ দিয়ে",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments/sms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "sms"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"You have received Tk 500.00 from 01712345678. Fee Tk 0.00. Balance Tk 1,234.50. TrxID DKU687DJB8 at 21/12/2026 18:02\",\n  \"from\": \"bKash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "SMS ইনবক্সে যোগ — সরাসরি",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments/sms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "sms"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trx\": \"DKU687DJB8\",\n  \"amount\": 500,\n  \"method\": \"bkash\",\n  \"sender\": \"01712345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. ওয়েবহুক",
+      "item": [
+        {
+          "name": "ওয়েবহুক তালিকা",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/webhooks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "ওয়েবহুক তৈরি (TrxID ইভেন্টসহ)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhooks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks"
+              ]
+            },
+            "description": "সাইন: হেডার X-… (HMAC) — ডকস ট্যাব দেখুন",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"অন্য সাইট\",\n  \"url\": \"https://your-other-site.com/hook.php\",\n  \"events\": [\n    \"payment.trx_submitted\",\n    \"payment.decided\",\n    \"order.created\"\n  ],\n  \"secret\": \"আপনার-গোপন-কী\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ওয়েবহুক ডিলিট",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/webhooks/wXXXXXXXX",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "wXXXXXXXX"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}

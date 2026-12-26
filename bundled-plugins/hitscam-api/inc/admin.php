@@ -54,7 +54,7 @@ add_action( 'admin_post_hcapi_test_webhook', function () {
 
 function hcapi_admin_page() {
 	$tab  = sanitize_key( $_GET['tab'] ?? 'keys' );
-	$tabs = array( 'keys' => 'API Keys', 'webhooks' => 'Webhooks', 'docs' => 'Docs / Examples', 'deliveries' => 'Delivery Log' );
+	$tabs = array( 'keys' => 'API Keys', 'webhooks' => 'Webhooks', 'docs' => 'Docs / Examples', 'tools' => 'Postman / টুলস', 'deliveries' => 'Delivery Log' );
 	echo '<div class="wrap"><h1>HitsCam API <small style="font-size:12px;color:#888">v' . esc_html( HCAPI_VERSION ) . '</small></h1><nav class="nav-tab-wrapper">';
 	foreach ( $tabs as $k => $l ) {
 		printf( '<a class="nav-tab %s" href="%s">%s</a>', $tab === $k ? 'nav-tab-active' : '', esc_url( hcapi_admin_url( $k ) ), esc_html( $l ) );
@@ -128,7 +128,7 @@ curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json"
 curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d \'{"order_id":456}\' ' . esc_html( $base ) . '/payments/reject</pre>';
 		echo '<h4>অন্য সাইট থেকে (রিমোট) — ম্যানুয়াল ফ্লো</h4><pre>curl -H "Authorization: Bearer $KEY" "' . esc_html( $base ) . '/payments/lookup?trx=DKU687DJB8&amp;amount=500"   # ঐ TrxID-র সব অর্ডার, ডুপ্লিকেট, স্লিপ URL, টাকা মিল
 curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d \'{"order_id":456,"amount":500,"force":true}\' ' . esc_html( $base ) . '/payments/confirm   # নিজে দেখে গ্রহণ
-curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d \'{"message":"You have received Tk 500.00 from 017… TrxID DKU687DJB8 …","from":"bKash"}\' ' . esc_html( $base ) . '/payments/sms   # SMS ইনবক্সে যোগ</pre><p>Webhook ইভেন্ট: <code>payment.trx_submitted</code> (অর্ডারে TrxID এলে), <code>payment.decided</code> (গ্রহণ/বাতিল হলে)। প্রতিটি অর্ডারের JSON-এ এখন <code>payment</code> অবজেক্ট আছে। ব্রাউজার-ভিত্তিক ক্লায়েন্ট থেকে ডাকতে <code>Authorization: Bearer</code> হেডার ব্যবহার করুন (WordPress ক্রস-ডোমেইন অনুমতি দেয়)। রেডিমেড কনসোল: থিমের <code>docs/remote/hitscam-remote-console.php</code>।</p>';
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d \'{"message":"You have received Tk 500.00 from 017… TrxID DKU687DJB8 …","from":"bKash"}\' ' . esc_html( $base ) . '/payments/sms   # SMS ইনবক্সে যোগ</pre><p>Webhook ইভেন্ট: <code>payment.trx_submitted</code> (অর্ডারে TrxID এলে), <code>payment.decided</code> (গ্রহণ/বাতিল হলে)। প্রতিটি অর্ডারের JSON-এ এখন <code>payment</code> অবজেক্ট আছে। ব্রাউজার-ভিত্তিক ক্লায়েন্ট থেকে ডাকতে <code>Authorization: Bearer</code> হেডার ব্যবহার করুন (WordPress ক্রস-ডোমেইন অনুমতি দেয়)। Postman ফাইল ও রেডিমেড কনসোল: <a href="' . esc_url( hcapi_admin_url( 'tools' ) ) . '">Postman / টুলস ট্যাব</a>।</p>';
 	echo '<h3>ওয়েবহুক যাচাই (PHP)</h3><pre>$ts  = $_SERVER["HTTP_X_HITSCAM_TIMESTAMP"];
 $sig = $_SERVER["HTTP_X_HITSCAM_SIGNATURE"];
 $body = file_get_contents("php://input");

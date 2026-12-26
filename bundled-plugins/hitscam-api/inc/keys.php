@@ -14,6 +14,8 @@ function hcapi_scopes() {
 		'customers:read' => 'কাস্টমার পড়া',
 		'coupons:read'   => 'কুপন পড়া',
 		'reports:read'   => 'সেলস রিপোর্ট',
+		'payments:read'  => 'TrxID/পেমেন্ট যাচাই (পড়া)',
+		'payments:write' => 'TrxID গ্রহণ/বাতিল',
 		'webhooks:manage' => 'ওয়েবহুক ম্যানেজ',
 	);
 }

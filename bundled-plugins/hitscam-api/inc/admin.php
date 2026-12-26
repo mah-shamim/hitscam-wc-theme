@@ -123,6 +123,9 @@ curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json"
 curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   -d \'{"line_items":[{"product_id":123,"quantity":2}],"billing":{"first_name":"রহিম","phone":"01712345678","address_1":"মিরপুর","city":"ঢাকা","state":"BD-13","country":"BD"},"payment_method":"cod","status":"processing"}\' ' . esc_html( $base ) . '/orders
 curl -X PUT -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d \'{"status":"completed"}\' ' . esc_html( $base ) . '/orders/456</pre>';
+		echo '<h4>TrxID যাচাই ও গ্রহণ</h4><pre>curl -H "Authorization: Bearer $KEY" "' . esc_html( $base ) . '/payments/check?trx=DKU687DJB8&amp;method=bkash&amp;amount=500"
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d \'{"trx":"DKU687DJB8"}\' ' . esc_html( $base ) . '/payments/confirm   # যাচাই হলে গ্রহণ
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d \'{"order_id":456}\' ' . esc_html( $base ) . '/payments/reject</pre>';
 	echo '<h3>ওয়েবহুক যাচাই (PHP)</h3><pre>$ts  = $_SERVER["HTTP_X_HITSCAM_TIMESTAMP"];
 $sig = $_SERVER["HTTP_X_HITSCAM_SIGNATURE"];
 $body = file_get_contents("php://input");

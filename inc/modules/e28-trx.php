@@ -12,7 +12,22 @@
 defined( 'ABSPATH' ) || exit;
 
 function hitscam_trx_cfg() {
-	return array_merge( array( 'token' => '', 'bk_mode' => 'live', 'bk_key' => '', 'bk_secret' => '', 'bk_user' => '', 'bk_pass' => '', 'auto' => 1, 'auto_status' => 0, 'block_dup' => 1, 'tol' => 0 ), (array) get_option( 'hitscam_trx', array() ) );
+	return array_merge( array( 'token' => '', 'bk_mode' => 'live', 'bk_key' => '', 'bk_secret' => '', 'bk_user' => '', 'bk_pass' => '', 'auto' => 1, 'auto_status' => 0, 'block_dup' => 1, 'tol' => 0, 'row' => 1, 'accept_status' => 'processing', 'reject_status' => 'none' ), (array) get_option( 'hitscam_trx', array() ) );
+}
+function hitscam_trx_states() {
+	return array(
+		'pending'  => array( 'TrxID আছে — যাচাই হয়নি', '#fff7d6' ),
+		'verified' => array( 'যাচাইড — গ্রহণ বাকি', '#dff3ff' ),
+		'problem'  => array( 'সমস্যা (টাকা কম / পাওয়া যায়নি / ডুপ্লিকেট)', '#fde2e2' ),
+		'accepted' => array( 'গৃহীত (ম্যানুয়াল/অটো)', '#d9f5df' ),
+		'api'      => array( 'গৃহীত (HitsCam API)', '#e6dcff' ),
+		'rejected' => array( 'বাতিল', '#e5e7eb' ),
+	);
+}
+function hitscam_trx_colors() {
+	$sv = (array) ( hitscam_trx_cfg()['colors'] ?? array() ); $o = array();
+	foreach ( hitscam_trx_states() as $k => $v ) { $o[ $k ] = array_key_exists( $k, $sv ) ? (string) $sv[ $k ] : $v[1]; }
+	return $o;
 }
 function hitscam_trx_token() {
 	$c = hitscam_trx_cfg(); if ( $c['token'] ) { return $c['token']; }
@@ -138,13 +153,44 @@ function hitscam_trx_apply( WC_Order $o, $timeout = 15 ) {
 	$prev = $o->get_meta( '_hc_trx_chk' );
 	$o->update_meta_data( '_hc_trx_chk', array( 'status' => $r['status'], 'src' => $r['src'], 'amount' => $r['amount'], 'from' => $r['from'], 'dup' => count( $r['used'] ), 'at' => time() ) ); $o->save_meta_data();
 	if ( ! is_array( $prev ) || ( $prev['status'] ?? '' ) !== $r['status'] ) { $o->add_order_note( 'TrxID যাচাই: ' . $r['msg'] ); }
-	if ( 'verified' === $r['status'] && ! $r['used'] && hitscam_trx_cfg()['auto_status'] && in_array( $o->get_status(), array( 'on-hold', 'pending' ), true ) ) { $o->update_status( 'processing', 'TrxID যাচাই হয়েছে — স্বয়ংক্রিয়ভাবে প্রসেসিং।' ); }
+	if ( 'verified' === $r['status'] && ! $r['used'] && hitscam_trx_cfg()['auto_status'] && ! is_array( $o->get_meta( '_hc_trx_acc' ) ) ) { hitscam_trx_decide( $o, 'accept', 'auto' ); }
 	return $r;
 }
+function hitscam_trx_state( WC_Order $o ) {
+	if ( '' === (string) $o->get_meta( '_hc_trxid' ) ) { return ''; }
+	$a = $o->get_meta( '_hc_trx_acc' );
+	if ( is_array( $a ) && ! empty( $a['d'] ) ) { return 'rejected' === $a['d'] ? 'rejected' : ( 'api' === ( $a['by'] ?? '' ) ? 'api' : 'accepted' ); }
+	$c = $o->get_meta( '_hc_trx_chk' );
+	if ( is_array( $c ) && ! empty( $c['status'] ) ) {
+		if ( 'verified' === $c['status'] ) { return empty( $c['dup'] ) ? 'verified' : 'problem'; }
+		if ( in_array( $c['status'], array( 'amount_low', 'not_found', 'invalid' ), true ) ) { return 'problem'; }
+	}
+	return 'pending';
+}
+/** সিদ্ধান্ত: accept | reject; $by = manual | api | auto */
+function hitscam_trx_decide( WC_Order $o, $d, $by = 'manual', $who = '' ) {
+	$acc = 'accept' === $d; $cfg = hitscam_trx_cfg();
+	$o->update_meta_data( '_hc_trx_acc', array( 'd' => $acc ? 'accepted' : 'rejected', 'by' => $by, 'who' => $who, 'at' => time() ) ); $o->save_meta_data();
+	$o->add_order_note( 'TrxID ' . ( $acc ? 'গ্রহণ' : 'বাতিল' ) . ' (' . ( array( 'manual' => 'ম্যানুয়াল', 'api' => 'HitsCam API', 'auto' => 'অটো' )[ $by ] ?? $by ) . ')' . ( $who ? ' — ' . $who : '' ) );
+	$st = $acc ? $cfg['accept_status'] : $cfg['reject_status'];
+	if ( $st && 'none' !== $st && $o->get_status() !== $st && in_array( $o->get_status(), $acc ? array( 'on-hold', 'pending' ) : array( 'on-hold', 'pending', 'processing' ), true ) ) { $o->update_status( $st, 'TrxID সিদ্ধান্ত অনুযায়ী।' ); }
+	do_action( 'hitscam_trx_decided', $o, $d, $by, $who );
+}
 function hitscam_trx_badge( WC_Order $o ) {
-	$c = $o->get_meta( '_hc_trx_chk' ); $h = '';
-	if ( is_array( $c ) && ! empty( $c['status'] ) ) { $h .= '<span class="hc-trx-b" style="background:' . esc_attr( hitscam_trx_color( $c['status'] ) ) . ';padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;color:#222">' . esc_html( hitscam_trx_label( $c['status'] ) ) . ( ! empty( $c['dup'] ) ? ' · ⚠ডুপ্লিকেট' : '' ) . '</span> '; }
-	return $h . '<a href="#" class="hc-trx-v" data-id="' . (int) $o->get_id() . '">' . ( $h ? '⟳' : '🔎 যাচাই' ) . '</a>';
+	$c = $o->get_meta( '_hc_trx_chk' ); $a = $o->get_meta( '_hc_trx_acc' ); $st = hitscam_trx_state( $o ); $col = hitscam_trx_colors(); $id = (int) $o->get_id();
+	$sty = 'padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;color:#222;background:';
+	$h = '';
+	if ( is_array( $a ) && ! empty( $a['d'] ) ) {
+		$by = array( 'manual' => 'ম্যানুয়াল', 'api' => 'API', 'auto' => 'অটো' )[ $a['by'] ?? '' ] ?? '';
+		$h .= '<span class="hc-trx-b" style="' . $sty . esc_attr( $col[ $st ] ?: '#eee' ) . '" title="' . esc_attr( (string) ( $a['who'] ?? '' ) ) . '">' . ( 'rejected' === $a['d'] ? '✖ বাতিল' : '✔ গৃহীত' ) . ( $by ? ' · ' . esc_html( $by ) : '' ) . '</span> ';
+	} elseif ( is_array( $c ) && ! empty( $c['status'] ) ) {
+		$h .= '<span class="hc-trx-b" style="' . $sty . esc_attr( hitscam_trx_color( $c['status'] ) ) . '">' . esc_html( hitscam_trx_label( $c['status'] ) ) . ( ! empty( $c['dup'] ) ? ' · ⚠ডুপ্লিকেট' : '' ) . '</span> ';
+	}
+	$h .= '<a href="#" class="hc-trx-v" data-id="' . $id . '" title="TrxID আবার যাচাই">' . ( $h ? '⟳' : '🔎 যাচাই' ) . '</a>';
+	$ac = is_array( $a ) ? ( $a['d'] ?? '' ) : '';
+	if ( 'accepted' !== $ac ) { $h .= ' <a href="#" class="hc-trx-d" data-d="accept" data-id="' . $id . '" style="color:#1a7f37">✔ গ্রহণ</a>'; }
+	if ( 'rejected' !== $ac ) { $h .= ' <a href="#" class="hc-trx-d" data-d="reject" data-id="' . $id . '" style="color:#b32d2e">✖ বাতিল</a>'; }
+	return $h;
 }
 
 /* ---------------- REST ---------------- */
@@ -199,7 +245,53 @@ add_action( 'wp_ajax_hc_trx_verify', function () {
 	if ( ! hitscam_ol_can() ) { wp_send_json_error( 'perm', 403 ); }
 	$o = wc_get_order( absint( $_POST['id'] ?? 0 ) ); if ( ! $o ) { wp_send_json_error( 'অর্ডার নেই' ); }
 	$r = hitscam_trx_apply( $o ); if ( ! $r ) { wp_send_json_error( 'এই অর্ডারে TrxID নেই' ); }
-	wp_send_json_success( array( 'html' => hitscam_trx_badge( $o ), 'msg' => $r['msg'], 'status' => $r['status'] ) );
+	wp_send_json_success( array( 'html' => hitscam_trx_badge( $o ), 'msg' => $r['msg'], 'status' => $r['status'], 'state' => hitscam_trx_state( $o ) ) );
+} );
+add_action( 'wp_ajax_hc_trx_decide', function () {
+	check_ajax_referer( 'hc_ol', '_n' );
+	if ( ! hitscam_ol_can() ) { wp_send_json_error( 'perm', 403 ); }
+	$o = wc_get_order( absint( $_POST['id'] ?? 0 ) ); if ( ! $o || '' === (string) $o->get_meta( '_hc_trxid' ) ) { wp_send_json_error( 'এই অর্ডারে TrxID নেই' ); }
+	hitscam_trx_decide( $o, 'reject' === ( $_POST['d'] ?? '' ) ? 'reject' : 'accept', 'manual', wp_get_current_user()->display_name );
+	$o = wc_get_order( $o->get_id() );
+	wp_send_json_success( array( 'html' => hitscam_trx_badge( $o ), 'state' => hitscam_trx_state( $o ), 'status' => $o->get_status() ) );
+} );
+// রো-রং (অবস্থা অনুযায়ী, অ্যাডমিনের সেট করা)
+function hitscam_trx_row_class( $classes, $o ) {
+	if ( ! hitscam_trx_cfg()['row'] ) { return $classes; }
+	if ( ! $o instanceof WC_Order ) { $o = wc_get_order( is_numeric( $o ) ? $o : 0 ); }
+	if ( $o && ( $st = hitscam_trx_state( $o ) ) && hitscam_trx_colors()[ $st ] ) { $classes[] = 'hc-trxr'; $classes[] = 'hc-trxs-' . sanitize_html_class( $st ); }
+	return $classes;
+}
+add_filter( 'woocommerce_shop_order_list_table_order_css_classes', 'hitscam_trx_row_class', 20, 2 );
+add_filter( 'post_class', function ( $c, $cl, $id ) { return is_admin() && 'shop_order' === get_post_type( $id ) ? hitscam_trx_row_class( $c, (int) $id ) : $c; }, 20, 3 );
+add_action( 'admin_head', function () {
+	if ( ! function_exists( 'hitscam_ol_is_list' ) || ! hitscam_ol_is_list() || ! hitscam_trx_cfg()['row'] ) { return; }
+	$css = ''; foreach ( hitscam_trx_colors() as $k => $c ) { if ( preg_match( '/^#[0-9a-f]{3,6}$/i', $c ) ) { $css .= 'tr.hc-trxr.hc-trxs-' . $k . ',tr.hc-trxr.hc-trxs-' . $k . ' td,tr.hc-trxr.hc-trxs-' . $k . ' th{background-color:' . $c . ' !important}'; } }
+	echo '<style>' . $css . '</style>'; // phpcs:ignore
+} );
+// বাল্ক অ্যাকশন
+function hitscam_trx_bulk_reg( $a ) { $a['hc_trx_verify'] = 'TrxID যাচাই'; $a['hc_trx_accept'] = 'TrxID গ্রহণ (যাচাইড হলে)'; $a['hc_trx_reject'] = 'TrxID বাতিল'; return $a; }
+add_filter( 'bulk_actions-woocommerce_page_wc-orders', 'hitscam_trx_bulk_reg', 98 );
+add_filter( 'bulk_actions-edit-shop_order', 'hitscam_trx_bulk_reg', 98 );
+function hitscam_trx_bulk_do( $redirect, $action, $ids ) {
+	if ( ! in_array( $action, array( 'hc_trx_verify', 'hc_trx_accept', 'hc_trx_reject' ), true ) || ! hitscam_ol_can() ) { return $redirect; }
+	$ok = 0; $skip = array(); $who = wp_get_current_user()->display_name;
+	foreach ( $ids as $id ) {
+		$o = wc_get_order( $id ); if ( ! $o || '' === (string) $o->get_meta( '_hc_trxid' ) ) { continue; }
+		if ( 'hc_trx_reject' === $action ) { hitscam_trx_decide( $o, 'reject', 'manual', $who ); $ok++; continue; }
+		$r = hitscam_trx_apply( $o ); if ( ! $r ) { continue; }
+		if ( 'hc_trx_verify' === $action ) { $ok++; continue; }
+		if ( 'verified' === $r['status'] && ! $r['used'] ) { hitscam_trx_decide( $o, 'accept', 'manual', $who ); $ok++; } else { $skip[] = '#' . $o->get_order_number() . ' (' . hitscam_trx_label( $r['status'] ) . ')'; }
+	}
+	set_transient( 'hc_trx_bulk_' . get_current_user_id(), array( $ok, $skip ), 120 );
+	return add_query_arg( 'hc_trx_done', 1, $redirect );
+}
+add_filter( 'handle_bulk_actions-woocommerce_page_wc-orders', 'hitscam_trx_bulk_do', 20, 3 );
+add_filter( 'handle_bulk_actions-edit-shop_order', 'hitscam_trx_bulk_do', 20, 3 );
+add_action( 'admin_notices', function () {
+	if ( empty( $_GET['hc_trx_done'] ) ) { return; } // phpcs:ignore
+	$r = get_transient( 'hc_trx_bulk_' . get_current_user_id() ); if ( ! $r ) { return; } delete_transient( 'hc_trx_bulk_' . get_current_user_id() );
+	echo '<div class="notice notice-' . ( $r[1] ? 'warning' : 'success' ) . ' is-dismissible"><p><b>TrxID:</b> ' . (int) $r[0] . 'টি সম্পন্ন।' . ( $r[1] ? ' বাদ (যাচাইড নয়): ' . esc_html( implode( ', ', $r[1] ) ) : '' ) . '</p></div>'; // phpcs:ignore
 } );
 add_action( 'add_meta_boxes', function () {
 	foreach ( array( 'shop_order', 'woocommerce_page_wc-orders' ) as $s ) { add_meta_box( 'hc_trx_box', 'TrxID যাচাই', function ( $x ) {
@@ -207,12 +299,12 @@ add_action( 'add_meta_boxes', function () {
 		$t = (string) $o->get_meta( '_hc_trxid' ); if ( '' === $t ) { echo '<p>এই অর্ডারে TrxID নেই।</p>'; return; }
 		echo '<p><b>' . esc_html( (string) $o->get_meta( '_hc_pay_method' ) ?: 'TrxID' ) . ' #</b> <code>' . esc_html( $t ) . '</code></p><div class="hc-trx-box" data-id="' . (int) $o->get_id() . '">' . hitscam_trx_badge( $o ) . '</div><p class="description hc-trx-msg"></p>'; // phpcs:ignore
 		$N = wp_create_nonce( 'hc_ol' );
-		echo '<script>document.addEventListener("click",function(e){var a=e.target.closest(".hc-trx-v");if(!a)return;e.preventDefault();var b=a.closest(".hc-trx-box");a.textContent="…";var f=new FormData();f.append("action","hc_trx_verify");f.append("_n",' . wp_json_encode( $N ) . ');f.append("id",a.dataset.id);fetch(ajaxurl,{method:"POST",body:f,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(j.success){b.innerHTML=j.data.html;var m=b.parentNode.querySelector(".hc-trx-msg");if(m)m.textContent=j.data.msg}else{a.textContent="⟳";alert(j.data||"ব্যর্থ")}})})</script>'; // phpcs:ignore
+		echo '<script>document.addEventListener("click",function(e){var a=e.target.closest(".hc-trx-v,.hc-trx-d");if(!a||!a.closest(".postbox"))return;e.preventDefault();var d=a.dataset.d;if(d&&!confirm(d==="accept"?"TrxID সঠিক — গ্রহণ করবেন?":"TrxID বাতিল করবেন?"))return;var b=a.closest(".hc-trx-box");a.textContent="…";var f=new FormData();f.append("action",d?"hc_trx_decide":"hc_trx_verify");f.append("_n",' . wp_json_encode( $N ) . ');f.append("id",a.dataset.id);if(d)f.append("d",d);fetch(ajaxurl,{method:"POST",body:f,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(j.success){b.innerHTML=j.data.html;var m=b.parentNode.querySelector(".hc-trx-msg");if(m)m.textContent=j.data.msg||(j.data.status?"অর্ডার স্ট্যাটাস: "+j.data.status:"")}else{a.textContent="⟳";alert(j.data||"ব্যর্থ")}})})</script>'; // phpcs:ignore
 	}, $s, 'side', 'default' ); }
 } );
 add_action( 'admin_footer', function () {
 	if ( ! function_exists( 'hitscam_ol_is_list' ) || ! hitscam_ol_is_list() || ! hitscam_ol_can() ) { return; }
-	echo '<script>(function(){var N=' . wp_json_encode( wp_create_nonce( 'hc_ol' ) ) . ';function g(){document.querySelectorAll("td.column-hc_trx").forEach(function(td){if(td._g)return;td._g=1;["click","mousedown","mouseup","pointerdown","touchstart"].forEach(function(ev){td.addEventListener(ev,function(e){e.stopPropagation()})})})}g();setInterval(g,1500);document.addEventListener("click",function(e){var a=e.target.closest(".hc-trx-v");if(!a||a.closest(".postbox"))return;e.preventDefault();var b=a.closest(".hc-trx-box");a.textContent="…";var f=new FormData();f.append("action","hc_trx_verify");f.append("_n",N);f.append("id",a.dataset.id);fetch(ajaxurl,{method:"POST",body:f,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(j.success){b.innerHTML=j.data.html;b.title=j.data.msg}else{a.textContent="⟳";alert(j.data||"ব্যর্থ")}})})})();</script>'; // phpcs:ignore
+	echo '<script>(function(){var N=' . wp_json_encode( wp_create_nonce( 'hc_ol' ) ) . ';function g(){document.querySelectorAll("td.column-hc_trx").forEach(function(td){if(td._g)return;td._g=1;["click","mousedown","mouseup","pointerdown","touchstart"].forEach(function(ev){td.addEventListener(ev,function(e){e.stopPropagation()})})})}g();setInterval(g,1500);document.addEventListener("click",function(e){var a=e.target.closest(".hc-trx-v,.hc-trx-d");if(!a||a.closest(".postbox"))return;e.preventDefault();var d=a.dataset.d;if(d&&!confirm(d==="accept"?"TrxID সঠিক — অর্ডার গ্রহণ করবেন?":"TrxID বাতিল করবেন?"))return;var b=a.closest(".hc-trx-box");a.textContent="…";var f=new FormData();f.append("action",d?"hc_trx_decide":"hc_trx_verify");f.append("_n",N);f.append("id",a.dataset.id);if(d)f.append("d",d);fetch(ajaxurl,{method:"POST",body:f,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(j.success){b.innerHTML=j.data.html;b.title=j.data.msg||"";var tr=b.closest("tr");if(tr){tr.className=tr.className.replace(/hc-trx[rs]\\S*/g,"").replace(/\\s+/g," ").trim();if(j.data.state)tr.className+=" hc-trxr hc-trxs-"+j.data.state}}else{a.textContent="⟳";alert(j.data||"ব্যর্থ")}})})})();</script>'; // phpcs:ignore
 }, 98 );
 
 /* ---------------- অ্যাডমিন পেজ ---------------- */
@@ -228,6 +320,9 @@ add_action( 'admin_menu', function () {
 			foreach ( array( 'bk_key', 'bk_secret', 'bk_user', 'bk_pass' ) as $k ) { if ( isset( $in[ $k ] ) && '' !== trim( $in[ $k ] ) ) { $n[ $k ] = trim( sanitize_text_field( $in[ $k ] ) ); } }
 			if ( ! empty( $in['bk_clear'] ) ) { foreach ( array( 'bk_key', 'bk_secret', 'bk_user', 'bk_pass' ) as $k ) { $n[ $k ] = ''; } }
 			$n['bk_mode'] = 'sandbox' === ( $in['bk_mode'] ?? '' ) ? 'sandbox' : 'live'; $n['auto'] = empty( $in['auto'] ) ? 0 : 1; $n['auto_status'] = empty( $in['auto_status'] ) ? 0 : 1; $n['block_dup'] = empty( $in['block_dup'] ) ? 0 : 1; $n['tol'] = max( 0, (float) ( $in['tol'] ?? 0 ) );
+			$n['row'] = empty( $in['row'] ) ? 0 : 1; $sts = array_map( function ( $k ) { return 0 === strpos( $k, 'wc-' ) ? substr( $k, 3 ) : $k; }, array_keys( wc_get_order_statuses() ) );
+			$n['accept_status'] = in_array( $in['accept_status'] ?? '', $sts, true ) ? $in['accept_status'] : 'none'; $n['reject_status'] = in_array( $in['reject_status'] ?? '', $sts, true ) ? $in['reject_status'] : 'none';
+			$n['colors'] = array(); foreach ( array_keys( hitscam_trx_states() ) as $k ) { $cv = (string) ( $in['colors'][ $k ] ?? '' ); $n['colors'][ $k ] = ! empty( $in['colors_off'][ $k ] ) ? '' : ( preg_match( '/^#[0-9a-f]{3,6}$/i', $cv ) ? $cv : hitscam_trx_states()[ $k ][1] ); }
 			if ( ! empty( $in['regen'] ) ) { $n['token'] = wp_generate_password( 32, false ); }
 			update_option( 'hitscam_trx', $n ); $c = hitscam_trx_cfg(); echo '<div class="notice notice-success"><p>সংরক্ষিত।</p></div>';
 		}
@@ -253,6 +348,11 @@ add_action( 'admin_menu', function () {
 		foreach ( array( 'bk_key' => 'App Key', 'bk_secret' => 'App Secret', 'bk_user' => 'Username', 'bk_pass' => 'Password' ) as $k => $l ) { echo '<input type="password" autocomplete="new-password" name="' . $k . '" placeholder="' . esc_attr( $l . ( $c[ $k ] ? ' (সেভ করা আছে — বদলাতে লিখুন)' : '' ) ) . '" style="width:260px;margin:3px 6px 0 0"> '; }
 		echo '<br><label><input type="checkbox" name="bk_clear" value="1"> সেভ করা API তথ্য মুছুন</label><p class="description">এটি শুধু আপনার মার্চেন্ট অ্যাকাউন্টে (bKash Payment Gateway) আসা পেমেন্ট খুঁজে পায়। পার্সোনাল নাম্বারে Send Money-এর TrxID বিকাশের কোনো পাবলিক API-তে মেলে না — সেজন্য উপরের SMS ইনবক্স।</p></td></tr>';
 		echo '<tr><th>স্বয়ংক্রিয়</th><td><label><input type="checkbox" name="auto" value="1"' . checked( $c['auto'], 1, false ) . '> অর্ডার দেওয়ার সময় ও SMS এলে অর্ডারের TrxID নিজে যাচাই করুন</label><br><label><input type="checkbox" name="auto_status" value="1"' . checked( $c['auto_status'], 1, false ) . '> যাচাই হলে (টাকা ঠিক, ডুপ্লিকেট নয়) on-hold/pending অর্ডার স্বয়ংক্রিয়ভাবে "প্রসেসিং" করুন</label><br><label><input type="checkbox" name="block_dup" value="1"' . checked( $c['block_dup'], 1, false ) . '> আগে ব্যবহার হওয়া TrxID দিয়ে চেকআউট আটকান</label><br>টাকার সহনীয় ঘাটতি: ৳ <input type="number" step="0.01" min="0" name="tol" value="' . esc_attr( $c['tol'] ) . '" style="width:80px"></td></tr>';
+		$stl = array( 'none' => '— অর্ডার স্ট্যাটাস বদলাবে না —' ); foreach ( wc_get_order_statuses() as $sk => $sl ) { $stl[ 0 === strpos( $sk, 'wc-' ) ? substr( $sk, 3 ) : $sk ] = $sl; }
+		echo '<tr><th>গ্রহণ / বাতিল</th><td>গ্রহণ করলে (on-hold/pending অর্ডার) → <select name="accept_status">'; foreach ( $stl as $k => $l ) { echo '<option value="' . esc_attr( $k ) . '"' . selected( $c['accept_status'], $k, false ) . '>' . esc_html( $l ) . '</option>'; } echo '</select><br>বাতিল করলে → <select name="reject_status">'; foreach ( $stl as $k => $l ) { echo '<option value="' . esc_attr( $k ) . '"' . selected( $c['reject_status'], $k, false ) . '>' . esc_html( $l ) . '</option>'; } echo '</select><p class="description">অর্ডার লিস্ট/এডিট পেজ/বাল্ক থেকে হাতে, অথবা HitsCam API (<code>/wp-json/hitscam/v1/payments/confirm</code>) দিয়ে TrxID গ্রহণ/বাতিল করা যায়।</p></td></tr>';
+		echo '<tr><th>অর্ডার লিস্টের রো-রং</th><td><label><input type="checkbox" name="row" value="1"' . checked( $c['row'], 1, false ) . '> TrxID-র অবস্থা অনুযায়ী রো রঙিন করুন</label><table style="margin-top:6px">'; $cl = hitscam_trx_colors();
+		foreach ( hitscam_trx_states() as $k => $v ) { echo '<tr><td style="padding:2px 12px 2px 0">' . esc_html( $v[0] ) . '</td><td><input type="color" name="colors[' . $k . ']" value="' . esc_attr( $cl[ $k ] ?: $v[1] ) . '"> <label><input type="checkbox" name="colors_off[' . $k . ']" value="1"' . checked( '' === $cl[ $k ], true, false ) . '> রং নয়</label></td></tr>'; }
+		echo '</table></td></tr>';
 		echo '<tr><th>REST API</th><td><code>GET/POST ' . esc_html( rest_url( 'hitscam/v1/trx/check' ) ) . '?trx=DKU687DJB8&amp;method=bkash&amp;amount=500</code> — একই টোকেন দিয়ে; JSON-এ <code>verified</code>, <code>status</code>, <code>amount</code>, <code>used_in_orders</code> আসে।</td></tr></table>';
 		echo '<p><button class="button button-primary" name="hc_trx_save" value="1">সংরক্ষণ</button></p></form>';
 		echo '<h2>SMS ইনবক্স (সর্বশেষ ৩০)</h2><form method="post" style="margin-bottom:8px">'; wp_nonce_field( 'hc_trx' );

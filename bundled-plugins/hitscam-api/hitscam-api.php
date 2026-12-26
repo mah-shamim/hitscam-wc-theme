@@ -2,7 +2,7 @@
 /**
  * Plugin Name: HitsCam API
  * Description: যেকোনো থার্ড-পার্টির জন্য WooCommerce REST API (namespace hitscam/v1) — নিজস্ব API key + স্কোপ + রেট-লিমিট, HMAC-সাইনড ওয়েবহুক, OpenAPI স্পেক।
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: HitsCam
  * License: GPL-2.0-or-later
  * Text Domain: hitscam-api
@@ -12,12 +12,13 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'HCAPI_VERSION', '1.0.0' );
+define( 'HCAPI_VERSION', '1.1.0' );
 define( 'HCAPI_DIR', __DIR__ );
 
 require_once HCAPI_DIR . '/inc/keys.php';
 require_once HCAPI_DIR . '/inc/webhooks.php';
 require_once HCAPI_DIR . '/inc/rest.php';
+require_once HCAPI_DIR . '/inc/payments.php';
 require_once HCAPI_DIR . '/inc/openapi.php';
 require_once HCAPI_DIR . '/inc/admin.php';
 

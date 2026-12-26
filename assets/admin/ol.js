@@ -182,15 +182,20 @@
 	function bdNum(t) { var n = String(t || '').replace(/[^\d]/g, ''); if (/^880/.test(n)) { return n; } if (/^0/.test(n)) { return '88' + n; } return n.length === 10 ? '880' + n : n; }
 	(function () { var st = document.createElement('style'); st.textContent = '.hc-ct{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}.hc-ct a,.hc-ct button{display:inline-block;padding:1px 6px;font-size:11px;line-height:18px;border-radius:3px;color:#fff!important;text-decoration:none!important;border:0;cursor:pointer}'; document.head.appendChild(st); })();
 	function addContacts(pv) {
+		var K = C.ct || { mode: 'text', items: [{ k: 'wa', l: 'WhatsApp', c: '#25d366', u: 'https://wa.me/{num}', i: '' }, { k: 'tg', l: 'Telegram', c: '#229ed9', u: 'https://t.me/{plus}', i: '' }, { k: 'vb', l: 'Viber', c: '#7360f2', u: 'viber://chat?number=%2B{num}', i: '' }, { k: 'imo', l: 'IMO', c: '#1a8cff', u: 'copy>https://imo.im/', i: '' }] };
 		[].forEach.call(pv.querySelectorAll('a[href^="tel:"]'), function (a) {
-			if (a.nextElementSibling && a.nextElementSibling.classList.contains('hc-ct')) { return; }
+			if (a.nextElementSibling && (a.nextElementSibling.classList.contains('hc-ct') || a.nextElementSibling.classList.contains('hc-cis'))) { return; }
 			var n = bdNum(a.textContent); if (!n) { return; }
-			var w = document.createElement('span'); w.className = 'hc-ct';
-			var L = [['WhatsApp', 'https://wa.me/' + n, '#25d366'], ['Telegram', 'https://t.me/+' + n, '#229ed9'], ['Viber', 'viber://chat?number=%2B' + n, '#7360f2']];
-			L.forEach(function (x) { var l = document.createElement('a'); l.href = x[1]; l.target = '_blank'; l.rel = 'noopener'; l.textContent = x[0]; l.style.background = x[2]; l.title = x[0] + ' +' + n; w.appendChild(l); });
-			var im = document.createElement('button'); im.type = 'button'; im.textContent = 'IMO'; im.style.background = '#1a8cff'; im.title = 'IMO: নাম্বার কপি হবে, তারপর IMO-তে সার্চ করুন';
-			im.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); try { navigator.clipboard.writeText('+' + n); } catch (x) {} im.textContent = 'কপি ✓'; setTimeout(function () { im.textContent = 'IMO'; }, 1500); window.open('https://imo.im/', '_blank', 'noopener'); });
-			w.appendChild(im); a.parentNode.insertBefore(w, a.nextSibling);
+			var w = document.createElement('span'); w.className = 'hc-cis';
+			K.items.forEach(function (x) {
+				var u = x.u, cp = u.indexOf('copy>') === 0; if (cp) { u = u.slice(5); }
+				u = u.replace(/\{num\}/g, n).replace(/\{plus\}/g, '+' + n).replace(/\{local\}/g, '0' + n.slice(3));
+				var l = document.createElement('a'); l.className = 'hc-ci'; l.href = u; l.target = '_blank'; l.rel = 'noopener'; l.style.background = x.c; l.title = x.l + ' +' + n;
+				l.innerHTML = (K.mode === 'text' ? '' : x.i) + (K.mode === 'icon' ? '' : '<span>' + esc(x.l) + '</span>');
+				if (cp) { l.addEventListener('click', function () { try { navigator.clipboard.writeText('+' + n); } catch (e) {} l.title = 'নাম্বার কপি হয়েছে — অ্যাপে সার্চ করুন'; }); }
+				w.appendChild(l);
+			});
+			a.parentNode.insertBefore(w, a.nextSibling);
 		});
 	}
 

@@ -251,9 +251,9 @@ function hitscam_fraud_order_data( WC_Order $o ) {
 	return null;
 }
 function hitscam_fraud_cols( $c ) {
-	if ( ! hitscam_fraud_on() ) { return $c; }
-	$o = array(); foreach ( $c as $k => $v ) { $o[ $k ] = $v; if ( 'order_number' === $k ) { $o['hc_phone'] = 'মোবাইল / ঝুঁকি'; } }
-	return isset( $o['hc_phone'] ) ? $o : $o + array( 'hc_phone' => 'মোবাইল / ঝুঁকি' );
+	$lb = hitscam_fraud_on() ? 'মোবাইল / ঝুঁকি' : 'মোবাইল';
+	$o = array(); foreach ( $c as $k => $v ) { $o[ $k ] = $v; if ( 'order_number' === $k ) { $o['hc_phone'] = $lb; } }
+	return isset( $o['hc_phone'] ) ? $o : $o + array( 'hc_phone' => $lb );
 }
 add_filter( 'manage_woocommerce_page_wc-orders_columns', 'hitscam_fraud_cols', 40 );
 add_filter( 'manage_edit-shop_order_columns', 'hitscam_fraud_cols', 40 );
@@ -272,8 +272,10 @@ function hitscam_fraud_render( $col, $o ) {
 	$ph = $o->get_billing_phone() ?: ( method_exists( $o, 'get_shipping_phone' ) ? $o->get_shipping_phone() : '' );
 	$n = preg_replace( '/\D/', '', (string) $ph ); $wa = $n ? 'https://wa.me/' . ( 0 === strpos( $n, '0' ) ? '88' . $n : $n ) : '';
 	echo '<div class="hc-fr" data-id="' . (int) $o->get_id() . '">';
-	echo $ph ? '<a href="tel:' . esc_attr( $ph ) . '"><b>' . esc_html( $ph ) . '</b></a>' . ( $wa ? ' <a target="_blank" rel="noopener" href="' . esc_url( $wa ) . '" title="WhatsApp">💬</a>' : '' ) : '—';
-	echo '<br><span class="hc-fr-badge">' . wp_kses_post( hitscam_fraud_badge( $o ) ) . '</span></div>';
+	$ic = function_exists( 'hitscam_contact_icons' ) ? hitscam_contact_icons( $ph ) : ( $wa ? ' <a target="_blank" rel="noopener" href="' . esc_url( $wa ) . '" title="WhatsApp">💬</a>' : '' );
+	echo $ph ? '<a href="tel:' . esc_attr( $ph ) . '"><b>' . esc_html( $ph ) . '</b></a><br>' . $ic : '—'; // phpcs:ignore
+	if ( hitscam_fraud_on() ) { echo '<br><span class="hc-fr-badge">' . wp_kses_post( hitscam_fraud_badge( $o ) ) . '</span>'; }
+	echo '</div>';
 }
 add_action( 'manage_woocommerce_page_wc-orders_custom_column', 'hitscam_fraud_render', 10, 2 );
 add_action( 'manage_shop_order_posts_custom_column', 'hitscam_fraud_render', 10, 2 );
@@ -304,7 +306,7 @@ add_action( 'wp_ajax_hc_fraud_chk', function () {
 	wp_send_json_success( array( 'html' => hitscam_fraud_badge( $o ), 'band' => $e['band'] ) );
 } );
 add_action( 'admin_footer', function () {
-	if ( ! hitscam_fraud_on() || ! function_exists( 'hitscam_ol_is_list' ) || ! hitscam_ol_is_list() || ! hitscam_ol_can() ) { return; }
+	if ( ! function_exists( 'hitscam_ol_is_list' ) || ! hitscam_ol_is_list() || ! hitscam_ol_can() ) { return; }
 	echo '<script>(function(){var N=' . wp_json_encode( wp_create_nonce( 'hc_ol' ) ) . ';function g(){document.querySelectorAll("td.column-hc_phone").forEach(function(td){if(td._g)return;td._g=1;["click","mousedown","mouseup","pointerdown","touchstart"].forEach(function(ev){td.addEventListener(ev,function(e){e.stopPropagation()})})})}g();setInterval(g,1500);
 document.addEventListener("click",function(e){var a=e.target.closest(".hc-fr-chk");if(!a)return;e.preventDefault();var box=a.closest(".hc-fr");a.textContent="…";var f=new FormData();f.append("action","hc_fraud_chk");f.append("_n",N);f.append("id",box.dataset.id);fetch(ajaxurl,{method:"POST",body:f,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(j.success){box.querySelector(".hc-fr-badge").innerHTML=j.data.html;var tr=box.closest("tr");if(tr){tr.className=tr.className.replace(/hc-risk-\\S+/g,"")+" hc-risk-"+j.data.band}}else{a.textContent="⟳";alert("ফ্রড চেক: "+(j.data||"ব্যর্থ"))}})});})();
 (function(){var N=' . wp_json_encode( wp_create_nonce( 'hc_ol' ) ) . ';document.addEventListener("click",function(e){var a=e.target.closest(".hc-fr-addr");if(!a)return;e.preventDefault();e.stopPropagation();var box=a.closest(".hc-fr");var m=document.createElement("div");m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100000;display:flex;align-items:center;justify-content:center";m.innerHTML="<div style=\"background:#fff;max-width:760px;width:94%;max-height:85vh;overflow:auto;padding:16px 18px;border-radius:6px\"><div style=\"display:flex;justify-content:space-between;margin-bottom:8px\"><b class=t>লোড হচ্ছে…</b><a href=# class=x style=\"text-decoration:none;font-size:18px\">✕</a></div><div class=b></div></div>";document.body.appendChild(m);m.addEventListener("click",function(ev){if(ev.target===m||ev.target.closest(".x")){ev.preventDefault();m.remove()}});var f=new FormData();f.append("action","hc_fraud_addr");f.append("_n",N);f.append("id",box.dataset.id);fetch(ajaxurl,{method:"POST",body:f,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){m.querySelector(".t").textContent=j.success?j.data.title:"ত্রুটি";m.querySelector(".b").innerHTML=j.success?j.data.html:(j.data||"ব্যর্থ")})},true)})();</script>';

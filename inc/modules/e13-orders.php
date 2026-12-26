@@ -44,6 +44,7 @@ add_action( 'admin_footer', function () {
 	$st = array();
 	foreach ( wc_get_order_statuses() as $k => $l ) { $st[] = array( 's' => 0 === strpos( $k, 'wc-' ) ? substr( $k, 3 ) : $k, 'l' => $l ); }
 	$cfg = array( 'ajax' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'hc_ol' ), 'n' => max( 1, (int) hitscam_ol_cfg()['n'] ), 'st' => $st );
+	$cfg = apply_filters( 'hitscam_ol_cfg_js', $cfg );
 	$css = (string) @file_get_contents( get_template_directory() . '/assets/admin/ol.css' ); // phpcs:ignore
 	$js  = (string) @file_get_contents( get_template_directory() . '/assets/admin/ol.js' ); // phpcs:ignore
 	echo '<style id="hc-ol-css">' . $css . '</style>'; // phpcs:ignore

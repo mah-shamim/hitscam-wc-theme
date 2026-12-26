@@ -114,9 +114,11 @@ function hitscam_a2_define_gateways() {
 		}
 		public function adv( $total ) {
 			$a = 'percent' === $this->get_option( 'adv_mode', 'fixed' ) ? round( (float) $total * (float) $this->get_option( 'adv_pct', 10 ) / 100 ) : (float) $this->get_option( 'advance', 500 );
+			$a = (float) apply_filters( 'hitscam_codadv_amount', $a, (float) $total );
 			return min( $a, (float) $total );
 		}
 		public function get_title() {
+			if ( function_exists( 'hitscam_fraud_current' ) && WC()->cart && ( $fc = hitscam_fraud_current() ) && $fc['adv'] > 0 ) { return 'ক্যাশ অন ডেলিভারি — অগ্রিম ৳' . hitscam_bn_digits( $fc['adv'] ) . ' বিকাশ/নগদে, বাকিটা ডেলিভারিতে'; }
 			if ( 'percent' === $this->get_option( 'adv_mode', 'fixed' ) ) { return 'ক্যাশ অন ডেলিভারি — অগ্রিম ' . hitscam_bn_digits( (float) $this->get_option( 'adv_pct', 10 ) ) . '% বিকাশ/নগদে, বাকিটা ডেলিভারিতে'; }
 			return 'ক্যাশ অন ডেলিভারি — অগ্রিম ৳' . hitscam_bn_digits( (float) $this->get_option( 'advance', 500 ) ) . ' বিকাশ/নগদে, বাকিটা ডেলিভারিতে';
 		}

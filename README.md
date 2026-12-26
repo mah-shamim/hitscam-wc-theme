@@ -316,3 +316,8 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## 3.14.1
 - ফিক্স: 3.14.0-এ hitscam_sales_statuses() নাম e9-settings-এর ফাংশনের সাথে সংঘর্ষ (Cannot redeclare, ফ্যাটাল) — নতুন নাম hitscam_custom_sales_statuses()।
+
+## 3.15.0
+- অর্ডার লিস্টে মোবাইল কলাম (কল/WhatsApp) + ফ্রড-ব্যাজ + ঝুঁকি-ভিত্তিক রো-রং।
+- ফ্রড চেক: চেকআউটে Steadfast fraud_check/score (সফল ডেলিভারি %) → ব্যান্ড High/Medium/Low/New (অ্যাডমিনে সীমা, রং ও নাম)।
+- ব্যান্ড অনুযায়ী অগ্রিম (নির্দিষ্ট টাকা বা %), সাধারণ COD বন্ধ → COD+অগ্রিম/অনলাইন; ন্যূনতম অর্ডার, ক্যাশ, API-ব্যর্থ আচরণ। HitsCam → ফ্রড চেক ও অগ্রিম। পুরনো অর্ডারে ⟳ চেক; পুরনো Steadfast প্লাগইনের stdf_score_data ব্যবহার।

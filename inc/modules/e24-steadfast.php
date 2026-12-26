@@ -11,9 +11,9 @@ function hitscam_sf_cfg() { return wp_parse_args( (array) get_option( 'hitscam_s
 function hitscam_sf_ready() { $c = hitscam_sf_cfg(); return $c['on'] && $c['key'] && $c['secret']; }
 
 /** API কল: [ok(bool), data|msg] */
-function hitscam_sf_call( $method, $path, $body = null ) {
+function hitscam_sf_call( $method, $path, $body = null, $timeout = 30 ) {
 	$c = hitscam_sf_cfg();
-	$a = array( 'method' => $method, 'timeout' => 30, 'headers' => array( 'Content-Type' => 'application/json', 'Api-Key' => trim( $c['key'] ), 'Secret-Key' => trim( $c['secret'] ) ) );
+	$a = array( 'method' => $method, 'timeout' => max( 3, (int) $timeout ), 'headers' => array( 'Content-Type' => 'application/json', 'Api-Key' => trim( $c['key'] ), 'Secret-Key' => trim( $c['secret'] ) ) );
 	if ( null !== $body ) { $a['body'] = wp_json_encode( $body ); }
 	$r = wp_remote_request( 'https://portal.packzy.com/api/v1/' . ltrim( $path, '/' ), $a );
 	if ( is_wp_error( $r ) ) { return array( false, $r->get_error_message() ); }

@@ -112,7 +112,7 @@ function hitscam_wa_handle( $from, $txt ) {
 
 /* ===== অ্যাডমিন ===== */
 add_action( 'admin_menu', function () {
-	add_submenu_page( 'hitscam-home', 'WhatsApp Business', 'WhatsApp Business', 'manage_woocommerce', 'hitscam-wa', 'hitscam_wa_admin', 24 );
+	add_submenu_page( 'hitscam-home', 'WhatsApp Cloud API', 'WhatsApp Cloud API', 'manage_woocommerce', 'hitscam-wa', 'hitscam_wa_admin', 24 );
 }, 20 );
 function hitscam_wa_admin() {
 	if ( ! current_user_can( 'manage_woocommerce' ) ) { return; }

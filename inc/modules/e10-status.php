@@ -7,7 +7,21 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-const HITSCAM_ST_DEFAULT = "# স্লাগ|লেবেল|রং (প্রতি লাইনে একটি; স্লাগ ছোট হাতের ইংরেজি, - সহ)\nready-to-ship|Ready to ship|#0d9488";
+const HITSCAM_ST_DEFAULT = "# স্লাগ|লেবেল|রং (প্রতি লাইনে একটি; স্লাগ ছোট হাতের ইংরেজি, - সহ)\nready-to-ship|Ready to ship|#0d9488\nshipped|Shipped|#2563eb\nfollowup|Follow Up|#d97706\npartial-delivered|Partial Delivered|#0891b2\nreturned|Returned|#7c3aed\ncancelled-re|Cancelled (Return)|#dc2626\nunresolved|Unresolved|#b91c1c";
+
+/** একবার: আগে সেভ-করা তালিকায় নতুন বিল্ট-ইন স্ট্যাটাসগুলো (যেগুলো নেই) যোগ — ব্যবহারকারীর নিজের লাইন অক্ষত থাকে */
+add_action( 'admin_init', function () {
+	if ( get_option( 'hitscam_st_v321' ) ) { return; }
+	$cur = get_option( 'hitscam_statuses', null );
+	if ( is_string( $cur ) && '' !== trim( $cur ) ) {
+		$have = array();
+		foreach ( explode( "\n", $cur ) as $l ) { $l = trim( $l ); if ( '' !== $l && '#' !== $l[0] ) { $have[ sanitize_key( explode( '|', $l )[0] ) ] = 1; } }
+		$add = '';
+		foreach ( explode( "\n", HITSCAM_ST_DEFAULT ) as $l ) { if ( '' !== $l && '#' !== $l[0] && ! isset( $have[ sanitize_key( explode( '|', $l )[0] ) ] ) ) { $add .= "\n" . $l; } }
+		if ( $add ) { update_option( 'hitscam_statuses', rtrim( $cur ) . $add ); }
+	}
+	update_option( 'hitscam_st_v321', 1 );
+}, 3 );
 
 /** কাস্টম স্ট্যাটাস: slug => [label,color] */
 function hitscam_custom_statuses() {
@@ -53,7 +67,7 @@ add_filter( 'wc_order_statuses', function ( $st ) {
 } );
 /* কাস্টম স্ট্যাটাস = পেইড/বিক্রি হিসেবে গণ্য (রিপোর্ট ও অ্যানালিটিক্স) */
 /** বাতিল/ফেরত/ব্যর্থ ধরনের কাস্টম স্ট্যাটাস বিক্রি হিসেবে গণ্য নয় (cancelled-re, returned…) */
-function hitscam_status_negative( $slug ) { return (bool) preg_match( '/cancel|return|refund|fail|reject|lost/i', (string) $slug ); }
+function hitscam_status_negative( $slug ) { return (bool) preg_match( '/cancel|return|refund|fail|reject|lost|unresolved/i', (string) $slug ); }
 function hitscam_custom_sales_statuses() { return array_values( array_filter( array_keys( hitscam_custom_statuses() ), fn( $k ) => ! hitscam_status_negative( $k ) ) ); }
 add_filter( 'woocommerce_order_is_paid_statuses', function ( $s ) { return array_merge( $s, hitscam_custom_sales_statuses() ); } );
 add_filter( 'woocommerce_reports_order_statuses', function ( $s ) { return is_array( $s ) ? array_merge( $s, hitscam_custom_sales_statuses() ) : $s; } );

@@ -67,7 +67,7 @@ add_action( 'woocommerce_order_status_changed', function ( $id, $from, $to, $o )
 
 /* ===== অ্যাডমিন ===== */
 add_action( 'admin_menu', function () {
-	add_submenu_page( 'hitscam-home', 'গেটওয়ে', 'গেটওয়ে (SMS/WhatsApp/IMO)', 'manage_woocommerce', 'hitscam-gateways', 'hitscam_e10_gw_admin', 26 );
+	add_submenu_page( 'hitscam-home', 'গেটওয়ে', 'SMS ও IMO গেটওয়ে', 'manage_woocommerce', 'hitscam-gateways', 'hitscam_e10_gw_admin', 26 );
 }, 20 );
 
 function hitscam_e10_presets() {
@@ -118,7 +118,7 @@ function hitscam_e10_gw_admin() {
 	}
 	$gws = array_values( array_filter( hitscam_gateways( false ), fn( $g ) => empty( $g['_imo'] ) ) );
 	$all_g = array_values( hitscam_gateways( false ) );
-	echo '<div class="wrap"><h1>গেটওয়ে (SMS / WhatsApp / IMO / ওয়েবহুক)</h1><p>যেকোনো সংখ্যক গেটওয়ে যোগ করুন। <b>চ্যানেল কী = sms</b> হলে সেটা SMS গেটওয়ে (OTP, রিকনফার্ম, আপডেট; একাধিক হলে ক্রমে চেষ্টা)। অন্য কী হলে "চ্যানেল ও ভেরিফিকেশন" পেজের ওই কী-র চ্যানেলে সরাসরি পাঠানো হয় (গেটওয়ে না থাকলে আগের ম্যানুয়াল লিংক)। প্লেসহোল্ডার: <code>{phone}</code> <code>{phone_local}</code> <code>{message}</code> <code>{message_json}</code>।</p>';
+	echo '<div class="wrap"><h1>SMS ও IMO গেটওয়ে (API / ওয়েবহুক)</h1><p>যেকোনো সংখ্যক গেটওয়ে যোগ করুন। <b>চ্যানেল কী = sms</b> হলে সেটা SMS গেটওয়ে (OTP, রিকনফার্ম, আপডেট; একাধিক হলে ক্রমে চেষ্টা)। অন্য কী হলে "চ্যানেল ও ভেরিফিকেশন" পেজের ওই কী-র চ্যানেলে সরাসরি পাঠানো হয় (গেটওয়ে না থাকলে আগের ম্যানুয়াল লিংক)। প্লেসহোল্ডার: <code>{phone}</code> <code>{phone_local}</code> <code>{message}</code> <code>{message_json}</code>।</p>';
 	echo '<form method="post">'; wp_nonce_field( 'hc_gw' ); echo '<div id="hcGwList">';
 	foreach ( $gws as $i => $g ) { hitscam_e10_gw_row( $i, $g ); }
 	echo '</div>';

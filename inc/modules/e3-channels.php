@@ -55,7 +55,7 @@ function hitscam_try_sms( $phone, $msg ) { return hitscam_sms_ready() && (bool) 
 
 /* ================= অ্যাডমিন পেজ ================= */
 add_action( 'admin_menu', function () {
-	add_submenu_page( 'hitscam-home', 'চ্যানেল ও ভেরিফিকেশন', 'চ্যানেল ও ভেরিফিকেশন', 'manage_woocommerce', 'hitscam-channels', 'hitscam_e3_admin', 25 );
+	add_submenu_page( 'hitscam-home', 'মেসেজিং চ্যানেল', 'মেসেজিং চ্যানেল', 'manage_woocommerce', 'hitscam-channels', 'hitscam_e3_admin', 25 );
 }, 20 );
 
 function hitscam_e3_secret() {

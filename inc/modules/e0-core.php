@@ -58,7 +58,7 @@ function hitscam_e0_textarea_page( $slug, $title, $opt, $default, $help ) {
 const HITSCAM_TRUST_DEFAULT = "# আইকন (Bootstrap Icons)|শিরোনাম|সাব-টেক্সট|কোথায় দেখাবে (product,cart,checkout,home,thankyou — ফাঁকা = শুধু product)\nbi-truck|Fast delivery|সারা দেশে|product,cart\nbi-shield-check|Secure payment|১০০% নিরাপদ|product,cart,checkout\nbi-arrow-repeat|7-day return|সহজ রিটার্ন|product\nbi-headset|Online Support 24/7|সবসময় পাশে|product,checkout";
 function hitscam_trust_cfg() {
 	return array(
-		'slug' => 'hitscam-trust', 'title' => 'ট্রাস্ট ব্যাজ', 'opt' => 'hitscam_trust', 'default' => HITSCAM_TRUST_DEFAULT, 'noun' => 'ট্রাস্ট ব্যাজ',
+		'slug' => 'hitscam-trust', 'page' => 'hitscam-trust', 'args' => array( 'tab' => 'trust' ), 'title' => 'ট্রাস্ট ব্যাজ', 'opt' => 'hitscam_trust', 'default' => HITSCAM_TRUST_DEFAULT, 'noun' => 'ট্রাস্ট ব্যাজ',
 		'help' => 'প্রোডাক্ট/কার্ট/চেকআউট/হোম ইত্যাদি পেজে দেখানো ভরসার ব্যাজ। যত খুশি যোগ করুন; কোন কোন পেজে দেখাবে তা টিক দিয়ে ঠিক করুন (কিছু না বাছলে শুধু প্রোডাক্ট পেজ)। কোড থেকে: <code>add_filter(\'hitscam_trust_badges\', …)</code>।',
 		'required' => 'title', 'cols' => array( 'icon', 'title', 'sub', 'pages' ),
 		'fields' => array(
@@ -69,7 +69,7 @@ function hitscam_trust_cfg() {
 		),
 	);
 }
-add_action( 'admin_menu', function () { hitscam_e11_page( hitscam_trust_cfg(), 'manage_woocommerce', 11 ); }, 20 );
+
 
 function hitscam_trust_badges( $place = 'product' ) {
 	$out = array();

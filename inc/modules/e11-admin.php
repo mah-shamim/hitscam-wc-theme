@@ -62,7 +62,7 @@ function hitscam_e11_cell( $f, $v ) {
 /** লিস্ট + ফর্ম রেন্ডার (পোস্ট হ্যান্ডলিং সহ) */
 function hitscam_e11_list_ui( array $cfg ) {
 	$key = $cfg['slug']; $nonce = 'hc11_' . $key; $rows = hitscam_e11_parse( $cfg ); $msg = '';
-	$pg = $cfg['page'] ?? $key; $ep = $cfg['eparam'] ?? 'edit'; $fid = 'hc11-form-' . sanitize_key( $key );
+	$pg = $cfg['page'] ?? $key; $ep = $cfg['eparam'] ?? 'edit'; $fid = 'hc11-form-' . sanitize_key( $key ); $qa = array_merge( array( 'page' => $pg ), (array) ( $cfg['args'] ?? array() ) );
 	if ( isset( $_POST['hc11'] ) && $_POST['hc11'] === $key && check_admin_referer( $nonce ) ) { // phpcs:ignore
 		$act = sanitize_key( $_POST['act'] ?? '' ); $i = (int) ( $_POST['idx'] ?? -1 );
 		if ( 'save' === $act ) {
@@ -106,7 +106,7 @@ function hitscam_e11_list_ui( array $cfg ) {
 	foreach ( $rows as $i => $r ) {
 		echo '<tr><td>' . ( $i + 1 ) . '</td>';
 		foreach ( $cfg['cols'] as $c ) { echo '<td>' . hitscam_e11_cell( $cfg['fields'][ $c ], $r[ $c ] ) . '</td>'; } // phpcs:ignore
-		echo '<td class="hc11-act"><a class="button button-small" href="' . esc_url( add_query_arg( array( 'page' => $pg, $ep => $i ), admin_url( 'admin.php' ) ) ) . '#' . $fid . '">এডিট</a> ';
+		echo '<td class="hc11-act"><a class="button button-small" href="' . esc_url( add_query_arg( array_merge( $qa, array( $ep => $i ) ), admin_url( 'admin.php' ) ) ) . '#' . $fid . '">এডিট</a> ';
 		foreach ( array( 'up' => '↑', 'down' => '↓', 'del' => '🗑' ) as $a => $l ) {
 			echo '<form method="post">'; wp_nonce_field( $nonce ); echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="' . esc_attr( $a ) . '"><input type="hidden" name="idx" value="' . (int) $i . '"><button class="button button-small"' . ( 'del' === $a ? ' onclick="return confirm(\'মুছবেন?\')"' : '' ) . '>' . esc_html( $l ) . '</button></form> ';
 		}
@@ -114,7 +114,7 @@ function hitscam_e11_list_ui( array $cfg ) {
 	}
 	echo '</tbody></table>';
 	/* ফর্ম */
-	if ( ! empty( $cfg['presets'] ) ) { echo '<p style="margin-top:20px"><b>রেডিমেড:</b> '; foreach ( $cfg['presets'] as $pk2 => $pv ) { echo '<a class="button button-small" href="' . esc_url( add_query_arg( array( 'page' => $pg, 'preset_' . $key => $pk2 ), admin_url( 'admin.php' ) ) . '#' . $fid ) . '">+ ' . esc_html( $pv[0] ) . '</a> '; } echo '</p>'; }
+	if ( ! empty( $cfg['presets'] ) ) { echo '<p style="margin-top:20px"><b>রেডিমেড:</b> '; foreach ( $cfg['presets'] as $pk2 => $pv ) { echo '<a class="button button-small" href="' . esc_url( add_query_arg( array_merge( $qa, array( 'preset_' . $key => $pk2 ) ), admin_url( 'admin.php' ) ) . '#' . $fid ) . '">+ ' . esc_html( $pv[0] ) . '</a> '; } echo '</p>'; }
 	echo '<h2 id="' . esc_attr( $fid ) . '" style="margin-top:28px">' . ( $cur ? esc_html( $noun ) . ' এডিট (#' . ( $edit + 1 ) . ')' : 'নতুন ' . esc_html( $noun ) ) . '</h2>';
 	echo '<form method="post" class="hc11-form" style="background:#fff;border:1px solid #c3c4c7;max-width:1100px;padding:6px 10px">'; wp_nonce_field( $nonce );
 	echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="save"><input type="hidden" name="idx" value="' . (int) ( $cur ? $edit : -1 ) . '"><table class="form-table" style="margin:0">';
@@ -125,7 +125,7 @@ function hitscam_e11_list_ui( array $cfg ) {
 		echo '</td></tr>';
 	}
 	echo '</table><p><button class="button button-primary">' . ( $cur ? 'আপডেট করুন' : 'যোগ করুন' ) . '</button> ';
-	if ( $cur ) { echo '<a class="button" href="' . esc_url( add_query_arg( 'page', $pg, admin_url( 'admin.php' ) ) ) . '">বাতিল</a> '; }
+	if ( $cur ) { echo '<a class="button" href="' . esc_url( add_query_arg( $qa, admin_url( 'admin.php' ) ) ) . '">বাতিল</a> '; }
 	echo '</p></form>';
 	echo '<form method="post" style="margin:8px 0 0">'; wp_nonce_field( $nonce ); echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="reset"><button class="button-link" style="color:#b32d2e" onclick="return confirm(\'ডিফল্ট তালিকায় ফিরবেন? আপনার সব এন্ট্রি মুছে যাবে।\')">ডিফল্ট তালিকায় ফিরুন</button></form>';
 	echo '<datalist id="hc11-icons">';

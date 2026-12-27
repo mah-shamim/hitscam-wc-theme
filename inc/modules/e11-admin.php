@@ -42,7 +42,14 @@ function hitscam_e11_field_input( $name, $f, $val ) {
 			foreach ( (array) ( $f['opts'] ?? array() ) as $k => $l ) { $h .= '<label><input type="checkbox" name="' . $name . '[]" value="' . esc_attr( $k ) . '"' . checked( in_array( (string) $k, $cur, true ), true, false ) . '> ' . esc_html( $l ) . '</label>'; }
 			return $h . '</div>';
 		case 'icon':
-			return '<input type="text" name="' . $name . '" value="' . esc_attr( $val ) . '" class="regular-text hc11-icon" list="hc11-icons" placeholder="bi-truck"> <i class="bi ' . esc_attr( $val ) . ' hc11-prev"></i>';
+			$pop = hitscam_e11_icon_popular(); $all = hitscam_e11_icon_all();
+			$h = '<select name="' . $name . '" class="hc11-icon" style="min-width:220px">';
+			if ( '' !== $val && ! isset( $all[ $val ] ) ) { $h .= '<option value="' . esc_attr( $val ) . '" selected>' . esc_html( $val ) . '</option>'; }
+			$h .= '<optgroup label="জনপ্রিয়">';
+			foreach ( $pop as $k => $l ) { $h .= '<option value="' . esc_attr( $k ) . '"' . selected( $val, $k, false ) . '>' . esc_html( $l . ' — ' . $k ) . '</option>'; }
+			$h .= '</optgroup><optgroup label="সব আইকন (A–Z)">';
+			foreach ( $all as $k => $l ) { $h .= '<option value="' . esc_attr( $k ) . '"' . selected( $val, $k, false ) . '>' . esc_html( $k ) . '</option>'; }
+			return $h . '</optgroup></select> <i class="bi ' . esc_attr( $val ) . ' hc11-prev"></i>';
 		default:         return '<input type="text" name="' . $name . '" value="' . esc_attr( $val ) . '" class="regular-text" placeholder="' . $ph . '">';
 	}
 }
@@ -128,9 +135,7 @@ function hitscam_e11_list_ui( array $cfg ) {
 	if ( $cur ) { echo '<a class="button" href="' . esc_url( add_query_arg( $qa, admin_url( 'admin.php' ) ) ) . '">বাতিল</a> '; }
 	echo '</p></form>';
 	echo '<form method="post" style="margin:8px 0 0">'; wp_nonce_field( $nonce ); echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="reset"><button class="button-link" style="color:#b32d2e" onclick="return confirm(\'ডিফল্ট তালিকায় ফিরবেন? আপনার সব এন্ট্রি মুছে যাবে।\')">ডিফল্ট তালিকায় ফিরুন</button></form>';
-	echo '<datalist id="hc11-icons">';
-	foreach ( array( 'bi-truck', 'bi-shield-check', 'bi-cash-coin', 'bi-arrow-repeat', 'bi-headset', 'bi-patch-check', 'bi-lightning-charge', 'bi-credit-card', 'bi-geo-alt', 'bi-gift', 'bi-star', 'bi-heart', 'bi-box-seam', 'bi-clock-history', 'bi-award', 'bi-lock', 'bi-percent', 'bi-tools', 'bi-camera-video', 'bi-wifi' ) as $ic ) { echo '<option value="' . esc_attr( $ic ) . '">'; }
-	echo '</datalist><script>document.querySelectorAll(".hc11-icon").forEach(function(i){i.addEventListener("input",function(){var p=i.parentNode.querySelector(".hc11-prev");if(p)p.className="bi "+i.value+" hc11-prev"})})</script>';
+	echo '<script>document.querySelectorAll(".hc11-icon").forEach(function(i){i.addEventListener("change",function(){var p=i.parentNode.querySelector(".hc11-prev");if(p)p.className="bi "+i.value+" hc11-prev"})})</script>';
 }
 
 /** সম্পূর্ণ পেজ হিসেবে রেজিস্টার */
@@ -148,4 +153,21 @@ function hitscam_e11_page( array $cfg, $cap = 'manage_woocommerce', $pos = 30 ) 
 /** সাইট-ব্যাপী পেজ-লিস্ট (ট্রাস্ট ব্যাজ ইত্যাদির "কোথায় দেখাবে") */
 function hitscam_e11_page_opts() {
 	return array( 'product' => 'প্রোডাক্ট', 'cart' => 'কার্ট', 'checkout' => 'চেকআউট', 'home' => 'হোম', 'shop' => 'শপ', 'thankyou' => 'অর্ডার-সম্পন্ন', 'all' => 'সব পেজ' );
+}
+
+
+/** জনপ্রিয় আইকন (বাংলা নামসহ) */
+function hitscam_e11_icon_popular() {
+	return array( 'bi-truck' => 'ডেলিভারি', 'bi-shield-check' => 'নিরাপদ', 'bi-cash-coin' => 'ক্যাশ/টাকা', 'bi-arrow-repeat' => 'রিটার্ন/বদল', 'bi-headset' => 'সাপোর্ট', 'bi-patch-check' => 'অরিজিনাল/ভেরিফায়েড', 'bi-lightning-charge' => 'দ্রুত', 'bi-credit-card' => 'পেমেন্ট', 'bi-geo-alt' => 'লোকেশন', 'bi-gift' => 'উপহার', 'bi-star' => 'স্টার', 'bi-heart' => 'পছন্দ', 'bi-box-seam' => 'প্যাকেজ', 'bi-clock-history' => 'সময়', 'bi-award' => 'পুরস্কার/ওয়ারেন্টি', 'bi-lock' => 'সিকিউরিটি', 'bi-percent' => 'ডিসকাউন্ট', 'bi-tools' => 'সার্ভিস', 'bi-camera-video' => 'ক্যামেরা', 'bi-wifi' => 'ওয়াইফাই', 'bi-check-circle' => 'টিক' );
+}
+/** সব Bootstrap Icon (CSS থেকে, ক্যাশসহ) */
+function hitscam_e11_icon_all() {
+	static $m = null; if ( null !== $m ) { return $m; }
+	$c = get_transient( 'hc11_icons_v1' );
+	if ( ! is_array( $c ) ) {
+		$c = array(); $f = get_template_directory() . '/assets/vendor/icons/bootstrap-icons.min.css';
+		if ( is_readable( $f ) && preg_match_all( '/\.(bi-[a-z0-9-]+)::before/', (string) file_get_contents( $f ), $mm ) ) { $n = array_unique( $mm[1] ); sort( $n ); foreach ( $n as $i ) { $c[ $i ] = $i; } }
+	set_transient( 'hc11_icons_v1', $c, WEEK_IN_SECONDS );
+	}
+	return $m = $c;
 }

@@ -229,9 +229,13 @@ function hitscam_e3_lists() {
 			'uses'  => array( 'label' => 'ব্যবহার', 'type' => 'multi', 'opts' => array( 'verify' => 'ভেরিফাই', 'reconfirm' => 'রিকনফার্ম', 'notify' => 'নোটিফিকেশন' ), 'default' => 'verify,reconfirm,notify' ),
 		),
 	) );
-	echo '<h2 style="margin-top:34px">কুরিয়ার (কাস্টম)</h2><p class="description">ট্র্যাকিং লিংকে <code>{id}</code> = কনসাইনমেন্ট নম্বর, <code>{phone}</code> = গ্রাহকের ফোন।</p>';
+}
+
+/** অন্য কুরিয়ার (ম্যানুয়াল ট্র্যাকিং লিংক) — আলাদা পেজ */
+function hitscam_e3_couriers_ui() {
+	echo '<h2 style="margin-top:10px">অন্য কুরিয়ার (ম্যানুয়াল ট্র্যাকিং লিংক)</h2><p class="description">ট্র্যাকিং লিংকে <code>{id}</code> = কনসাইনমেন্ট নম্বর, <code>{phone}</code> = গ্রাহকের ফোন।</p>';
 	hitscam_e11_list_ui( array(
-		'slug' => 'hitscam_couriers_ui', 'page' => 'hitscam-channels', 'eparam' => 'co_edit', 'title' => 'কুরিয়ার', 'opt' => 'hitscam_couriers_x', 'default' => '', 'noun' => 'কুরিয়ার',
+		'slug' => 'hitscam_couriers_ui', 'page' => 'hitscam-couriers', 'eparam' => 'co_edit', 'title' => 'কুরিয়ার', 'opt' => 'hitscam_couriers_x', 'default' => '', 'noun' => 'কুরিয়ার',
 		'required' => 'key', 'cols' => array( 'key', 'name', 'link' ),
 		'fields' => array(
 			'key'  => array( 'label' => 'কী', 'ph' => 'paperfly', 'sanitize' => 'slug' ),
@@ -240,3 +244,15 @@ function hitscam_e3_lists() {
 		),
 	) );
 }
+
+add_action( 'admin_menu', function () {
+	add_submenu_page( 'hitscam-home', 'কুরিয়ার ও ট্র্যাকিং', 'কুরিয়ার ও ট্র্যাকিং', 'manage_woocommerce', 'hitscam-couriers', function () {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) { return; }
+		$sf = function_exists( 'hitscam_sf_ready' ) && hitscam_sf_ready();
+		echo '<div class="wrap"><h1>কুরিয়ার ও ট্র্যাকিং</h1>';
+		echo '<div style="background:#fff;border:1px solid #c3c4c7;border-left:4px solid ' . ( $sf ? '#1a7f37' : '#b32d2e' ) . ';padding:10px 14px;max-width:900px;margin:12px 0"><b>Steadfast কুরিয়ার (API):</b> ' . ( $sf ? 'সংযুক্ত — অর্ডার থেকে এক ক্লিকে পার্সেল বুকিং ও অটো স্ট্যাটাস।' : 'সংযুক্ত নেই।' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=hitscam-steadfast' ) ) . '">Steadfast সেটিং →</a></div>';
+		echo '<p class="description" style="max-width:900px">Steadfast ছাড়া অন্য কুরিয়ার (Pathao, Paperfly…) ব্যবহার করলে এখানে নাম ও ট্র্যাকিং লিংক যোগ করুন — অর্ডারে কনসাইনমেন্ট নম্বর বসালে গ্রাহক সেই লিংকে ট্র্যাক করতে পারবে। এগুলোতে API বুকিং নেই।</p>';
+		hitscam_e3_couriers_ui();
+		echo '</div>';
+	}, 27 );
+}, 20 );

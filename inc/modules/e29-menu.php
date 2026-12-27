@@ -32,6 +32,7 @@ function hitscam_menu_registry() {
 		'hitscam-ol'        => array( 'orders', 'অর্ডার লিস্ট সেটিংস', 'dashicons-list-view', 'WooCommerce → Orders পেজে কয়টি কলাম দেখাবে ও আরও কী সুবিধা থাকবে তা ঠিক করুন।' ),
 		'hitscam-abandoned' => array( 'orders', 'পরিত্যক্ত অর্ডার', 'dashicons-cart', 'যারা ফোন/ঠিকানা দিয়েও অর্ডার শেষ করেনি — কল বা WhatsApp করে ফিরিয়ে আনুন।' ),
 		'hitscam-steadfast' => array( 'orders', 'Steadfast কুরিয়ার', 'dashicons-airplane', 'অর্ডার এক ক্লিকে Steadfast-এ পাঠান, ডেলিভারির অবস্থা নিজে আপডেট হবে।' ),
+		'hitscam-couriers'  => array( 'orders', 'কুরিয়ার ও ট্র্যাকিং', 'dashicons-location-alt', 'Steadfast-এর অবস্থা, আর অন্য কুরিয়ারের ম্যানুয়াল ট্র্যাকিং লিংক।' ),
 		'hitscam-rma'       => array( 'orders', 'রিটার্ন / RMA', 'dashicons-undo', 'গ্রাহকের রিটার্ন ও ওয়ারেন্টি অনুরোধ দেখুন ও সিদ্ধান্ত দিন।' ),
 		'hitscam-statuses'  => array( 'orders', 'অর্ডার স্ট্যাটাস', 'dashicons-tag', 'নিজের অর্ডার স্ট্যাটাস (যেমন Packed, Ready to ship) যোগ করুন।' ),
 		'hitscam-ops'       => array( 'orders', 'অপারেশন টুল', 'dashicons-admin-tools', 'অর্ডার CSV এক্সপোর্ট, ইনভয়েস ও অন্যান্য দৈনন্দিন টুল।' ),

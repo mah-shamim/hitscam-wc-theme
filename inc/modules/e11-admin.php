@@ -42,14 +42,7 @@ function hitscam_e11_field_input( $name, $f, $val ) {
 			foreach ( (array) ( $f['opts'] ?? array() ) as $k => $l ) { $h .= '<label><input type="checkbox" name="' . $name . '[]" value="' . esc_attr( $k ) . '"' . checked( in_array( (string) $k, $cur, true ), true, false ) . '> ' . esc_html( $l ) . '</label>'; }
 			return $h . '</div>';
 		case 'icon':
-			$pop = hitscam_e11_icon_popular(); $all = hitscam_e11_icon_all();
-			$h = '<select name="' . $name . '" class="hc11-icon" style="min-width:220px">';
-			if ( '' !== $val && ! isset( $all[ $val ] ) ) { $h .= '<option value="' . esc_attr( $val ) . '" selected>' . esc_html( $val ) . '</option>'; }
-			$h .= '<optgroup label="জনপ্রিয়">';
-			foreach ( $pop as $k => $l ) { $h .= '<option value="' . esc_attr( $k ) . '"' . selected( $val, $k, false ) . '>' . esc_html( $l . ' — ' . $k ) . '</option>'; }
-			$h .= '</optgroup><optgroup label="সব আইকন (A–Z)">';
-			foreach ( $all as $k => $l ) { $h .= '<option value="' . esc_attr( $k ) . '"' . selected( $val, $k, false ) . '>' . esc_html( $k ) . '</option>'; }
-			return $h . '</optgroup></select> <i class="bi ' . esc_attr( $val ) . ' hc11-prev"></i>';
+			return '<span class="hc11-ic"><input type="hidden" name="' . $name . '" value="' . esc_attr( $val ) . '" class="hc11-icon"><button type="button" class="button hc11-icb"><i class="bi ' . esc_attr( $val ) . '"></i> <span>' . esc_html( $val ?: 'আইকন বাছুন' ) . '</span> &#9662;</button></span>';
 		default:         return '<input type="text" name="' . $name . '" value="' . esc_attr( $val ) . '" class="regular-text" placeholder="' . $ph . '">';
 	}
 }
@@ -135,7 +128,16 @@ function hitscam_e11_list_ui( array $cfg ) {
 	if ( $cur ) { echo '<a class="button" href="' . esc_url( add_query_arg( $qa, admin_url( 'admin.php' ) ) ) . '">বাতিল</a> '; }
 	echo '</p></form>';
 	echo '<form method="post" style="margin:8px 0 0">'; wp_nonce_field( $nonce ); echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="reset"><button class="button-link" style="color:#b32d2e" onclick="return confirm(\'ডিফল্ট তালিকায় ফিরবেন? আপনার সব এন্ট্রি মুছে যাবে।\')">ডিফল্ট তালিকায় ফিরুন</button></form>';
-	echo '<script>document.querySelectorAll(".hc11-icon").forEach(function(i){i.addEventListener("change",function(){var p=i.parentNode.querySelector(".hc11-prev");if(p)p.className="bi "+i.value+" hc11-prev"})})</script>';
+	$pop = hitscam_e11_icon_popular(); $all = array_keys( hitscam_e11_icon_all() );
+	echo '<style>.hc11-icb{min-width:220px;text-align:left}.hc11-icb i{font-size:18px;vertical-align:middle;margin-right:4px}#hc11-pan{position:absolute;z-index:100000;background:#fff;border:1px solid #8c8f94;box-shadow:0 6px 20px rgba(0,0,0,.2);width:440px;max-width:94vw;padding:8px;border-radius:4px;display:none}#hc11-pan input{width:100%;margin-bottom:6px}#hc11-pan .g{max-height:300px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px}#hc11-pan .g b{grid-column:1/-1;font-size:11px;color:#646970;margin-top:4px}#hc11-pan button{border:1px solid #dcdcde;background:#fafafa;border-radius:3px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;line-height:1.1;overflow:hidden;color:#3c434a}#hc11-pan button:hover{background:#eef2ff;border-color:#2271b1}#hc11-pan button i{font-size:22px}#hc11-pan button span{max-width:100%;word-break:break-all;height:20px;overflow:hidden}</style>';
+	echo '<script>(function(){var P=' . wp_json_encode( $pop ) . ',A=' . wp_json_encode( $all ) . ',pan,cur,built=0;
+function build(){pan=document.createElement("div");pan.id="hc11-pan";pan.innerHTML="<input type=search placeholder=\"খুঁজুন… (truck, cash, star)\"><div class=g></div>";document.body.appendChild(pan);var g=pan.querySelector(".g"),h="<b>জনপ্রিয়</b>";for(var k in P){h+=btn(k,P[k])}h+="<b>সব আইকন</b>";A.forEach(function(k){h+=btn(k,"")});g.innerHTML=h;
+pan.querySelector("input").addEventListener("input",function(){var q=this.value.toLowerCase();g.querySelectorAll("button").forEach(function(b){b.style.display=!q||b.dataset.k.indexOf(q)>-1||b.title.toLowerCase().indexOf(q)>-1?"":"none"});g.querySelectorAll("b").forEach(function(b){b.style.display=q?"none":""})});
+g.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||!cur)return;set(cur,b.dataset.k);pan.style.display="none"})}
+function btn(k,l){return "<button type=button data-k=\""+k+"\" title=\""+(l?l+" — ":"")+k+"\"><i class=\"bi "+k+"\"></i><span>"+k.replace("bi-","")+"</span></button>"}
+function set(w,v){w.querySelector("input").value=v;w.querySelector("i").className="bi "+v;w.querySelector(".hc11-icb span").textContent=v}
+document.addEventListener("click",function(e){var b=e.target.closest(".hc11-icb");if(b){e.preventDefault();if(!pan)build();cur=b.parentNode;var r=b.getBoundingClientRect();pan.style.left=Math.max(8,r.left+window.scrollX)+"px";pan.style.top=(r.bottom+window.scrollY+2)+"px";pan.style.display="block";var s=pan.querySelector("input");s.value="";s.dispatchEvent(new Event("input"));s.focus();return}if(pan&&!e.target.closest("#hc11-pan"))pan.style.display="none"});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&pan)pan.style.display="none"})})();</script>';
 }
 
 /** সম্পূর্ণ পেজ হিসেবে রেজিস্টার */

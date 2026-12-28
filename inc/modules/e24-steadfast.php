@@ -74,9 +74,15 @@ function hitscam_sf_label( $s ) {
 }
 
 /* ---- অটো-আপডেট: ক্রন (প্রতি ৩০ মিনিট) + ওয়েবহুক ---- */
-add_filter( 'cron_schedules', function ( $s ) { $s['hc_30min'] = array( 'interval' => 1800, 'display' => 'Every 30 minutes' ); return $s; } );
-add_action( 'init', function () { if ( ! wp_next_scheduled( 'hitscam_sf_cron' ) ) { wp_schedule_event( time() + 300, 'hc_30min', 'hitscam_sf_cron' ); } } );
+/* কাস্টম cron_schedule ছাড়া: প্রতিবার চলার শুরুতে পরের ৩০ মিনিটের সিঙ্গেল ইভেন্ট বসে (থিম বন্ধ থাকলে "invalid_schedule" লগ হয় না) */
+function hitscam_sf_cron_next() { if ( ! wp_next_scheduled( 'hitscam_sf_cron' ) ) { wp_schedule_single_event( time() + 1800, 'hitscam_sf_cron' ); } }
+add_action( 'init', function () {
+	$ev = function_exists( 'wp_get_scheduled_event' ) ? wp_get_scheduled_event( 'hitscam_sf_cron' ) : null;
+	if ( $ev && ! empty( $ev->schedule ) ) { wp_clear_scheduled_hook( 'hitscam_sf_cron' ); } // পুরনো রিকারিং (hc_30min) মুছে ফেলা
+	hitscam_sf_cron_next();
+} );
 add_action( 'hitscam_sf_cron', function () {
+	hitscam_sf_cron_next();
 	if ( ! hitscam_sf_ready() || ! hitscam_sf_cfg()['auto'] || ! function_exists( 'wc_get_orders' ) ) { return; }
 	$fin = array( 'delivered', 'cancelled', 'partial_delivered' );
 	$ids = wc_get_orders( array( 'limit' => 40, 'return' => 'ids', 'type' => 'shop_order', 'orderby' => 'date', 'order' => 'DESC', 'date_created' => '>' . ( time() - 45 * DAY_IN_SECONDS ),

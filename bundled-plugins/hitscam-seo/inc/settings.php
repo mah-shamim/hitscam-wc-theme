@@ -100,7 +100,7 @@ function hcseo_defaults() {
 function hcseo_ai_presets() {
 	return array(
 		'gemini'     => array( 'Google Gemini (ফ্রি — প্রস্তাবিত)', 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', 'gemini-2.5-flash', 'aistudio.google.com → Get API key' ),
-		'openrouter' => array( 'OpenRouter (ফ্রি :free মডেল)', 'https://openrouter.ai/api/v1/chat/completions', 'meta-llama/llama-3.3-70b-instruct:free', 'openrouter.ai/keys — মডেল তালিকা থেকে :free দিয়ে শেষ হওয়া নাম বসান' ),
+		'openrouter' => array( 'OpenRouter (ফ্রি :free মডেল)', 'https://openrouter.ai/api/v1/chat/completions', 'openrouter/free', 'openrouter.ai/settings/keys — openrouter/free নিজেই চালু ফ্রি মডেল বেছে নেয় (নির্দিষ্ট :free মডেল বন্ধ হয়ে যেতে পারে)' ),
 		'groq'       => array( 'Groq (দ্রুত; ফ্রি মডেল যাচাই করুন)', 'https://api.groq.com/openai/v1/chat/completions', 'llama-3.3-70b-versatile', 'console.groq.com/keys' ),
 		'openai'     => array( 'OpenAI (পেইড)', 'https://api.openai.com/v1/chat/completions', 'gpt-4o-mini', 'platform.openai.com — ক্রেডিট লাগে' ),
 	);

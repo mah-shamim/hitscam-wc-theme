@@ -73,16 +73,25 @@ function hcseo_form( $group ) {
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="hcseo_save"><input type="hidden" name="group" value="' . esc_attr( $group ) . '">';
 	wp_nonce_field( 'hcseo' ); echo '<table class="form-table">';
 	foreach ( $sc as $k => $f ) {
+		if ( 'ai_endpoint' === $k ) {
+			echo '<tr><td colspan="2" style="padding:0"><div style="background:#f0f6fc;border:1px solid #c5d9ed;border-radius:4px;padding:10px 14px;margin:6px 0"><b>⚡ রেডিমেড AI প্রোভাইডার</b> — বাছলে এন্ডপয়েন্ট ও মডেল নিচে বসে যাবে; শুধু API Key দিন।<br><select id="hcseoPre"><option value="">— বাছুন —</option>';
+			foreach ( hcseo_ai_presets() as $pk => $pv ) { echo '<option value="' . esc_attr( $pk ) . '" data-e="' . esc_attr( $pv[1] ) . '" data-m="' . esc_attr( $pv[2] ) . '" data-h="' . esc_attr( $pv[3] ) . '">' . esc_html( $pv[0] ) . '</option>'; }
+			echo '</select> <span id="hcseoPreH" class="description"></span> <label style="margin-left:10px"><input type="checkbox" id="hcseoPre2"> ব্যাকআপ ঘরে বসান</label></div></td></tr>';
+		}
 		list( $type, $label, , $desc ) = array_pad( $f, 4, '' ); $n = "f[$k]"; $v = $o[ $k ];
 		echo '<tr><th><label>' . esc_html( $label ) . '</label></th><td>';
 		if ( 'checkbox' === $type ) { printf( '<input type="checkbox" name="%s" value="1" %s>', esc_attr( $n ), checked( $v, 1, false ) ); }
 		elseif ( 'textarea' === $type ) { printf( '<textarea name="%s" rows="3" class="large-text">%s</textarea>', esc_attr( $n ), esc_textarea( $v ) ); }
 		elseif ( 'select' === $type ) { echo '<select name="' . esc_attr( $n ) . '">'; foreach ( $f[3] as $ov => $ol ) { printf( '<option value="%s" %s>%s</option>', esc_attr( $ov ), selected( $v, $ov, false ), esc_html( $ol ) ); } echo '</select>'; $desc = ''; }
-		else { printf( '<input type="%s" name="%s" value="%s" class="regular-text" autocomplete="off">', in_array( $k, array( 'ai_key' ), true ) ? 'password' : 'text', esc_attr( $n ), esc_attr( $v ) ); }
+		else { printf( '<input type="%s" name="%s" value="%s" class="regular-text" autocomplete="off">', in_array( $k, array( 'ai_key', 'ai_key2' ), true ) ? 'password' : 'text', esc_attr( $n ), esc_attr( $v ) ); }
 		if ( $desc && 'select' !== $type ) { echo '<p class="description">' . esc_html( $desc ) . '</p>'; }
 		echo '</td></tr>';
 	}
-	echo '</table>'; submit_button( 'সেভ করুন' ); echo '</form>';
+	echo '</table>';
+	if ( isset( $sc['ai_endpoint'] ) ) {
+		echo '<script>(function(){var s=document.getElementById("hcseoPre");if(!s)return;s.addEventListener("change",function(){var o=s.options[s.selectedIndex];if(!o.value)return;var b=document.getElementById("hcseoPre2").checked,f=function(n){return document.querySelector("[name=\\"f["+n+"]\\"]")};f(b?"ai_endpoint2":"ai_endpoint").value=o.dataset.e;f(b?"ai_model2":"ai_model").value=o.dataset.m;document.getElementById("hcseoPreH").textContent="Key: "+o.dataset.h;f(b?"ai_key2":"ai_key").focus()})})();</script>';
+	}
+	submit_button( 'সেভ করুন' ); echo '</form>';
 }
 
 function hcseo_page() {

@@ -84,6 +84,9 @@ function hcseo_schema() {
 			'ai_endpoint'   => array( 'text', 'AI এন্ডপয়েন্ট (OpenAI-সামঞ্জস্য)', 'https://api.openai.com/v1/chat/completions', '' ),
 			'ai_key'        => array( 'text', 'AI API Key', '', 'টাইটেল/ডেসক্রিপশন জেনারেট করতে' ),
 			'ai_model'      => array( 'text', 'AI মডেল', 'gpt-4o-mini', '' ),
+			'ai_endpoint2' => array( 'text', 'ব্যাকআপ AI এন্ডপয়েন্ট (ঐচ্ছিক)', '', 'প্রধান AI-তে কোটা শেষ (429) বা সমস্যা হলে নিজে থেকে এটায় চেষ্টা করবে' ),
+			'ai_key2'       => array( 'text', 'ব্যাকআপ AI API Key', '', '' ),
+			'ai_model2'     => array( 'text', 'ব্যাকআপ AI মডেল', '', '' ),
 			'gsc_site'      => array( 'text', 'Search Console সাইট URL', '', 'যেমন https://example.com/ বা sc-domain:example.com (Indexing-এর সার্ভিস অ্যাকাউন্ট ব্যবহার হয়)' ),
 		),
 	);
@@ -93,6 +96,14 @@ function hcseo_defaults() {
 	$d = array();
 	foreach ( hcseo_schema() as $fields ) { foreach ( $fields as $k => $f ) { $d[ $k ] = $f[2]; } }
 	return $d;
+}
+function hcseo_ai_presets() {
+	return array(
+		'gemini'     => array( 'Google Gemini (ফ্রি — প্রস্তাবিত)', 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', 'gemini-2.5-flash', 'aistudio.google.com → Get API key' ),
+		'openrouter' => array( 'OpenRouter (ফ্রি :free মডেল)', 'https://openrouter.ai/api/v1/chat/completions', 'meta-llama/llama-3.3-70b-instruct:free', 'openrouter.ai/keys — মডেল তালিকা থেকে :free দিয়ে শেষ হওয়া নাম বসান' ),
+		'groq'       => array( 'Groq (দ্রুত; ফ্রি মডেল যাচাই করুন)', 'https://api.groq.com/openai/v1/chat/completions', 'llama-3.3-70b-versatile', 'console.groq.com/keys' ),
+		'openai'     => array( 'OpenAI (পেইড)', 'https://api.openai.com/v1/chat/completions', 'gpt-4o-mini', 'platform.openai.com — ক্রেডিট লাগে' ),
+	);
 }
 function hcseo_opts() {
 	static $c = null;

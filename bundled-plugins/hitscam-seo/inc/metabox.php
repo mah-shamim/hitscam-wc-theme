@@ -81,23 +81,32 @@ add_action( 'wp_ajax_hcseo_ai', function () {
 	if ( ! $o['ai_key'] ) { wp_send_json_error( 'AI Key সেট নেই' ); }
 	$txt = mb_substr( wp_strip_all_tags( wp_unslash( $_POST['content'] ?? '' ) ), 0, 3500 );
 	$kw  = sanitize_text_field( wp_unslash( $_POST['keywords'] ?? '' ) );
-	$r   = wp_remote_post( esc_url_raw( $o['ai_endpoint'] ), array( 'timeout' => 30, 'headers' => array( 'Authorization' => 'Bearer ' . $o['ai_key'], 'Content-Type' => 'application/json' ),
-		'body' => wp_json_encode( array( 'model' => $o['ai_model'], 'response_format' => array( 'type' => 'json_object' ), 'messages' => array(
-			array( 'role' => 'system', 'content' => 'You write SEO metadata. Reply ONLY JSON {"title":"<=60 chars","description":"<=155 chars"} in the same language as the content.' ),
-			array( 'role' => 'user', 'content' => "Focus keyword: $kw\nContent:\n$txt" ) ) ) ) ) );
-	if ( is_wp_error( $r ) ) { wp_send_json_error( $r->get_error_message() ); }
-	$j = json_decode( wp_remote_retrieve_body( $r ), true );
-	$c = json_decode( $j['choices'][0]['message']['content'] ?? '', true );
-	if ( empty( $c['title'] ) ) {
-		$code = (int) wp_remote_retrieve_response_code( $r );
-		$pm   = is_array( $j ) ? ( $j['error']['message'] ?? ( is_string( $j['error'] ?? null ) ? $j['error'] : '' ) ) : '';
-		$why  = array(
-			401 => 'API Key ভুল বা মেয়াদোত্তীর্ণ।', 403 => 'এই Key-এর এই মডেল/এন্ডপয়েন্টে অনুমতি নেই।', 404 => 'মডেলের নাম বা এন্ডপয়েন্ট URL ভুল।',
-			429 => 'AI প্রোভাইডার বলছে অনেক বেশি রিকোয়েস্ট বা কোটা/ক্রেডিট শেষ (Rate limit / Quota)। কিছুক্ষণ পর আবার চেষ্টা করুন; বারবার হলে প্রোভাইডারের বিলিং/কোটা বা মডেল পরিবর্তন করুন।',
-			500 => 'AI প্রোভাইডারের সার্ভারে সমস্যা, পরে চেষ্টা করুন।', 503 => 'AI প্রোভাইডার এখন ব্যস্ত, পরে চেষ্টা করুন।',
-		);
-		$ra = wp_remote_retrieve_header( $r, 'retry-after' );
-		wp_send_json_error( 'AI সফল হয়নি (HTTP ' . $code . '): ' . ( $why[ $code ] ?? 'উত্তর বোঝা যায়নি।' ) . ( $ra ? ' [' . $ra . ' সেকেন্ড পর আবার]' : '' ) . ( $pm ? ' — প্রোভাইডার: ' . mb_substr( (string) $pm, 0, 180 ) : '' ) );
+	$msgs = array(
+		array( 'role' => 'system', 'content' => 'You write SEO metadata. Reply ONLY JSON {"title":"<=60 chars","description":"<=155 chars"} in the same language as the content.' ),
+		array( 'role' => 'user', 'content' => "Focus keyword: $kw\nContent:\n$txt" ) );
+	$try = array( array( $o['ai_endpoint'], $o['ai_key'], $o['ai_model'] ) );
+	if ( ! empty( $o['ai_key2'] ) && ! empty( $o['ai_endpoint2'] ) ) { $try[] = array( $o['ai_endpoint2'], $o['ai_key2'], $o['ai_model2'] ?: $o['ai_model'] ); }
+	$why = array(
+		401 => 'API Key ভুল বা মেয়াদোত্তীর্ণ।', 403 => 'এই Key-এর এই মডেল/এন্ডপয়েন্টে অনুমতি নেই।', 404 => 'মডেলের নাম বা এন্ডপয়েন্ট URL ভুল।',
+		429 => 'কোটা/ক্রেডিট শেষ বা অনেক বেশি রিকোয়েস্ট (Rate limit / Quota)। কিছুক্ষণ পর চেষ্টা করুন, বা সেটিংসে ফ্রি প্রোভাইডার (Gemini/OpenRouter) বা ব্যাকআপ AI বসান।',
+		500 => 'AI প্রোভাইডারের সার্ভারে সমস্যা, পরে চেষ্টা করুন।', 503 => 'AI প্রোভাইডার এখন ব্যস্ত, পরে চেষ্টা করুন।' );
+	$errs = array(); $c = null;
+	foreach ( $try as $n => $a ) {
+		foreach ( array( true, false ) as $json_mode ) { // কিছু মডেল response_format নেয় না — না নিলে ছাড়া আবার
+			$body = array( 'model' => $a[2], 'messages' => $msgs ); if ( $json_mode ) { $body['response_format'] = array( 'type' => 'json_object' ); }
+			$r = wp_remote_post( esc_url_raw( $a[0] ), array( 'timeout' => 40, 'headers' => array( 'Authorization' => 'Bearer ' . $a[1], 'Content-Type' => 'application/json' ), 'body' => wp_json_encode( $body ) ) );
+			if ( is_wp_error( $r ) ) { $errs[] = ( $n ? 'ব্যাকআপ: ' : '' ) . $r->get_error_message(); break; }
+			$code = (int) wp_remote_retrieve_response_code( $r ); $j = json_decode( wp_remote_retrieve_body( $r ), true );
+			$raw = (string) ( $j['choices'][0]['message']['content'] ?? '' );
+			if ( preg_match( '/\{.*\}/s', $raw, $mm ) ) { $c = json_decode( $mm[0], true ); }
+			if ( is_array( $c ) && ! empty( $c['title'] ) ) { break 2; }
+			if ( 400 === $code && $json_mode ) { continue; }
+			$pm = is_array( $j ) ? ( $j['error']['message'] ?? ( is_string( $j['error'] ?? null ) ? $j['error'] : '' ) ) : '';
+			$ra = wp_remote_retrieve_header( $r, 'retry-after' );
+			$errs[] = ( $n ? 'ব্যাকআপ' : 'প্রধান' ) . ' AI (HTTP ' . $code . '): ' . ( $why[ $code ] ?? 'উত্তর বোঝা যায়নি।' ) . ( $ra ? ' [' . $ra . ' সেকেন্ড পর আবার]' : '' ) . ( $pm ? ' — প্রোভাইডার: ' . mb_substr( (string) $pm, 0, 160 ) : '' );
+			break;
+		}
 	}
+	if ( ! is_array( $c ) || empty( $c['title'] ) ) { wp_send_json_error( 'AI সফল হয়নি। ' . implode( ' | ', $errs ) ); }
 	wp_send_json_success( array( 'title' => sanitize_text_field( $c['title'] ), 'description' => sanitize_text_field( $c['description'] ?? '' ) ) );
 } );

@@ -103,7 +103,9 @@ add_action( 'wp_ajax_hcseo_ai', function () {
 			if ( 400 === $code && $json_mode ) { continue; }
 			$pm = is_array( $j ) ? ( $j['error']['message'] ?? ( is_string( $j['error'] ?? null ) ? $j['error'] : '' ) ) : '';
 			$ra = wp_remote_retrieve_header( $r, 'retry-after' );
-			$errs[] = ( $n ? 'ব্যাকআপ' : 'প্রধান' ) . ' AI (HTTP ' . $code . '): ' . ( $why[ $code ] ?? 'উত্তর বোঝা যায়নি।' ) . ( $ra ? ' [' . $ra . ' সেকেন্ড পর আবার]' : '' ) . ( $pm ? ' — প্রোভাইডার: ' . mb_substr( (string) $pm, 0, 160 ) : '' );
+			if ( '' === $pm ) { $pm = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) wp_remote_retrieve_body( $r ) ) ) ); }
+			$host = (string) wp_parse_url( $a[0], PHP_URL_HOST ); $hint = ( 404 === $code && false === strpos( $a[0], '/chat/completions' ) ) ? ' এন্ডপয়েন্ট শেষে /chat/completions থাকতে হবে।' : '';
+			$errs[] = ( $n ? 'ব্যাকআপ' : 'প্রধান' ) . ' AI [' . $host . ' · ' . $a[2] . '] (HTTP ' . $code . '): ' . ( $why[ $code ] ?? 'উত্তর বোঝা যায়নি।' ) . $hint . ( $ra ? ' [' . $ra . ' সেকেন্ড পর আবার]' : '' ) . ( $pm ? ' — প্রোভাইডার: ' . mb_substr( (string) $pm, 0, 160 ) : '' );
 			break;
 		}
 	}

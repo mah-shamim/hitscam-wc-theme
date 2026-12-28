@@ -103,12 +103,9 @@ add_action( 'init', function () { // একবার: বিদ্যমান �
 	update_option( 'hitscam_e9_specs', 1 );
 }, 50 );
 add_action( 'woocommerce_product_options_general_product_data', function () {
-	global $post; $items = $post ? hitscam_spec_items( $post->ID ) : array(); $icons = hitscam_spec_icons();
-	$row = function ( $ic, $nm, $vl ) use ( $icons ) {
-		if ( $ic && ! isset( $icons[ $ic ] ) ) { $icons = array( $ic => $ic ) + $icons; }
-		$o = '';
-		foreach ( $icons as $k => $l ) { $o .= '<option value="' . esc_attr( $k ) . '"' . selected( $ic, $k, false ) . '>' . esc_html( $k . ' — ' . $l ) . '</option>'; }
-		return '<tr><td><select name="hc_spec_icon[]">' . $o . '</select></td><td><input type="text" name="hc_spec_name[]" value="' . esc_attr( $nm ) . '" placeholder="নাম (যেমন রেজোলিউশন)"></td><td><input type="text" name="hc_spec_val[]" value="' . esc_attr( $vl ) . '" placeholder="মান (যেমন 4MP)"></td><td><button type="button" class="button hc-sp-del" title="মুছুন">✕</button></td></tr>';
+	global $post; $items = $post ? hitscam_spec_items( $post->ID ) : array();
+	$row = function ( $ic, $nm, $vl ) {
+		return '<tr><td>' . hitscam_icon_picker( 'hc_spec_icon[]', $ic ) . '</td><td><input type="text" name="hc_spec_name[]" value="' . esc_attr( $nm ) . '" placeholder="নাম (যেমন রেজোলিউশন)"></td><td><input type="text" name="hc_spec_val[]" value="' . esc_attr( $vl ) . '" placeholder="মান (যেমন 4MP)"></td><td><button type="button" class="button hc-sp-del" title="মুছুন">✕</button></td></tr>';
 	};
 	echo '<div class="options_group hc-specs"><p class="form-field"><label><strong>Specifications / ফিচার</strong></label><span class="description" style="margin-left:0">আইকন বেছে নাম ও মান দিন। পণ্য পেজের "ডিটেলস" ও কার্ডে দেখায়।</span></p>';
 	echo '<table class="widefat" style="margin:0 12px 8px;width:calc(100% - 24px)"><thead><tr><th style="width:34%">আইকন</th><th style="width:28%">নাম</th><th>মান</th><th style="width:40px"></th></tr></thead><tbody id="hcSpBody">';

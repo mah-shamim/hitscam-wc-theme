@@ -42,7 +42,7 @@ function hitscam_e11_field_input( $name, $f, $val ) {
 			foreach ( (array) ( $f['opts'] ?? array() ) as $k => $l ) { $h .= '<label><input type="checkbox" name="' . $name . '[]" value="' . esc_attr( $k ) . '"' . checked( in_array( (string) $k, $cur, true ), true, false ) . '> ' . esc_html( $l ) . '</label>'; }
 			return $h . '</div>';
 		case 'icon':
-			return '<span class="hc11-ic"><input type="hidden" name="' . $name . '" value="' . esc_attr( $val ) . '" class="hc11-icon"><button type="button" class="button hc11-icb"><i class="bi ' . esc_attr( $val ) . '"></i> <span>' . esc_html( $val ?: 'আইকন বাছুন' ) . '</span> &#9662;</button></span>';
+			return hitscam_icon_picker( $name, $val );
 		default:         return '<input type="text" name="' . $name . '" value="' . esc_attr( $val ) . '" class="regular-text" placeholder="' . $ph . '">';
 	}
 }
@@ -128,16 +128,7 @@ function hitscam_e11_list_ui( array $cfg ) {
 	if ( $cur ) { echo '<a class="button" href="' . esc_url( add_query_arg( $qa, admin_url( 'admin.php' ) ) ) . '">বাতিল</a> '; }
 	echo '</p></form>';
 	echo '<form method="post" style="margin:8px 0 0">'; wp_nonce_field( $nonce ); echo '<input type="hidden" name="hc11" value="' . esc_attr( $key ) . '"><input type="hidden" name="act" value="reset"><button class="button-link" style="color:#b32d2e" onclick="return confirm(\'ডিফল্ট তালিকায় ফিরবেন? আপনার সব এন্ট্রি মুছে যাবে।\')">ডিফল্ট তালিকায় ফিরুন</button></form>';
-	$pop = hitscam_e11_icon_popular(); $all = array_keys( hitscam_e11_icon_all() );
-	echo '<style>.hc11-icb{min-width:220px;text-align:left}.hc11-icb i{font-size:18px;vertical-align:middle;margin-right:4px}#hc11-pan{position:absolute;z-index:100000;background:#fff;border:1px solid #8c8f94;box-shadow:0 6px 20px rgba(0,0,0,.2);width:440px;max-width:94vw;padding:8px;border-radius:4px;display:none}#hc11-pan input{width:100%;margin-bottom:6px}#hc11-pan .g{max-height:300px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px}#hc11-pan .g b{grid-column:1/-1;font-size:11px;color:#646970;margin-top:4px}#hc11-pan button{border:1px solid #dcdcde;background:#fafafa;border-radius:3px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;line-height:1.1;overflow:hidden;color:#3c434a}#hc11-pan button:hover{background:#eef2ff;border-color:#2271b1}#hc11-pan button i{font-size:22px}#hc11-pan button span{max-width:100%;word-break:break-all;height:20px;overflow:hidden}</style>';
-	echo '<script>(function(){var P=' . wp_json_encode( $pop ) . ',A=' . wp_json_encode( $all ) . ',pan,cur,built=0;
-function build(){pan=document.createElement("div");pan.id="hc11-pan";pan.innerHTML="<input type=search placeholder=\"খুঁজুন… (truck, cash, star)\"><div class=g></div>";document.body.appendChild(pan);var g=pan.querySelector(".g"),h="<b>জনপ্রিয়</b>";for(var k in P){h+=btn(k,P[k])}h+="<b>সব আইকন</b>";A.forEach(function(k){h+=btn(k,"")});g.innerHTML=h;
-pan.querySelector("input").addEventListener("input",function(){var q=this.value.toLowerCase();g.querySelectorAll("button").forEach(function(b){b.style.display=!q||b.dataset.k.indexOf(q)>-1||b.title.toLowerCase().indexOf(q)>-1?"":"none"});g.querySelectorAll("b").forEach(function(b){b.style.display=q?"none":""})});
-g.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||!cur)return;set(cur,b.dataset.k);pan.style.display="none"})}
-function btn(k,l){return "<button type=button data-k=\""+k+"\" title=\""+(l?l+" — ":"")+k+"\"><i class=\"bi "+k+"\"></i><span>"+k.replace("bi-","")+"</span></button>"}
-function set(w,v){w.querySelector("input").value=v;w.querySelector("i").className="bi "+v;w.querySelector(".hc11-icb span").textContent=v}
-document.addEventListener("click",function(e){var b=e.target.closest(".hc11-icb");if(b){e.preventDefault();if(!pan)build();cur=b.parentNode;var r=b.getBoundingClientRect();pan.style.left=Math.max(8,r.left+window.scrollX)+"px";pan.style.top=(r.bottom+window.scrollY+2)+"px";pan.style.display="block";var s=pan.querySelector("input");s.value="";s.dispatchEvent(new Event("input"));s.focus();return}if(pan&&!e.target.closest("#hc11-pan"))pan.style.display="none"});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&pan)pan.style.display="none"})})();</script>';
+	hitscam_icon_picker_assets();
 }
 
 /** সম্পূর্ণ পেজ হিসেবে রেজিস্টার */
@@ -172,4 +163,30 @@ function hitscam_e11_icon_all() {
 	set_transient( 'hc11_icons_v1', $c, WEEK_IN_SECONDS );
 	}
 	return $m = $c;
+}
+
+
+/** সব জায়গায় একই আইকন পিকার (ছবিসহ গ্রিড + সার্চ)। $empty = true হলে "অটো" (ফাঁকা) বাছা যায় */
+function hitscam_icon_picker( $name, $val, $empty = false ) {
+	hitscam_icon_picker_hook();
+	$lbl = '' !== $val ? $val : ( $empty ? 'অটো' : 'আইকন বাছুন' );
+	return '<span class="hc11-ic"' . ( $empty ? ' data-empty="1"' : '' ) . '><input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( $val ) . '" class="hc11-icon"><button type="button" class="button hc11-icb"><i class="bi ' . esc_attr( $val ) . '"></i> <span>' . esc_html( $lbl ) . '</span> &#9662;</button></span>';
+}
+function hitscam_icon_picker_hook() {
+	static $d = false; if ( $d ) { return; } $d = true;
+	add_action( 'admin_footer', 'hitscam_icon_picker_assets' );
+}
+function hitscam_icon_picker_assets() {
+	static $done = false; if ( $done ) { return; } $done = true;
+	echo '<link rel="stylesheet" href="' . esc_url( get_template_directory_uri() . '/assets/vendor/icons/bootstrap-icons.min.css' ) . '">';
+	$pop = hitscam_e11_icon_popular(); if ( function_exists( 'hitscam_spec_icons' ) ) { $pop = $pop + hitscam_spec_icons(); } $all = array_keys( hitscam_e11_icon_all() );
+	echo '<style>.hc11-icb{min-width:220px;text-align:left}.hc11-icb i{font-size:18px;vertical-align:middle;margin-right:4px}#hc11-pan{position:absolute;z-index:100000;background:#fff;border:1px solid #8c8f94;box-shadow:0 6px 20px rgba(0,0,0,.2);width:440px;max-width:94vw;padding:8px;border-radius:4px;display:none}#hc11-pan input{width:100%;margin-bottom:6px}#hc11-pan .g{max-height:300px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px}#hc11-pan .g b{grid-column:1/-1;font-size:11px;color:#646970;margin-top:4px}#hc11-pan button{border:1px solid #dcdcde;background:#fafafa;border-radius:3px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;line-height:1.1;overflow:hidden;color:#3c434a}#hc11-pan button:hover{background:#eef2ff;border-color:#2271b1}#hc11-pan button i{font-size:22px}#hc11-pan button span{max-width:100%;word-break:break-all;height:20px;overflow:hidden}</style>';
+	echo '<script>(function(){var P=' . wp_json_encode( $pop ) . ',A=' . wp_json_encode( $all ) . ',pan,cur,built=0;
+function build(){pan=document.createElement("div");pan.id="hc11-pan";pan.innerHTML="<input type=search placeholder=\"খুঁজুন… (truck, cash, star)\"><div class=g></div>";document.body.appendChild(pan);var g=pan.querySelector(".g"),h="<button type=button class=hc11-none data-k=\"\" title=\"অটো / কোনোটাই নয়\"><i class=\"bi bi-slash-circle\"></i><span>অটো</span></button><b>জনপ্রিয়</b>";for(var k in P){h+=btn(k,P[k])}h+="<b>সব আইকন</b>";A.forEach(function(k){h+=btn(k,"")});g.innerHTML=h;
+pan.querySelector("input").addEventListener("input",function(){var q=this.value.toLowerCase();g.querySelectorAll("button:not(.hc11-none)").forEach(function(b){b.style.display=!q||b.dataset.k.indexOf(q)>-1||b.title.toLowerCase().indexOf(q)>-1?"":"none"});g.querySelectorAll("b").forEach(function(b){b.style.display=q?"none":""})});
+g.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||!cur)return;set(cur,b.dataset.k);pan.style.display="none"})}
+function btn(k,l){return "<button type=button data-k=\""+k+"\" title=\""+(l?l+" — ":"")+k+"\"><i class=\"bi "+k+"\"></i><span>"+k.replace("bi-","")+"</span></button>"}
+function set(w,v){w.querySelector("input").value=v;w.querySelector("i").className="bi "+v;w.querySelector(".hc11-icb span").textContent=v||"অটো"}
+document.addEventListener("click",function(e){var b=e.target.closest(".hc11-icb");if(b){e.preventDefault();if(!pan)build();cur=b.parentNode;var r=b.getBoundingClientRect();pan.querySelector(".hc11-none").style.display=cur.dataset.empty?"":"none";pan.style.left=Math.max(8,r.left+window.scrollX)+"px";pan.style.top=(r.bottom+window.scrollY+2)+"px";pan.style.display="block";var s=pan.querySelector("input");s.value="";s.dispatchEvent(new Event("input"));s.focus();return}if(pan&&!e.target.closest("#hc11-pan"))pan.style.display="none"});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&pan)pan.style.display="none"})})();</script>';
 }

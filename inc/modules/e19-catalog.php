@@ -66,7 +66,7 @@ add_action( 'admin_menu', function () {
 		'help' => 'হোম পেজের স্লাইডারের শুরুতে দেখায়। লিংকে <code>cat:home-cameras</code> লিখলে ওই ক্যাটেগরির পেজে যাবে। ব্যাকগ্রাউন্ড ছবি না দিলে সুন্দর গ্রেডিয়েন্ট ব্যবহার হয়।',
 		'required' => 'title', 'cols' => array( 'icon', 'title', 'btn' ),
 		'fields' => array(
-			'icon'  => array( 'label' => 'আইকন (Bootstrap Icons)', 'type' => 'icon', 'default' => 'bi-camera-video' ),
+			'icon'  => array( 'label' => 'আইকন', 'type' => 'icon', 'default' => 'bi-camera-video' ),
 			'title' => array( 'label' => 'শিরোনাম', 'ph' => 'ঘরের জন্য Wi-Fi ক্যামেরা' ),
 			'text'  => array( 'label' => 'সাব-টেক্সট', 'ph' => 'ফ্ল্যাট, ফ্যামিলি রুম ও গেটের জন্য' ),
 			'btn'   => array( 'label' => 'বাটন', 'ph' => 'দেখুন' ),

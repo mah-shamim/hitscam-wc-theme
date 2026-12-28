@@ -62,7 +62,7 @@ function hitscam_trust_cfg() {
 		'help' => 'প্রোডাক্ট/কার্ট/চেকআউট/হোম ইত্যাদি পেজে দেখানো ভরসার ব্যাজ। যত খুশি যোগ করুন; কোন কোন পেজে দেখাবে তা টিক দিয়ে ঠিক করুন (কিছু না বাছলে শুধু প্রোডাক্ট পেজ)। কোড থেকে: <code>add_filter(\'hitscam_trust_badges\', …)</code>।',
 		'required' => 'title', 'cols' => array( 'icon', 'title', 'sub', 'pages' ),
 		'fields' => array(
-			'icon'  => array( 'label' => 'আইকন (Bootstrap Icons)', 'type' => 'icon', 'default' => 'bi-shield-check', 'help' => 'যেমন <code>bi-truck</code> — <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">আইকন তালিকা</a>' ),
+			'icon'  => array( 'label' => 'আইকন', 'type' => 'icon', 'default' => 'bi-shield-check' ),
 			'title' => array( 'label' => 'শিরোনাম', 'ph' => 'Fast delivery' ),
 			'sub'   => array( 'label' => 'সাব-টেক্সট', 'ph' => 'সারাদেশে ২-৩ দিনে' ),
 			'pages' => array( 'label' => 'কোথায় দেখাবে', 'type' => 'multi', 'opts' => hitscam_e11_page_opts(), 'default' => 'product' ),

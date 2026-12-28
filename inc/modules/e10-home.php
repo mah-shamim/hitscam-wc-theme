@@ -14,7 +14,7 @@ function hitscam_strip_cfg() {
 		'help' => 'হোম পেজে স্লাইডারের নিচের ফিচার বক্স (সারাদেশে ডেলিভারি, অরিজিনাল পণ্য…)। যত খুশি যোগ করুন; সব মুছলে স্ট্রিপ লুকাবে। কোড থেকে: <code>add_filter(\'hitscam_home_strip\', …)</code>।',
 		'required' => 'title', 'cols' => array( 'icon', 'title', 'sub' ),
 		'fields' => array(
-			'icon'  => array( 'label' => 'আইকন (Bootstrap Icons)', 'type' => 'icon', 'default' => 'bi-check-circle', 'help' => 'যেমন <code>bi-truck</code> — <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">আইকন তালিকা</a>' ),
+			'icon'  => array( 'label' => 'আইকন', 'type' => 'icon', 'default' => 'bi-check-circle' ),
 			'title' => array( 'label' => 'শিরোনাম', 'ph' => 'সারাদেশে ডেলিভারি' ),
 			'sub'   => array( 'label' => 'সাব-টেক্সট', 'ph' => 'দ্রুত ও নিরাপদ' ),
 		),

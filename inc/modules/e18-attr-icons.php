@@ -54,17 +54,12 @@ add_action( 'admin_init', function () {
 add_action( 'admin_notices', function () {
 	$s = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 	if ( ! $s || 'product_page_product_attributes' !== $s->id || ! function_exists( 'wc_get_attribute_taxonomies' ) ) { return; }
-	$labels = function_exists( 'hitscam_spec_icons' ) ? hitscam_spec_icons() : array();
-	$icons  = array_unique( array_merge( array_keys( $labels ), array_values( hitscam_attr_icon_defaults() ) ) );
-	sort( $icons );
 	$set = (array) get_option( 'hitscam_attr_icons', array() );
 	echo '<div class="notice notice-info" style="padding:10px 16px"><details><summary><b>অ্যাট্রিবিউটের আইকন</b> (নাম অনুযায়ী ডিফল্ট বসানো আছে; এখান থেকে বদলান)</summary><form method="post" style="margin-top:8px">'; wp_nonce_field( 'hc_attr_icons' );
-	echo '<link rel="stylesheet" href="' . esc_url( get_template_directory_uri() . '/assets/vendor/icons/bootstrap-icons.min.css' ) . '"><table class="widefat striped" style="max-width:640px"><thead><tr><th>অ্যাট্রিবিউট</th><th>আইকন</th><th></th></tr></thead><tbody>';
+	echo '<link rel="stylesheet" href="' . esc_url( get_template_directory_uri() . '/assets/vendor/icons/bootstrap-icons.min.css' ) . '"><table class="widefat striped" style="max-width:640px"><thead><tr><th>অ্যাট্রিবিউট</th><th>আইকন</th></tr></thead><tbody>';
 	foreach ( wc_get_attribute_taxonomies() as $t ) {
 		$slug = $t->attribute_name; $cur = $set[ $slug ] ?? ( hitscam_attr_icon_defaults()[ $slug ] ?? '' );
-		echo '<tr><td>' . esc_html( $t->attribute_label ) . ' <small>(' . esc_html( $slug ) . ')</small></td><td><select name="ic[' . esc_attr( $slug ) . ']" onchange="this.parentNode.nextSibling.firstChild.className=\'bi \'+this.value"><option value="">— অটো —</option>';
-		foreach ( $icons as $i ) { echo '<option value="' . esc_attr( $i ) . '" ' . selected( $cur, $i, false ) . '>' . esc_html( ( $labels[ $i ] ?? '' ) ? $labels[ $i ] . ' — ' . $i : $i ) . '</option>'; }
-		echo '</select></td><td><i class="bi ' . esc_attr( $cur ) . '" style="font-size:18px"></i></td></tr>';
+		echo '<tr><td>' . esc_html( $t->attribute_label ) . ' <small>(' . esc_html( $slug ) . ')</small></td><td>' . hitscam_icon_picker( 'ic[' . $slug . ']', $cur, true ) . '</td></tr>';
 	}
 	echo '</tbody></table><p><button class="button button-primary" name="hc_attr_icons" value="1">আইকন সেভ করুন</button></p></form></details></div>';
 }, 11 );

@@ -223,7 +223,7 @@ function hitscam_e3_lists() {
 		'fields' => array(
 			'key'   => array( 'label' => 'কী', 'ph' => 'whatsapp', 'sanitize' => 'slug', 'help' => 'ছোট হাতের ইংরেজি, যেমন <code>whatsapp</code>, <code>telegram</code>' ),
 			'label' => array( 'label' => 'লেবেল (নাম)', 'ph' => 'WhatsApp' ),
-			'icon'  => array( 'label' => 'আইকন', 'type' => 'icon', 'default' => 'bi-chat-dots', 'help' => 'যেমন <code>bi-whatsapp</code>' ),
+			'icon'  => array( 'label' => 'আইকন', 'type' => 'icon', 'default' => 'bi-chat-dots' ),
 			'url'   => array( 'label' => 'লিংক প্যাটার্ন', 'ph' => 'https://wa.me/{num}?text={text}' ),
 			'num'   => array( 'label' => 'নাম্বার / ইউজারনেম', 'ph' => '{wa}', 'help' => 'ফাঁকা বা <code>{wa}</code> হলে শপের WhatsApp নাম্বার' ),
 			'uses'  => array( 'label' => 'ব্যবহার', 'type' => 'multi', 'opts' => array( 'verify' => 'ভেরিফাই', 'reconfirm' => 'রিকনফার্ম', 'notify' => 'নোটিফিকেশন' ), 'default' => 'verify,reconfirm,notify' ),

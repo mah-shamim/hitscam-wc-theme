@@ -38,7 +38,7 @@ function hitscam_follow_list_cfg() {
 		'fields' => array(
 			'key'   => array( 'label' => 'কী', 'ph' => 'facebook', 'sanitize' => 'slug', 'help' => 'ছোট হাতের ইংরেজি; পণ্যের পোস্টের সাথে মেলাতে ব্যবহার হয়' ),
 			'label' => array( 'label' => 'নাম', 'ph' => 'Facebook' ),
-			'icon'  => array( 'label' => 'আইকন', 'type' => 'icon', 'default' => 'bi-globe', 'help' => 'যেমন <code>bi-facebook</code>, <code>bi-youtube</code>' ),
+			'icon'  => array( 'label' => 'আইকন', 'type' => 'icon', 'default' => 'bi-globe' ),
 			'color' => array( 'label' => 'বাটনের রং', 'type' => 'color', 'default' => '#64748b' ),
 			'url'   => array( 'label' => 'পেজ / চ্যানেল URL', 'ph' => 'https://www.facebook.com/yourpage', 'help' => 'YouTube-এ <code>@handle</code> বা চ্যানেল URL দিলে Subscribe কনফার্মসহ খোলে' ),
 			'btn'   => array( 'label' => 'বাটন টেক্সট', 'ph' => 'Follow', 'default' => 'Follow' ),

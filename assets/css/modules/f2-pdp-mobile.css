@@ -12,3 +12,14 @@
 	.buybar{bottom:calc(82px + env(safe-area-inset-bottom))}
 	body:has(.buybar.show) .float-stack{bottom:calc(205px + env(safe-area-inset-bottom))}
 }
+
+/* তথ্য-কলামের উচ্চতা কনটেন্ট অনুযায়ী (শেয়ার/ফলো/ট্রাস্ট সারি যেন নিচের সেকশনের ওপর না চড়ে) */
+@media(max-width:991.98px){
+	main[data-pdp] .pi-col,main[data-pdp] .pi-scroll{position:relative!important;height:auto!important;max-height:none!important;overflow:visible!important;transform:none!important;margin:0!important;contain:none!important;flex:0 0 100%;max-width:100%}
+	main[data-pdp] .pi-scroll{padding:0!important}
+	main[data-pdp] .share-row,main[data-pdp] .follow-row,main[data-pdp] .in-cart-bar,main[data-pdp] .addon-item{position:relative;clear:both;flex-shrink:0}
+	main[data-pdp] .share-row{flex-wrap:wrap}
+	main[data-pdp] .trust-row{position:relative;clear:both;flex-shrink:0;margin-top:1rem!important;margin-bottom:1rem!important}
+	main[data-pdp] .trust-row>*{min-height:1px}
+	main[data-pdp]>.container>.row,main[data-pdp] .row{align-items:flex-start}
+}

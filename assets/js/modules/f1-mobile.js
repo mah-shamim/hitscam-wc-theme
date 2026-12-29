@@ -34,6 +34,6 @@
   }
 
   /* --- ফ্লোটিং বার: আসল বাটনে প্রক্সি (গ্রুপ/ভ্যারিয়েশন লজিক একই থাকে) --- */
-  $(document).on('click', '#bbAdd', () => $('.p-add').first().trigger('click'));
-  $(document).on('click', '#bbWa', () => $('#pWa').first().trigger('click'));
+  $(document).on('click', '#bbAdd', () => { const b = document.querySelector('.p-add'); if (b) b.click(); }); // নেটিভ ক্লিক: jQuery trigger নেটিভ হ্যান্ডলারসহ দুবার চালাত
+  $(document).on('click', '#bbWa', () => { const b = document.querySelector('#pWa'); if (b) b.click(); });
 })(jQuery);

@@ -22,6 +22,7 @@
   }
   function submit($scope, buyNow, $btn) {
     const it = items($scope); if (!it.length) { S.toast('কমপক্ষে একটি আইটেম বেছে নিন'); return; }
+    if (window.__hcLock && Date.now() - window.__hcLock < 900) { return; } window.__hcLock = Date.now(); // একই ক্লিকে দুবার যোগ ঠেকাতে
     $btn.prop('disabled', true);
     S.post('hc_add_group', { items: JSON.stringify(it), buy_now: buyNow ? 1 : 0 }).done(r => {
       if (r.success) {

@@ -64,6 +64,7 @@
     let vid = 0;
     if (vars.length) { const v = cur(); if (!v || attrs.some(a => !$('.attr-radio[data-key="' + a.key + '"]:checked').length)) { toast('অপশন বেছে নিন'); return; } vid = v.id; }
     let pidAdd = pid; if (D.grouped && vid) { const cv = cur(); if (cv && cv.child) { pidAdd = cv.child; } else { pidAdd = vid; vid = 0; } } // গ্রুপড: বেছে নেওয়া চাইল্ডই কার্টে যায়
+    if (window.__hcLock && Date.now() - window.__hcLock < 900) { return; } window.__hcLock = Date.now(); // একই ক্লিকে দুবার যোগ ঠেকাতে
     const at = {}; if (vid) attrs.forEach(a => { at[a.key] = $('.attr-radio[data-key="' + a.key + '"]:checked').val() || ''; });
     const extra = $('.up-chk:checked').map(function () { return $(this).data('id'); }).get();
     $btn && $btn.prop('disabled', true);
@@ -74,7 +75,7 @@
   }
   $('.p-add').on('click', function () { addMain(false, $(this)); });
   $('.p-order').on('click', function () { addMain(true, $(this)); });
-  $('#bbBtn').on('click', () => $('.p-order').trigger('click'));
+  $('#bbBtn').on('click', () => { const b = document.querySelector('.p-order'); if (b) b.click(); }); // নেটিভ ক্লিক: jQuery trigger + নেটিভ দুবার চলত
 
   // WhatsApp
   $('#pWa').on('click', function () {

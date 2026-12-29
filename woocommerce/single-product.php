@@ -182,11 +182,13 @@ while ( have_posts() ) :
 	</div>
 
 	<?php
-	$faqs = get_posts( array( 'post_type' => 'hc_faq', 'numberposts' => 4, 'orderby' => 'menu_order date', 'order' => 'ASC' ) );
-	if ( $faqs ) : $faq_page = get_page_by_path( 'faq' ); ?>
-	<div class="panel my-4" id="pHelp"><div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 fw-bold m-0"><i class="bi bi-question-circle text-brand"></i> এই পণ্য নিয়ে সাধারণ প্রশ্ন</h2><?php if ( $faq_page ) : ?><a href="<?php echo esc_url( get_permalink( $faq_page ) ); ?>" class="small">সব প্রশ্ন →</a><?php endif; ?></div>
+	$faqs = array(); $own = function_exists( 'hitscam_product_faqs' ) ? hitscam_product_faqs( $pid ) : array();
+	if ( $own ) { foreach ( $own as $r ) { $faqs[] = array( $r[0], wpautop( wp_kses_post( $r[1] ) ) ); } }
+	else { foreach ( get_posts( array( 'post_type' => 'hc_faq', 'numberposts' => 4, 'orderby' => 'menu_order date', 'order' => 'ASC' ) ) as $f ) { $faqs[] = array( get_the_title( $f ), wpautop( wp_kses_post( $f->post_content ) ) ); } }
+	if ( $faqs ) : $faq_page = $own ? null : get_page_by_path( 'faq' ); ?>
+	<div class="panel my-4" id="pHelp"><div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 fw-bold m-0"><i class="bi bi-question-circle text-brand"></i> <?php echo $own ? 'প্রশ্ন ও উত্তর (FAQ)' : 'এই পণ্য নিয়ে সাধারণ প্রশ্ন'; ?></h2><?php if ( $faq_page ) : ?><a href="<?php echo esc_url( get_permalink( $faq_page ) ); ?>" class="small">সব প্রশ্ন →</a><?php endif; ?></div>
 		<div class="accordion accordion-flush" id="pHelpAcc"><?php foreach ( $faqs as $i => $f ) : ?>
-			<div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ph<?php echo (int) $i; ?>"><?php echo esc_html( get_the_title( $f ) ); ?></button></h3><div id="ph<?php echo (int) $i; ?>" class="accordion-collapse collapse" data-bs-parent="#pHelpAcc"><div class="accordion-body"><?php echo wp_kses_post( wpautop( $f->post_content ) ); ?></div></div></div>
+			<div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ph<?php echo (int) $i; ?>"><?php echo esc_html( $f[0] ); ?></button></h3><div id="ph<?php echo (int) $i; ?>" class="accordion-collapse collapse" data-bs-parent="#pHelpAcc"><div class="accordion-body"><?php echo $f[1]; // phpcs:ignore ?></div></div></div>
 		<?php endforeach; ?></div></div>
 	<?php endif; ?>
 	<?php hitscam_place( 'product' ); ?>

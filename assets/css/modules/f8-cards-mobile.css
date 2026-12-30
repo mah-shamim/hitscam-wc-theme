@@ -1,0 +1,16 @@
+/* f8 — মোবাইলে ২-কলাম পণ্য-কার্ড: বাটন কাটা পড়া ও গ্রুপ-আইটেমের নাম ১ শব্দ/লাইনে ভাঙা ঠিক */
+@media(max-width:575.98px){
+	.pc-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+	.pc-actions .btn{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:.5rem .2rem;font-size:.8rem}
+	.pc-actions .btn i{display:none}
+	/* গ্রুপড কার্ডের কমপ্যাক্ট টেবিল: নাম পুরো প্রস্থে, নিচে দাম ও পরিমাণ */
+	.grp-compact,.grp-compact tbody{display:block;width:100%}
+	.grp-compact tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.1rem .3rem;padding:.3rem 0;border-bottom:1px solid var(--line,#e5e7eb)}
+	.grp-compact td{display:block;padding:0;border:0}
+	.grp-compact .g-name{grid-column:1/-1;overflow-wrap:anywhere}
+	.grp-compact .g-qty{width:auto}
+}
+@media(max-width:479.98px){
+	.pc-actions{grid-template-columns:minmax(0,1fr)}
+	.pc-actions .btn-order{grid-column:auto}
+}

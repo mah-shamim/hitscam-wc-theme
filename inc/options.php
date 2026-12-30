@@ -46,6 +46,7 @@ function hitscam_darken( $hex, $amt ) {
 
 /** বাল্ক ছাড়ের ধাপ: [ [min, pct], ... ] */
 function hitscam_bulk_tiers( $pid = 0 ) {
+	if ( ! (int) get_option( 'hitscam_bulk_on', 1 ) ) { return array(); } // গ্লোবাল চালু/বন্ধ (বিক্রি ও কুপন পেজ)
 	$raw   = trim( (string) hitscam_opt( 'bulk', '5:3,10:6,20:10' ) );
 	if ( $pid ) { // পণ্য-ভিত্তিক: _hc_bulk মেটা ("5:3,10:6"; "off" = বন্ধ); ফাঁকা হলে গ্লোবাল
 		$m = trim( (string) get_post_meta( $pid, '_hc_bulk', true ) );

@@ -170,6 +170,8 @@ function hitscam_e9_sales_admin() {
 	if ( isset( $_POST['hc_sl'] ) && check_admin_referer( 'hc_sl' ) ) {
 		update_option( 'hitscam_sales_statuses', array_map( 'sanitize_text_field', (array) ( $_POST['st'] ?? array() ) ) );
 		update_option( 'hitscam_coupon_guest', empty( $_POST['guest_coupon'] ) ? 0 : 1 );
+		update_option( 'hitscam_bulk_on', empty( $_POST['bulk_on'] ) ? 0 : 1 );
+		if ( isset( $_POST['bulk_tiers'] ) ) { set_theme_mod( 'hitscam_bulk', preg_replace( '/[^0-9:.,]/', '', wp_unslash( $_POST['bulk_tiers'] ) ) ); }
 		global $wpdb; $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_hc\_sold\_%' OR option_name LIKE '\_transient\_timeout\_hc\_sold\_%'" ); // phpcs:ignore
 		echo '<div class="notice notice-success"><p>সেভ হয়েছে।</p></div>';
 	}
@@ -177,6 +179,7 @@ function hitscam_e9_sales_admin() {
 	echo '<div class="wrap"><h1>বিক্রি ও কুপন</h1><form method="post">'; wp_nonce_field( 'hc_sl' );
 	echo '<h2>প্রোডাক্ট কার্ডের "টোটাল বিক্রি" কোন স্ট্যাটাসের অর্ডার ধরে</h2>';
 	foreach ( wc_get_order_statuses() as $k => $l ) { echo '<label style="display:block"><input type="checkbox" name="st[]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, $cur, true ), true, false ) . '> ' . esc_html( $l ) . '</label>'; }
+	echo '<h2>"Buy more, save more" — বেশি কিনলে বেশি ছাড়</h2><p><label><input type="checkbox" name="bulk_on" value="1"' . checked( (int) get_option( 'hitscam_bulk_on', 1 ), 1, false ) . '> চালু (পণ্য পেজের ছাড়-ধাপ, কার্টের বার্তা ও ছাড় প্রযোজ্য)</label></p><p><input type="text" name="bulk_tiers" class="regular-text" value="' . esc_attr( (string) hitscam_opt( 'bulk', '5:3,10:6,20:10' ) ) . '"> <span class="description">সবার জন্য ডিফল্ট ধাপ — <code>পরিমাণ:ছাড়%</code>, কমা দিয়ে (যেমন 5:3,10:6,20:10)। কোনো পণ্যে আলাদা বা বন্ধ করতে পণ্য এডিট পেজের ডান পাশের বক্স।</span></p>';
 	echo '<h2>কুপন</h2><label><input type="checkbox" name="guest_coupon" value="1"' . checked( (int) get_option( 'hitscam_coupon_guest', 0 ), 1, false ) . '> গেস্ট (লগইন ছাড়া) ইউজারকেও কুপন ব্যবহার করতে দিন</label><p class="description">ডিফল্ট: শুধু রেজিস্টার্ড ইউজার।</p>';
 	echo '<p><button class="button button-primary" name="hc_sl" value="1">সেভ</button></p></form></div>';
 }

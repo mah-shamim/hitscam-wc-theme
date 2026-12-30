@@ -99,10 +99,12 @@ add_action( 'add_meta_boxes', function () {
 	add_meta_box( 'hc_pbulk', 'HitsCam — বেশি কিনলে বেশি ছাড়', function ( $post ) {
 		wp_nonce_field( 'hc_pbulk', 'hc_pbulk_n' );
 		$v = (string) get_post_meta( $post->ID, '_hc_bulk', true );
-		echo '<p><input type="text" name="_hc_bulk" value="' . esc_attr( $v ) . '" class="widefat" placeholder="যেমন 3:5,6:8,12:12"></p><p class="description">ফরম্যাট <code>পরিমাণ:ছাড়%</code> কমা দিয়ে। ফাঁকা = গ্লোবাল সেটিং (' . esc_html( hitscam_opt( 'bulk', '5:3,10:6,20:10' ) ) . ')। <code>off</code> লিখলে এই পণ্যে বাল্ক ছাড় বন্ধ।</p>';
+		$off = 'off' === strtolower( $v );
+		echo '<p><label><input type="checkbox" name="_hc_bulk_off" value="1"' . checked( $off, true, false ) . '> <b>এই পণ্যে বন্ধ</b> (Buy more, save more দেখাবে না)</label></p>';
+		echo '<p><input type="text" name="_hc_bulk" value="' . esc_attr( $off ? '' : $v ) . '" class="widefat" placeholder="যেমন 3:5,6:8,12:12"></p><p class="description">ফাঁকা = সবার ডিফল্ট ধাপ (বিক্রি ও কুপন পেজে)। ফরম্যাট <code>পরিমাণ:ছাড়%</code>, কমা দিয়ে।</p>';
 	}, 'product', 'side', 'default' );
 } );
 add_action( 'save_post_product', function ( $id ) {
 	if ( ! isset( $_POST['hc_pbulk_n'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['hc_pbulk_n'] ) ), 'hc_pbulk' ) || ! current_user_can( 'edit_post', $id ) ) { return; }
-	update_post_meta( $id, '_hc_bulk', preg_replace( '/[^0-9:.,a-zA-Z]/', '', wp_unslash( $_POST['_hc_bulk'] ?? '' ) ) );
+	update_post_meta( $id, '_hc_bulk', ! empty( $_POST['_hc_bulk_off'] ) ? 'off' : preg_replace( '/[^0-9:.,]/', '', wp_unslash( $_POST['_hc_bulk'] ?? '' ) ) );
 } );

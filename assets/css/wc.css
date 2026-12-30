@@ -149,7 +149,7 @@ a.added_to_cart{display:none!important}
 
 /* অ্যাডমিন-বার (লগইন অবস্থায়) — স্টিকি হেডার/সাইডবার নিচে নামবে */
 .admin-bar .site-header{top:32px}
-.admin-bar .pg-sticky,.admin-bar .pi-scroll,.admin-bar .shop-filter{top:calc(var(--hdr-h,0px) + 48px)}
+@media(min-width:992px){.admin-bar .pg-sticky,.admin-bar .pi-scroll,.admin-bar .shop-filter{top:calc(var(--hdr-h,0px) + 48px)}}
 @media(max-width:782px){.admin-bar .site-header{top:46px}}
 @media(max-width:600px){.admin-bar .site-header{top:0}}
 

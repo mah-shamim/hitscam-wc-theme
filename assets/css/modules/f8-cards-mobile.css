@@ -21,3 +21,11 @@
 	#alsoViewed .pc-actions .btn{font-size:.92rem;padding:.62rem .5rem}
 	#alsoViewed .pc-actions .btn i{display:inline}
 }
+
+/* Related / Upsells: মোবাইলে ১ কলাম (শপ/আর্কাইভ ২ কলামই থাকে) */
+@media(max-width:575.98px){
+	.woocommerce div.product .related ul.products,.woocommerce div.product .upsells ul.products,.related.products ul.products,.upsells.products ul.products{grid-template-columns:minmax(0,1fr)}
+	.related .pc-actions,.upsells .pc-actions,.hc-place .pc-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+	.related .pc-actions .btn,.upsells .pc-actions .btn,.hc-place .pc-actions .btn{font-size:.92rem;padding:.62rem .5rem}
+	.related .pc-actions .btn i,.upsells .pc-actions .btn i,.hc-place .pc-actions .btn i{display:inline}
+}

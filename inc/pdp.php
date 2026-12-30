@@ -221,6 +221,9 @@ function hitscam_ajax_lead() {
 	$pid  = absint( $_POST['product_id'] ?? 0 );
 	$type = 'price' === ( $_POST['type'] ?? '' ) ? 'দাম কমলে' : 'স্টকে এলে';
 	$tgt  = isset( $_POST['target'] ) ? (float) $_POST['target'] : 0;
+	// একই নাম্বার + পণ্য + ধরন ১০ মিনিটের মধ্যে আবার এলে নতুন লিড নয় (ডাবল ক্লিক/রিট্রাই)
+	$dup = get_posts( array( 'post_type' => 'hc_lead', 'numberposts' => 1, 'fields' => 'ids', 'date_query' => array( array( 'after' => '10 minutes ago' ) ), 'meta_query' => array( array( 'key' => '_phone', 'value' => $phone ), array( 'key' => '_product', 'value' => $pid ) ), 's' => $type ) );
+	if ( $dup ) { if ( $tgt ) { wp_update_post( array( 'ID' => $dup[0], 'post_content' => 'টার্গেট দাম: ' . $tgt ) ); } wp_send_json_success(); }
 	$id   = wp_insert_post( array( 'post_type' => 'hc_lead', 'post_status' => 'publish', 'post_title' => $type . ' — ' . $phone . ' — ' . get_the_title( $pid ), 'post_content' => $tgt ? 'টার্গেট দাম: ' . $tgt : '' ) );
 	if ( $id ) {
 		update_post_meta( $id, '_phone', $phone );

@@ -108,7 +108,8 @@
   // স্টক/দাম অ্যালার্ট
   $('#notifyForm, #priceAlertForm').on('submit', function (e) {
     e.preventDefault(); const f = this, $f = $(f), type = $f.data('type');
-    S.post('hc_lead', { product_id: pid, type, phone: f.phone.value, target: f.target ? f.target.value : '' }).done(r => {
+    if ($f.data('busy')) return; $f.data('busy', 1); const $b = $f.find('[type=submit]').prop('disabled', true); // ডাবল ক্লিকে ২টি লিড ঠেকাতে
+    S.post('hc_lead', { product_id: pid, type, phone: f.phone.value, target: f.target ? f.target.value : '' }).always(() => { $f.data('busy', 0); $b.prop('disabled', false); }).done(r => {
       if (r.success) { $f.hide(); $(type === 'price' ? '#priceOk' : '#notifyOk').text('✓ ধন্যবাদ! নাম্বারটি সংরক্ষিত হয়েছে, আপডেট জানানো হবে।').show(); }
       else { $(f.phone).addClass('is-invalid'); toast((r.data && r.data.msg) || 'সমস্যা হয়েছে'); }
     });

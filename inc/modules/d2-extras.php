@@ -82,7 +82,7 @@ function hitscam_d2_coview() {
 	arsort( $score ); $ids = array_slice( array_keys( $score ), 0, 4 );
 	global $product; $keep = $product; ob_start();
 	echo '<div class="row g-3 mb-4" id="alsoViewed">';
-	foreach ( $ids as $id ) { $product = wc_get_product( $id ); echo '<div class="col-6 col-lg-3">'; wc_get_template_part( 'content', 'product' ); echo '</div>'; }
+	foreach ( $ids as $id ) { $product = wc_get_product( $id ); echo '<div class="col-12 col-sm-6 col-lg-3">'; wc_get_template_part( 'content', 'product' ); echo '</div>'; }
 	echo '</div>'; $product = $keep;
 	wp_send_json_success( ob_get_clean() );
 }

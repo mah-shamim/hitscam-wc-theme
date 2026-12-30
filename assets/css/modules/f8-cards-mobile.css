@@ -14,3 +14,10 @@
 	.pc-actions{grid-template-columns:minmax(0,1fr)}
 	.pc-actions .btn-order{grid-column:auto}
 }
+
+/* "অন্য ক্রেতারা এগুলোও দেখেছেন": মোবাইলে ১ কলাম — কার্ড চওড়া, তাই বাটন পাশাপাশি */
+@media(max-width:575.98px){
+	#alsoViewed .pc-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+	#alsoViewed .pc-actions .btn{font-size:.92rem;padding:.62rem .5rem}
+	#alsoViewed .pc-actions .btn i{display:inline}
+}

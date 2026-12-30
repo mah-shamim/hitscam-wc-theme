@@ -33,7 +33,7 @@
 (function () {
   if (!/[?&]hcdebug=1/.test(location.search)) return;
   function run() {
-    var sels = ['main[data-pdp]', '.pg-col', '.pg-sticky', '#zoomBox', '#thumbs', '.pg-below-wrap', '.pi-col', '.pi-scroll', '#pBuy', '.trust-row', '.tab-col'];
+    var sels = ['main[data-pdp]', '.pg-col', '.pg-sticky', '#zoomBox', '#thumbs', '.pg-below-wrap', '.pi-col', '.pi-scroll', '#pBuy', '.trust-row', '.tab-col', '#alsoViewed', '#alsoViewed > div', '#alsoViewed .product-card', '#alsoViewed .pc-body', '#alsoViewed .pc-actions', '#alsoViewed .pc-info'];
     var rows = sels.map(function (s) {
       var e = document.querySelector(s); if (!e) return s + ': —';
       var r = e.getBoundingClientRect(), c = getComputedStyle(e);

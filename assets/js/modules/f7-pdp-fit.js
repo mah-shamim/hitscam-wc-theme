@@ -28,3 +28,21 @@
   [300, 1000, 2500].forEach(function (ms) { setTimeout(unclamp, ms); });
   unclamp();
 })();
+
+/* ডায়াগনস্টিক: পণ্য-URL-এ ?hcdebug=1 যোগ করলে নিচে একটা প্যানেল আসে — কোন এলিমেন্টের মাপ/CSS কত (স্ক্রিনশট পাঠালে সমস্যা ধরা যায়) */
+(function () {
+  if (!/[?&]hcdebug=1/.test(location.search)) return;
+  function run() {
+    var sels = ['main[data-pdp]', '.pg-col', '.pg-sticky', '#zoomBox', '#thumbs', '.pg-below-wrap', '.pi-col', '.pi-scroll', '#pBuy', '.trust-row', '.tab-col'];
+    var rows = sels.map(function (s) {
+      var e = document.querySelector(s); if (!e) return s + ': —';
+      var r = e.getBoundingClientRect(), c = getComputedStyle(e);
+      return s + ' | y' + Math.round(r.top + scrollY) + ' h' + Math.round(r.height) + ' sH' + e.scrollHeight + ' | ' + ['position', 'height', 'maxHeight', 'overflowY', 'transform', 'contain', 'contentVisibility', 'order', 'display'].map(function (k) { return k + ':' + c[k]; }).join(' ');
+    });
+    rows.unshift('viewport ' + innerWidth + 'x' + innerHeight + ' | body.class=' + document.body.className.replace(/\s+/g, ' ').slice(0, 120));
+    var p = document.createElement('pre');
+    p.style.cssText = 'position:relative;z-index:99999;background:#111;color:#9f9;font:10px/1.35 monospace;padding:8px;margin:0;white-space:pre-wrap;word-break:break-all';
+    p.textContent = rows.join('\n'); document.body.appendChild(p);
+  }
+  window.addEventListener('load', function () { setTimeout(run, 1500); });
+})();

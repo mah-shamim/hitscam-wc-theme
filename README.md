@@ -454,3 +454,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## 3.24.9
 - PDP: ফিচার বক্স ২ কলাম; বর্ণনার ইমেজ গ্যালারি (.gallery / wp-block-gallery) রেসপন্সিভ গ্রিড (f9-pdp-boxes.css)।
+
+## 3.24.10
+- PDP গ্যালারি: ৪ কলাম (মোবাইল ২), ছবি medium সাইজে (f9-gallery-size.php)।

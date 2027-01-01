@@ -8,3 +8,8 @@
 .tab-col .gallery-item:hover,main[data-pdp] .gallery-item:hover{transform:translateY(-3px);box-shadow:var(--shadow,0 6px 18px rgba(0,0,0,.12))}
 .tab-col .gallery img,.tab-col .wp-block-gallery img,main[data-pdp] .gallery img,main[data-pdp] .wp-block-gallery img{width:100%!important;height:150px!important;object-fit:cover;display:block;border:0!important;margin:0}
 .tab-col .gallery-caption,.tab-col .wp-block-gallery figcaption,main[data-pdp] .gallery-caption,main[data-pdp] .wp-block-gallery figcaption{display:block!important;position:static!important;background:none!important;color:inherit;font-size:.8rem;padding:.4rem .5rem;margin:0!important;line-height:1.3}
+/* গ্যালারি: ডেস্কটপে ৪ কলাম, মোবাইলে ২ */
+main[data-pdp] .gallery,.tab-col .gallery{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media(max-width:767.98px){main[data-pdp] .gallery,.tab-col .gallery{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+main[data-pdp] .gallery-icon,.tab-col .gallery-icon{margin:0!important;padding:0!important}
+main[data-pdp] .gallery-icon a,.tab-col .gallery-icon a{display:block}

@@ -439,3 +439,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## 3.24.4
 - হেডারের কাস্টম লোগোতে ইনলাইন সাইজ সীমা (f9-logo-safe.php)।
+
+## 3.24.5
+- ক্যাটাগরি কার্ড আইকন অ্যানিমেশন (f9-cat-anim.css): ঢোকা, ভাসা, hover-এ ঘোরা/রিং; reduced-motion মানে।

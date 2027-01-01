@@ -1,0 +1,15 @@
+/* f9 — ক্যাটাগরি আইকন অ্যানিমেশন */
+@keyframes hcCatIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes hcCatFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes hcCatRing{0%{box-shadow:0 0 0 0 rgba(224,49,49,.35)}100%{box-shadow:0 0 0 14px rgba(224,49,49,0)}}
+.cat-card{animation:hcCatIn .5s ease both}
+#featCats>*:nth-child(2) .cat-card,.row>*:nth-child(2)>.cat-card{animation-delay:.06s}
+#featCats>*:nth-child(3) .cat-card,.row>*:nth-child(3)>.cat-card{animation-delay:.12s}
+#featCats>*:nth-child(4) .cat-card,.row>*:nth-child(4)>.cat-card{animation-delay:.18s}
+#featCats>*:nth-child(n+5) .cat-card,.row>*:nth-child(n+5)>.cat-card{animation-delay:.24s}
+.cat-card img{animation:hcCatFloat 3.2s ease-in-out infinite;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.cat-card:hover img{animation:none;transform:scale(1.14) rotate(-6deg);box-shadow:0 0 0 3px var(--brand,#e03131)}
+.cat-card:hover{animation:none}
+.cat-card:hover img{animation:hcCatRing .8s ease-out}
+.cat-card:hover img{transform:scale(1.14) rotate(-6deg)}
+@media(prefers-reduced-motion:reduce){.cat-card,.cat-card img{animation:none!important;transition:none}}

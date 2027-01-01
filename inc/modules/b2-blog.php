@@ -29,9 +29,24 @@ function hitscam_b2_mins( $id ) {
 	$m = (int) get_post_meta( $id, '_hc_mins', true );
 	return $m ?: max( 1, (int) ceil( str_word_count( wp_strip_all_tags( get_post_field( 'post_content', $id ) ) ) / 180 ) );
 }
+function hitscam_b2_uni( $t ) {
+	/* ব্যাকস্ল্যাশ হারানো "u0995" ধরনের লেখা আবার অক্ষরে ফেরায় */
+	$t = (string) $t;
+	if ( ! preg_match( '/u0[0-9a-f]{3}/i', $t ) ) { return $t; }
+	return preg_replace_callback( '/\\\\?u([0-9a-f]{4})/i', function ( $m ) { return html_entity_decode( '&#x' . $m[1] . ';', ENT_QUOTES, 'UTF-8' ); }, $t );
+}
 function hitscam_b2_faq( $id ) {
-	$a = json_decode( (string) get_post_meta( $id, '_hc_faq', true ), true );
-	return is_array( $a ) ? array_values( array_filter( $a, function ( $f ) { return ! empty( $f['q'] ) && ! empty( $f['a'] ); } ) ) : array();
+	$raw = (string) get_post_meta( $id, '_hc_faq', true );
+	$a   = json_decode( $raw, true );
+	if ( ! is_array( $a ) ) { $a = json_decode( wp_unslash( $raw ), true ); }
+	if ( ! is_array( $a ) ) { return array(); }
+	$out = array();
+	foreach ( $a as $f ) {
+		if ( ! is_array( $f ) ) { continue; }
+		$q = hitscam_b2_uni( $f['q'] ?? '' ); $r = hitscam_b2_uni( $f['a'] ?? '' );
+		if ( $q && $r ) { $out[] = array( 'q' => $q, 'a' => $r ); }
+	}
+	return $out;
 }
 function hitscam_b2_placeholder( $label ) {
 	$svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#f8f9fa"/><text x="600" y="330" font-size="64" text-anchor="middle" fill="#e03131" font-family="sans-serif">' . esc_html( $label ) . '</text></svg>';
@@ -71,12 +86,12 @@ add_filter( 'the_content', function ( $c ) {
 		$ids = array_filter( array_map( 'absint', explode( ',', (string) get_post_meta( $id, '_hc_related', true ) ) ) );
 		if ( ! $ids ) { $ids = wc_get_products( array( 'limit' => 3, 'status' => 'publish', 'return' => 'ids', 'orderby' => 'popularity' ) ); }
 		if ( $ids ) {
-			global $product; $keep = $product;
+			global $product, $post; $keep = $product; $keepPost = $post;
 			ob_start();
 			echo '<section class="my-4"><h2 class="h4 fw-bold mb-3">সংশ্লিষ্ট পণ্য</h2><div class="row g-3">';
-			foreach ( array_slice( $ids, 0, 3 ) as $pid ) { $product = wc_get_product( $pid ); if ( $product ) { echo '<div class="col-12 col-sm-6 col-lg-4">'; wc_get_template_part( 'content', 'product' ); echo '</div>'; } }
+			foreach ( array_slice( $ids, 0, 3 ) as $pid ) { $pp = get_post( $pid ); $pr = wc_get_product( $pid ); if ( $pp && $pr && 'product' === $pp->post_type && 'publish' === $pp->post_status ) { $post = $pp; setup_postdata( $post ); $product = $pr; echo '<div class="col-12 col-sm-6 col-lg-4">'; wc_get_template_part( 'content', 'product' ); echo '</div>'; } }
 			echo '</div></section>';
-			$h .= ob_get_clean(); $product = $keep;
+			$h .= ob_get_clean(); $product = $keep; $post = $keepPost; if ( $post ) { setup_postdata( $post ); }
 		}
 	}
 	return $h;
@@ -110,6 +125,6 @@ add_action( 'save_post_post', function ( $id ) {
 		$p = array_map( 'trim', explode( '|', $l, 2 ) );
 		if ( 2 === count( $p ) && $p[0] && $p[1] ) { $faq[] = array( 'q' => sanitize_text_field( $p[0] ), 'a' => sanitize_text_field( $p[1] ) ); }
 	}
-	update_post_meta( $id, '_hc_faq', wp_json_encode( $faq, JSON_UNESCAPED_UNICODE ) );
+	update_post_meta( $id, '_hc_faq', wp_slash( wp_json_encode( $faq, JSON_UNESCAPED_UNICODE ) ) );
 	update_post_meta( $id, '_hc_related', implode( ',', array_filter( array_map( 'absint', explode( ',', (string) wp_unslash( $_POST['hc_related'] ?? '' ) ) ) ) ) ); // phpcs:ignore
 } );

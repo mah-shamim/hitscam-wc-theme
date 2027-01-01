@@ -1,0 +1,10 @@
+/* f9 — PDP: ১ম বক্স (ফিচার লিস্ট) ২ কলাম; ডিসক্রিপশনের ইমেজ গ্যালারি গ্রিড */
+#pShort .spec-list,#pShort ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.15rem .9rem}
+#pShort .spec-list li,#pShort ul li{min-width:0;overflow-wrap:anywhere}
+@media(max-width:380px){#pShort .spec-list,#pShort ul{grid-template-columns:1fr}}
+.tab-col .gallery,.tab-col .wp-block-gallery,.pdp-desc .gallery,.woocommerce-Tabs-panel .gallery,main[data-pdp] .gallery,main[data-pdp] .wp-block-gallery{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:.75rem!important;margin:1rem 0!important;padding:0!important;list-style:none}
+.tab-col .gallery br,main[data-pdp] .gallery br{display:none}
+.tab-col .gallery-item,.tab-col .wp-block-gallery figure,main[data-pdp] .gallery-item,main[data-pdp] .wp-block-gallery figure{width:auto!important;max-width:none!important;float:none!important;margin:0!important;flex:none!important;text-align:center;background:var(--card,#fff);border:1px solid var(--line,#eee);border-radius:12px;overflow:hidden;transition:.2s}
+.tab-col .gallery-item:hover,main[data-pdp] .gallery-item:hover{transform:translateY(-3px);box-shadow:var(--shadow,0 6px 18px rgba(0,0,0,.12))}
+.tab-col .gallery img,.tab-col .wp-block-gallery img,main[data-pdp] .gallery img,main[data-pdp] .wp-block-gallery img{width:100%!important;height:150px!important;object-fit:cover;display:block;border:0!important;margin:0}
+.tab-col .gallery-caption,.tab-col .wp-block-gallery figcaption,main[data-pdp] .gallery-caption,main[data-pdp] .wp-block-gallery figcaption{display:block!important;position:static!important;background:none!important;color:inherit;font-size:.8rem;padding:.4rem .5rem;margin:0!important;line-height:1.3}

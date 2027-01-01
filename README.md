@@ -451,3 +451,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## 3.24.8
 - প্রোডাক্ট কার্ডে ক্যাটাগরি তালিকা লুকানো (শুধু টাইপ লেবেল থাকে); ফিল্টার `hitscam_card_show_cats`।
+
+## 3.24.9
+- PDP: ফিচার বক্স ২ কলাম; বর্ণনার ইমেজ গ্যালারি (.gallery / wp-block-gallery) রেসপন্সিভ গ্রিড (f9-pdp-boxes.css)।

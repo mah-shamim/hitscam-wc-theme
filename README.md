@@ -442,3 +442,6 @@ SMS গেটওয়ে: `add_filter('hitscam_send_sms', fn($sent,$phone,$msg)
 
 ## 3.24.5
 - ক্যাটাগরি কার্ড আইকন অ্যানিমেশন (f9-cat-anim.css): ঢোকা, ভাসা, hover-এ ঘোরা/রিং; reduced-motion মানে।
+
+## 3.24.6
+- হোম ক্যাটাগরি: ১ সারিতে অনুভূমিক স্ক্রল + prev/next বাটন (f9-cat-scroll.js), ২৪টি পর্যন্ত।

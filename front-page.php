@@ -38,14 +38,14 @@ $wc = hitscam_is_wc();
 <?php endif; ?>
 
 <?php
-$cats = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'parent' => 0, 'exclude' => array( (int) get_option( 'default_product_cat' ) ), 'number' => 8 ) );
+$cats = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'parent' => 0, 'exclude' => array( (int) get_option( 'default_product_cat' ) ), 'number' => 24 ) );
 if ( $cats && ! is_wp_error( $cats ) ) : ?>
-<section class="container section"><div class="section-head"><h2>ক্যাটেগরি</h2></div><div class="row g-3">
+<section class="container section"><div class="section-head"><h2>ক্যাটেগরি</h2></div><div class="hc-catrow"><button type="button" class="hc-cat-nav prev" aria-label="Previous"><i class="bi bi-chevron-left"></i></button><div class="hc-cat-scroll">
 	<?php foreach ( $cats as $c ) :
 		$tid = get_term_meta( $c->term_id, 'thumbnail_id', true );
 		$img = $tid ? wp_get_attachment_image_url( $tid, 'medium' ) : wc_placeholder_img_src( 'medium' ); ?>
-	<div class="col-6 col-md-3"><a class="cat-card" href="<?php echo esc_url( get_term_link( $c ) ); ?>"><img src="<?php echo esc_url( $img ); ?>" alt="" loading="lazy"><span><?php echo esc_html( $c->name ); ?></span><small><?php echo esc_html( hitscam_bn_digits( $c->count ) ); ?>টি পণ্য</small></a></div>
-	<?php endforeach; ?></div></section>
+	<div class="hc-cat-item"><a class="cat-card" href="<?php echo esc_url( get_term_link( $c ) ); ?>"><img src="<?php echo esc_url( $img ); ?>" alt="" loading="lazy"><span><?php echo esc_html( $c->name ); ?></span><small><?php echo esc_html( hitscam_bn_digits( $c->count ) ); ?>টি পণ্য</small></a></div>
+	<?php endforeach; ?></div><button type="button" class="hc-cat-nav next" aria-label="Next"><i class="bi bi-chevron-right"></i></button></div></section>
 <?php endif;
 
 hitscam_place( 'home' );

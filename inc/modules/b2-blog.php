@@ -84,12 +84,21 @@ add_filter( 'the_content', function ( $c ) {
 	}
 	if ( function_exists( 'wc_get_product' ) ) {
 		$ids = array_filter( array_map( 'absint', explode( ',', (string) get_post_meta( $id, '_hc_related', true ) ) ) );
-		if ( ! $ids ) { $ids = wc_get_products( array( 'limit' => 3, 'status' => 'publish', 'return' => 'ids', 'orderby' => 'popularity' ) ); }
+		if ( ! $ids ) { $ids = wc_get_products( array( 'limit' => 8, 'status' => 'publish', 'return' => 'ids', 'orderby' => 'popularity' ) ); }
 		if ( $ids ) {
 			global $product, $post; $keep = $product; $keepPost = $post;
 			ob_start();
 			echo '<section class="my-4"><h2 class="h4 fw-bold mb-3">সংশ্লিষ্ট পণ্য</h2><div class="row g-3">';
-			foreach ( array_slice( $ids, 0, 3 ) as $pid ) { $pp = get_post( $pid ); $pr = wc_get_product( $pid ); if ( $pp && $pr && 'product' === $pp->post_type && 'publish' === $pp->post_status ) { $post = $pp; setup_postdata( $post ); $product = $pr; echo '<div class="col-12 col-sm-6 col-lg-4">'; wc_get_template_part( 'content', 'product' ); echo '</div>'; } }
+			$n = 0;
+			foreach ( $ids as $pid ) {
+				if ( $n >= 3 ) { break; }
+				$pp = get_post( $pid ); $pr = wc_get_product( $pid );
+				if ( ! $pp || ! $pr || 'product' !== $pp->post_type || 'publish' !== $pp->post_status || ! $pr->is_visible() ) { continue; }
+				$post = $pp; setup_postdata( $post ); $product = $pr;
+				ob_start(); wc_get_template_part( 'content', 'product' ); $card = trim( ob_get_clean() );
+				if ( '' === $card ) { continue; }
+				echo '<div class="col-12 col-sm-6 col-lg-4">' . $card . '</div>'; $n++;
+			}
 			echo '</div></section>';
 			$h .= ob_get_clean(); $product = $keep; $post = $keepPost; if ( $post ) { setup_postdata( $post ); }
 		}

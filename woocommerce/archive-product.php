@@ -29,13 +29,13 @@ $cc_args   = array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'parent' 
 $cc_list   = ( is_shop() || is_product_category() ) ? get_terms( $cc_args ) : array();
 if ( $cc_parent && ( ! $cc_list || is_wp_error( $cc_list ) ) ) { $cc_args['parent'] = 0; $cc_list = get_terms( $cc_args ); } // সাব-ক্যাটাগরি না থাকলে টপ-লেভেল ক্যাটাগরি
 if ( $cc_list && ! is_wp_error( $cc_list ) ) : ?>
-<div class="row g-3 mb-4 m-slider s-sm hc-cat-row" data-autoslide>
+<div class="hc-catrow is-arch mb-4"><button type="button" class="hc-cat-nav prev" aria-label="Previous"><i class="bi bi-chevron-left"></i></button><div class="hc-cat-scroll">
 	<?php foreach ( $cc_list as $c ) :
 		$tid = get_term_meta( $c->term_id, 'thumbnail_id', true );
 		$img = $tid ? wp_get_attachment_image_url( $tid, 'medium' ) : wc_placeholder_img_src( 'medium' ); ?>
-	<div class="col-4 col-md-3 col-lg-2"><a class="cat-card<?php echo ( $cc_parent === 0 && is_product_category( $c->slug ) ) || ( is_product_category( $c->slug ) ) ? ' active' : ''; ?>" href="<?php echo esc_url( get_term_link( $c ) ); ?>"><img src="<?php echo esc_url( $img ); ?>" alt="" loading="lazy"><span><?php echo esc_html( $c->name ); ?></span><small><?php echo esc_html( hitscam_bn_digits( $c->count ) ); ?>টি পণ্য</small></a></div>
+	<div class="hc-cat-item"><a class="cat-card<?php echo ( $cc_parent === 0 && is_product_category( $c->slug ) ) || ( is_product_category( $c->slug ) ) ? ' active' : ''; ?>" href="<?php echo esc_url( get_term_link( $c ) ); ?>"><img src="<?php echo esc_url( $img ); ?>" alt="" loading="lazy"><span><?php echo esc_html( $c->name ); ?></span><small><?php echo esc_html( hitscam_bn_digits( $c->count ) ); ?>টি পণ্য</small></a></div>
 	<?php endforeach; ?>
-</div>
+</div><button type="button" class="hc-cat-nav next" aria-label="Next"><i class="bi bi-chevron-right"></i></button></div>
 <?php endif; ?>
 <?php if ( $is_tax ) :
 	$top = wc_get_products( array( 'status' => 'publish', 'limit' => 24, 'orderby' => 'popularity', 'order' => 'DESC', ( is_product_tag() ? 'tag' : 'category' ) => array( get_queried_object()->slug ), 'visibility' => 'catalog' ) );

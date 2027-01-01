@@ -25,3 +25,6 @@
 .hc-cat-nav.prev{left:-12px}.hc-cat-nav.next{right:-12px}
 .hc-cat-nav[disabled]{opacity:.35;pointer-events:none}
 .hc-catrow.no-scroll .hc-cat-nav{display:none}
+@media(min-width:992px){.hc-catrow.is-arch .hc-cat-item{flex-basis:calc((100% - 5rem)/6);min-width:120px}}
+@media(max-width:575.98px){.hc-catrow.is-arch .hc-cat-item{flex-basis:calc((100% - 2rem)/3)}}
+.hc-catrow.is-arch .cat-card.active{border-color:var(--brand,#e03131)}

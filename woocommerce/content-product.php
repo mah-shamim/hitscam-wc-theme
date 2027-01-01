@@ -45,7 +45,7 @@ $buyable = $product->is_type( 'grouped' ) ? (bool) array_filter( $vars, fn( $v )
 	<div class="pc-tools"><button class="pc-tool qv-btn" type="button" aria-label="কুইক ভিউ" title="কুইক ভিউ" data-id="<?php echo (int) $id; ?>"><i class="bi bi-eye"></i></button><button class="pc-tool cmp-btn" type="button" aria-label="তুলনা করুন" title="তুলনা করুন" data-id="<?php echo (int) $id; ?>"><i class="bi bi-arrow-left-right"></i></button></div>
 	<a class="pc-img" href="<?php the_permalink(); ?>"><?php echo wp_kses_post( $product->get_image( 'hitscam-card', array( 'loading' => 'lazy' ) ) ); ?></a>
 	<div class="pc-body">
-		<div class="pc-cat"><?php echo wp_kses_post( strip_tags( (string) $cats ) ); ?><?php echo $cats ? ' · ' : ''; ?><span class="text-muted"><?php echo esc_html( $type_lb[ $product->get_type() ] ?? ucfirst( $product->get_type() ) ); ?></span></div>
+		<div class="pc-cat"><?php /* ক্যাটাগরি তালিকা লুকানো; ফিরাতে hitscam_card_show_cats ফিল্টার true দিন */ if ( apply_filters( 'hitscam_card_show_cats', false ) ) { echo wp_kses_post( strip_tags( (string) $cats ) ) . ( $cats ? ' · ' : '' ); } ?><span class="text-muted"><?php echo esc_html( $type_lb[ $product->get_type() ] ?? ucfirst( $product->get_type() ) ); ?></span></div>
 		<?php if ( $product->is_type( 'grouped' ) ) : ?><span class="badge bg-dark type-badge">Grouped Product</span><?php endif; ?>
 		<a class="pc-title" href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
 		<div class="pc-rate"><?php echo wp_kses_post( function_exists( 'hitscam_card_rating_html' ) ? hitscam_card_rating_html( $product ) : wc_get_rating_html( $product->get_average_rating() ) ); ?>
